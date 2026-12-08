@@ -1,1 +1,56 @@
 # Semestr
+
+Aplicación de agenda académica para estudiantes de educación superior y posgrado.
+
+## Arquitectura del monorepo
+
+```text
+Semestr/
+├── backend/          # API REST modular (Spring Boot 4.2 + Spring Modulith 2.2 + Java 21 + PostgreSQL 18)
+├── web/              # Cliente web (React 19.3 + TypeScript 6 + Vite 8 + Node 26 LTS) — planificado (Etapa 1)
+├── mobile/           # Cliente móvil (Flutter 3.50 + Dart 3.14) — planificado (Etapa 3)
+├── qa/               # Suites funcionales (Selenium) y de rendimiento (JMeter) — planificado
+├── .github/          # Workflows de CI/CD en GitHub Actions
+├── docs/             # Requerimientos, arquitectura y guías de desarrollo
+│   ├── Requirements.md
+│   └── MCP.md
+├── .agents/          # Skills y configuración de plugins/MCP para agentes de IA
+└── AGENTS.md         # Reglas y convenciones del proyecto para agentes
+```
+
+## Stack del proyecto
+
+- **Backend (`backend/`):** Java 21 LTS, Spring Boot 4.2.0 (`webmvc`, `data-jpa`, `flyway`, `oauth2-resource-server`, `security`, `validation`, `actuator`), Spring Modulith 2.2.0 GA (Arquitectura Hexagonal / Puertos y Adaptadores, lista para microservicios), PostgreSQL 18 (Docker Compose + Testcontainers 2.x), `springdoc-openapi-starter-webmvc-ui` 3.2.1, Maven Wrapper (`./mvnw`).
+- **Web (`web/`, Etapa 1):** React 19.3.x, TypeScript 6.x, Vite 8.x (Rolldown), Node.js 26 LTS (fallback 24 LTS).
+- **Móvil (`mobile/`, Etapa 3):** Flutter 3.50.x con Dart 3.14.
+
+## Inicio rápido (Backend)
+
+Requisitos: Java 21 y Docker (para PostgreSQL vía Docker Compose / Testcontainers).
+
+```bash
+cd backend
+
+# Ejecutar pruebas + reporte de cobertura JaCoCo (incluye Testcontainers PostgreSQL 18)
+./mvnw verify
+
+# Construir imagen Docker local
+docker build -t semestr-backend:local .
+
+# Iniciar el backend en local (arranca PostgreSQL 18 automáticamente vía compose.yaml)
+./mvnw spring-boot:run
+```
+
+## Gestión y CI/CD
+
+- **Gestión de proyecto:** Jira (épicas R1–R6, trazabilidad en ramas/commits/PRs).
+- **CI/CD:** [.github/workflows/backend-ci.yml](.github/workflows/backend-ci.yml) — pruebas unitarias/arquitectura/integración + JaCoCo → SonarQube → seguridad OWASP → imagen Docker → pruebas funcionales Selenium → pruebas de rendimiento JMeter → despliegue (proveedor por definir).
+
+Swagger UI (una vez levantado el servidor): `http://localhost:8080/swagger-ui.html`
+
+## Documentación clave
+
+- [docs/Requirements.md](docs/Requirements.md) — Requerimientos funcionales, no funcionales, modelo de datos y roadmap (R1–R6).
+- [AGENTS.md](AGENTS.md) — Convenciones de arquitectura, dominio y calidad del repositorio.
+- [backend/AGENTS.md](backend/AGENTS.md) — Reglas específicas para el backend Spring Boot 4 + Spring Modulith.
+- [docs/MCP.md](docs/MCP.md) — Servidores MCP recomendados e instrucciones de configuración.
