@@ -1,0 +1,229 @@
+name: Backend CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'backend/**'
+      - 'qa/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'backend/**'
+      - 'qa/**'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Build, Unit Tests, Architecture Tests (Modulith + Hexagonal),
+  #    Integration Tests (Testcontainers PG 18) & JaCoCo Coverage
+  # ---------------------------------------------------------------------------
+  unit-and-integration-tests:
+    name: Build, Tests & JaCoCo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Run Maven verify (unit, modularity, hexagonal, Testcontainers & JaCoCo)
+        working-directory: backend
+        run: chmod +x mvnw && ./mvnw verify -B
+
+      - name: Upload test & JaCoCo coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-and-coverage
+          path: |
+            backend/target/classes
+            backend/target/test-classes
+            backend/target/surefire-reports
+            backend/target/site/jacoco
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # 2. Static Analysis & Quality Gate (SonarQube)
+  #    Enable by setting repo variable SONAR_ENABLED=true and secrets:
+  #    SONAR_HOST_URL, SONAR_TOKEN
+  # ---------------------------------------------------------------------------
+  sonarqube:
+    name: SonarQube Analysis
+    needs: unit-and-integration-tests
+    if: vars.SONAR_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download compiled classes and JaCoCo reports
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-test-and-coverage
+          path: backend/target
+
+      - name: Run SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v5
+        with:
+          projectBaseDir: backend
+        env:
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: Check SonarQube Quality Gate
+        uses: SonarSource/sonarqube-quality-gate-action@v1
+        timeout-minutes: 5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  # ---------------------------------------------------------------------------
+  # 3. Security Analysis (OWASP Dependency-Check SCA)
+  #    Enable by setting repo variable OWASP_ENABLED=true (recommended: add
+  #    secret NVD_API_KEY to avoid NVD API throttling)
+  # ---------------------------------------------------------------------------
+  security-owasp:
+    name: Security (OWASP Dependency-Check)
+    needs: unit-and-integration-tests
+    if: vars.OWASP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run OWASP Dependency-Check
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: 'semestr-backend'
+          path: 'backend'
+          format: 'HTML'
+          out: 'owasp-reports'
+          args: >
+            --failOnCVSS 7
+            --nvdApiKey=${{ secrets.NVD_API_KEY }}
+
+      - name: Upload OWASP Dependency-Check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-dependency-check-report
+          path: owasp-reports
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------
+  # 4. Build (and optionally push) Docker Image
+  #    Enable registry push on main with repo variable DOCKER_PUSH_ENABLED=true
+  # ---------------------------------------------------------------------------
+  docker-build:
+    name: Docker Build & Push
+    needs: [unit-and-integration-tests, sonarqube, security-owasp]
+    if: >-
+      always() &&
+      needs.unit-and-integration-tests.result == 'success' &&
+      !contains(fromJSON('["failure", "cancelled"]'), needs.sonarqube.result) &&
+      !contains(fromJSON('["failure", "cancelled"]'), needs.security-owasp.result)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DOCKER_PUSH_ENABLED == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build backend Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DOCKER_PUSH_ENABLED == 'true' }}
+          tags: |
+            ghcr.io/${{ github.repository }}/backend:${{ github.sha }}
+            ghcr.io/${{ github.repository }}/backend:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ---------------------------------------------------------------------------
+  # 5. Functional E2E Tests (Selenium)
+  #    Enable with repo variable SELENIUM_ENABLED=true once qa/selenium/ exists
+  # ---------------------------------------------------------------------------
+  functional-selenium:
+    name: Functional Tests (Selenium)
+    needs: docker-build
+    if: vars.SELENIUM_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Selenium functional suite
+        run: |
+          echo "Configure Selenium test runner in qa/selenium/ (headless Chrome against staging/container URL)."
+
+  # ---------------------------------------------------------------------------
+  # 6. Performance Tests (Apache JMeter — RNF-07 < 500 ms)
+  #    Enable with repo variable JMETER_ENABLED=true once qa/jmeter/ exists
+  # ---------------------------------------------------------------------------
+  performance-jmeter:
+    name: Performance Tests (JMeter)
+    needs: docker-build
+    if: vars.JMETER_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run JMeter performance plan
+        run: |
+          echo "Configure JMeter CLI test plan in qa/jmeter/ (e.g. jmeter -n -t qa/jmeter/smoke.jmx -l results.jtl -e -o jmeter-report)."
+
+  # ---------------------------------------------------------------------------
+  # 7. Dynamic Security Scan (OWASP ZAP Baseline) & Deployment (TBD)
+  #    Enable with repo variable DEPLOY_ENABLED=true once hosting is decided
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy (Provider TBD)
+    needs: [docker-build, functional-selenium, performance-jmeter]
+    if: >-
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      vars.DEPLOY_ENABLED == 'true' &&
+      needs.docker-build.result == 'success' &&
+      !contains(fromJSON('["failure", "cancelled"]'), needs.functional-selenium.result) &&
+      !contains(fromJSON('["failure", "cancelled"]'), needs.performance-jmeter.result)
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Deploy container image
+        run: |
+          echo "Deploy ghcr.io/${{ github.repository }}/backend:${{ github.sha }} to chosen hosting provider (Railway/Render/Fly.io/VPS/Cloud)."
+          echo "Recommended post-deploy check: OWASP ZAP Baseline scan against staging URL."

@@ -1,0 +1,10 @@
+.git
+.idea
+.env
+.env.*
+target
+*.log
+compose.yaml
+HELP.md
+AGENTS.md
+sonar-project.properties
