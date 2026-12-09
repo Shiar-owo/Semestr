@@ -262,7 +262,7 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 | RNF-11 | Usabilidad | Diseño responsivo en web; interfaz en español |
 | RNF-12 | Mantenibilidad | API versionada (`/api/v1`) y documentada con OpenAPI, que es la fuente de verdad de los contratos |
 | RNF-13 | Mantenibilidad | Migraciones de base de datos versionadas (Flyway) |
-| RNF-14 | Calidad | Pruebas unitarias y de integración en backend (cobertura objetivo ≥ 70 % en servicios) |
+| RNF-14 | Calidad | Pruebas unitarias, de arquitectura y de integración en backend (cobertura objetivo ≥ 80 % con JaCoCo y Quality Gate de SonarQube) |
 | RNF-15 | Datos | Fechas guardadas en UTC; conversión a la zona horaria del usuario en el cliente |
 | RNF-16 | Disponibilidad | Respaldos automáticos diarios de la base de datos |
 | RNF-17 | Evolución | El diseño de datos y de la API debe permitir incorporar horario, períodos, importación, notas, enlaces, subtareas, proyectos, programas y adjuntos sin romper clientes existentes (ver sección 8) |
@@ -368,7 +368,7 @@ com.semestr.backend.<module>
 | Contenedores | Docker (build multi-stage en `backend/Dockerfile`) + Docker Compose (`backend/compose.yaml`, integrado con `spring-boot-docker-compose`) |
 | Gestión de proyecto | **Jira** (épicas por release R1–R6, historias vinculadas a códigos `AUT`/`CUR`/`ACT` y trazabilidad en ramas/commits/PRs) |
 | CI/CD | **GitHub Actions** (pipeline en etapas: pruebas unitarias/integración/arquitectura + JaCoCo → SonarQube → pruebas funcionales Selenium → pruebas de rendimiento JMeter → seguridad OWASP → build de imagen Docker → despliegue) |
-| Calidad y pruebas QA | **JaCoCo** (cobertura ≥ 70 % en servicios), **SonarQube** (SAST y Quality Gate), **Selenium** (funcionales E2E), **JMeter** (rendimiento `RNF-07` < 500 ms), **OWASP** (Dependency-Check SCA y ZAP DAST) |
+| Calidad y pruebas QA | **JaCoCo** (cobertura ≥ 80 %, alineada con `RNF-14`), **SonarQube** (SAST y Quality Gate *Sonar way*), **Selenium** (funcionales E2E), **JMeter** (rendimiento `RNF-07` < 500 ms), **OWASP** (Dependency-Check SCA y ZAP DAST) |
 | Despliegue backend | Por definir (candidatos: Railway, Render, Fly.io, VPS o nube gestionada, desplegando la imagen Docker generada en CI) |
 | Despliegue web | Por definir (candidatos: Vercel, Netlify o contenedor estático) |
 
@@ -1503,7 +1503,7 @@ Cada release empieza solo si se cumple su condición de entrada (3.1), y su esti
 |---|---|
 | Repositorio único | Carpetas `backend`, `web`, `mobile` y `docs`, para versionar juntos el contrato de API y las pantallas |
 | Contrato primero | Diseñar el OpenAPI de cada rebanada y generar de él los clientes de React y Flutter |
-| Pruebas | Unitarias (JUnit 5 + cobertura JaCoCo ≥ 70 %), verificación de límites modulares y hexagonales (Spring Modulith `ApplicationModules.verify()` + ArchUnit), integración (Testcontainers PostgreSQL 18), funcionales E2E (**Selenium**), rendimiento (**JMeter**, objetivo `RNF-07` < 500 ms) e integración en Flutter |
+| Pruebas | Unitarias (JUnit 5 + cobertura JaCoCo ≥ 80 %), verificación de límites modulares y hexagonales (Spring Modulith `ApplicationModules.verify()` + ArchUnit), integración (Testcontainers PostgreSQL 18), funcionales E2E (**Selenium**), rendimiento (**JMeter**, objetivo `RNF-07` < 500 ms) e integración en Flutter |
 | CI/CD | **GitHub Actions** por etapas: (1) Build + pruebas unitarias/integración/arquitectura + JaCoCo, (2) **SonarQube** Quality Gate, (3) **OWASP** (Dependency-Check SCA y ZAP DAST), (4) pruebas funcionales **Selenium**, (5) pruebas de rendimiento **JMeter**, (6) construcción/publicación de imagen **Docker**, (7) despliegue a entorno objetivo (proveedor por definir) |
 | Gestión de proyecto | **Jira** con épicas alineadas a R1–R6, historias trazables a IDs (`AUT-xx`, `CUR-xx`, `ACT-xx`) y commits/PRs referenciando la clave del ticket |
 | Entornos | Desarrollo, prueba y producción, con migraciones de Flyway y respaldos con restauración probada al menos una vez |

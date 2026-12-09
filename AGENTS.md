@@ -62,8 +62,8 @@ docs/      # Requirements, architecture notes, and MCP setup
 
 - **Jira traceability:** Reference the Jira issue key (e.g., `SEM-123`) in branch names (`feat/SEM-123-short-slug`, `fix/SEM-123-...`), Conventional Commits (`feat(activity): support all-day deadlines [SEM-123]`), and PR titles/descriptions alongside the matching `Requirements.md` ID (`AUT-xx`, `CUR-xx`, `ACT-xx`).
 - **CI/CD pipeline (`.github/workflows/backend-ci.yml`):**
-  1. Build, Unit/Architecture/Testcontainers tests (`./mvnw verify`) + JaCoCo coverage (`>= 70%` in services, `RNF-14`).
-  2. Static analysis & Quality Gate (**SonarQube**, `backend/sonar-project.properties`).
+  1. Build, Unit/Architecture/Testcontainers tests (`./mvnw verify`) + JaCoCo coverage (`>= 80%`, aligned with SonarQube Quality Gate, `RNF-14`).
+  2. Static analysis & Quality Gate (**SonarQube**: `sonar.*` properties in `backend/pom.xml` via `sonar-maven-plugin`; `sonar-project.properties` for future `web/` and `mobile/`).
   3. Security (**OWASP** Dependency-Check SCA + OWASP ZAP DAST against staging).
   4. Container image build (**Docker**, `backend/Dockerfile`, multi-stage non-root).
   5. Functional E2E (**Selenium**) & Performance (**JMeter**, targeting `RNF-07` `< 500 ms`).
