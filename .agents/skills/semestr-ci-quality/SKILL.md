@@ -24,7 +24,7 @@ Stages execute in order and can be enabled progressively via GitHub **Repository
 | Stage | Trigger / Variable | Required Secrets | Artifact / Gate |
 |---|---|---|---|
 | 1. Build, Tests & JaCoCo | Always active | None | JUnit 5, `ModularityTests`, `HexagonalArchitectureTests`, Testcontainers PG 18, `target/site/jacoco/jacoco.xml` |
-| 2. SonarQube | `SONAR_ENABLED=true` | `SONAR_HOST_URL`, `SONAR_TOKEN` | Quality Gate + coverage >= 70% in services (`RNF-14`) |
+| 2. SonarQube | `SONAR_ENABLED=true` (+ `SONAR_ORGANIZATION`, `SONAR_PROJECT_KEY`) | `SONAR_TOKEN` (`SONAR_HOST_URL` optional, defaults to SonarQube Cloud) | Maven `sonar-maven-plugin` + Quality Gate + coverage >= 70% in services (`RNF-14`) |
 | 3. OWASP SCA | `OWASP_ENABLED=true` | `NVD_API_KEY` (recommended) | Fails on CVSS >= 7; uploads HTML report |
 | 4. Docker Build (& Push) | Always builds; push on `main` if `DOCKER_PUSH_ENABLED=true` | `GITHUB_TOKEN` (automatic for GHCR) | Multi-stage non-root image (`backend/Dockerfile`) |
 | 5. Selenium (Functional E2E) | `SELENIUM_ENABLED=true` | Staging/test URL if remote | Headless Chrome suite in `qa/selenium/` |
