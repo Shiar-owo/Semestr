@@ -160,15 +160,23 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Extract Docker metadata (lowercased tags & labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/backend
+          tags: |
+            type=sha,prefix=,format=long
+            type=raw,value=latest,enable={{is_default_branch}}
+
       - name: Build backend Docker image
         uses: docker/build-push-action@v6
         with:
           context: backend
           file: backend/Dockerfile
           push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DOCKER_PUSH_ENABLED == 'true' }}
-          tags: |
-            ghcr.io/${{ github.repository }}/backend:${{ github.sha }}
-            ghcr.io/${{ github.repository }}/backend:latest
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -224,6 +232,9 @@ jobs:
     environment: staging
     steps:
       - name: Deploy container image
+        env:
+          REPOSITORY: ${{ github.repository }}
         run: |
-          echo "Deploy ghcr.io/${{ github.repository }}/backend:${{ github.sha }} to chosen hosting provider (Railway/Render/Fly.io/VPS/Cloud)."
+          IMAGE="ghcr.io/${REPOSITORY,,}/backend:${{ github.sha }}"
+          echo "Deploy ${IMAGE} to chosen hosting provider (Railway/Render/Fly.io/VPS/Cloud)."
           echo "Recommended post-deploy check: OWASP ZAP Baseline scan against staging URL."
