@@ -75,4 +75,4 @@ com.semestr.backend.<module>/
 - Run `./mvnw test` from `backend/`.
 - Architecture tests (`ModularityTests` + `HexagonalArchitectureTests`) run on every test execution.
 - Integration tests import `TestcontainersConfiguration` (`postgres:18` via `@ServiceConnection`).
-- Target **>= 70% test coverage on domain/application services** (`RNF-14`) and explicitly test cross-user isolation (`CA-04`).
+- Target **>= 80% test coverage on domain/application services** (`RNF-14`, aligned with SonarQube Quality Gate) and explicitly test cross-user isolation (`CA-04`).

@@ -46,6 +46,6 @@ Confirm all of the following for the vertical slice being verified:
 
 - [ ] `ApplicationModules.of(BackendApplication.class).verify()` passes with zero illegal cross-module dependencies.
 - [ ] All Flyway migrations apply cleanly on an empty `postgres:18` container and Hibernate `ddl-auto: validate` succeeds.
-- [ ] Service layer unit test coverage meets the **>= 70%** target (`RNF-14`).
+- [ ] Service/domain unit test coverage meets the **>= 80%** target (`RNF-14`, SonarQube Quality Gate).
 - [ ] Cross-user data isolation (`CA-04`) is explicitly tested for every new endpoint.
 - [ ] No secrets, `.env` files, or `.idea/` workspace files are staged for commit (`git status`).
