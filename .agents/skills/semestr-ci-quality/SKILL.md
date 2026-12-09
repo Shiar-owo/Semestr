@@ -13,8 +13,9 @@ Use this runbook when working on CI/CD pipelines, quality gates, security checks
 
 ## 1. Jira Traceability Conventions
 
-- **Branch naming:** `<type>/<JIRA-KEY>-<short-kebab-summary>` (e.g., `feat/SEM-14-activity-crud`, `fix/SEM-27-utc-allday`).
-- **Commit messages:** Conventional Commits with Jira key: `feat(activity): add quick capture endpoint [SEM-14]`.
+- **Project & board reference:** See `AGENTS.md` (`SMTR`, `board_id: "103"`, issue type IDs, custom fields, labels, and Sprint/Epic index) — do not re-discover Jira metadata via MCP.
+- **Branch naming:** `<type>/<JIRA-KEY>-<short-kebab-summary>` (e.g., `feat/SMTR-30-activity-crud`, `fix/SMTR-32-utc-allday`).
+- **Commit messages:** Conventional Commits with Jira key: `feat(activity): add quick capture endpoint [SMTR-34]`.
 - **PR description:** Link the Jira issue, list covered requirement IDs (`ACT-01`, `RN-04`, `CA-01`), and attach verification evidence.
 
 ## 2. CI/CD Pipeline Stages (`.github/workflows/backend-ci.yml`)

@@ -60,7 +60,17 @@ docs/      # Requirements, architecture notes, and MCP setup
 
 ## Project Management (Jira) & CI/CD (GitHub Actions)
 
-- **Jira traceability:** Reference the Jira issue key (e.g., `SEM-123`) in branch names (`feat/SEM-123-short-slug`, `fix/SEM-123-...`), Conventional Commits (`feat(activity): support all-day deadlines [SEM-123]`), and PR titles/descriptions alongside the matching `Requirements.md` ID (`AUT-xx`, `CUR-xx`, `ACT-xx`).
+- **Jira traceability:** Reference the Jira issue key (e.g., `SMTR-25`) in branch names (`feat/SMTR-25-short-slug`, `fix/SMTR-25-...`), Conventional Commits (`feat(activity): support all-day deadlines [SMTR-32]`), and PR titles/descriptions alongside the matching `Requirements.md` ID (`AUT-xx`, `CUR-xx`, `ACT-xx`).
+- **Jira workspace reference (do not re-discover via MCP):**
+  - **MCP Server:** `atlassian-jira` · **Project:** `SMTR` (`Semestr`, Jira Cloud team-managed) · **Board:** `SMTR board` (`board_id: "103"`, type `simple`, sprints enabled).
+  - **Issue Types & IDs:** `Epic` (`10112`), `Story` (`10113`), `Task` (`10115`), `Subtask` (`10111` — exact spelling `"Subtask"`, not `"Sub-task"`), `Bug` (`10114`).
+  - **Hierarchy & Sprint rules:** Link `Story`/`Task` to an `Epic` and `Subtask` to its parent `Story`/`Task` via `additional_fields: '{"parent": "<KEY>"}'`. Assign only `Story`/`Task`/`Bug` to sprints (`jira_add_issues_to_sprint`); `Subtask` inherits its parent's sprint and `Epic` stays in the Epic/Roadmap panel.
+  - **Fields (`SMTR` schema):** Use `customfield_10016` for `Story point estimate` (number, Fibonacci `1,2,3,5,8` on `Story`/`Task` only), `customfield_10015` (`Start date`), `duedate`, `customfield_10020` (`Sprint`), `customfield_10017` (`Issue colour` on Epics). **`priority`, `fixVersions`, and `components` are NOT enabled on `SMTR`** — never pass them; encode metadata via `labels` instead.
+  - **Label taxonomy:** `release:R1`..`release:R6`, `moscow:must|should|could`, `layer:backend|web|mobile|qa|devops|product`, `etapa-0`..`etapa-5`.
+  - **R1 Sprints (`board_id: "103"`):** Sprint 1 (`179`, Etapa 0), Sprint 2 (`180`, Etapa 1A), Sprint 3 (`181`, Etapa 1B), Sprint 4 (`182`, Etapa 2), Sprint 5 (`183`, Etapa 3), Sprint 6 (`184`, Etapa 4), Sprint 7 (`185`, Etapa 5).
+  - **Epics index:**
+    - R1 (MVP): `SMTR-1` (Etapa 0/Setup), `SMTR-2` (`AUT`), `SMTR-3` (`CUR`), `SMTR-4` (`ACT`), `SMTR-5` (`VIS` Web/ICS), `SMTR-6` (Flutter/Caché), `SMTR-7` (`REC`/`PRV`), `SMTR-8` (QA/Seguridad/Beta/Lanzamiento).
+    - R2–R6 (Roadmap): `SMTR-9` (`HOR`), `SMTR-10` (`PER`), `SMTR-11` (`IMP`), `SMTR-12` (`NOT`), `SMTR-13` (`ENL`), `SMTR-14` (`SUB`), `SMTR-15` (`PRY`), `SMTR-16` (`PRG`), `SMTR-17` (`NIV`), `SMTR-18` (`PSH`), `SMTR-19` (`OFF`), `SMTR-20` (`ADJ`).
 - **CI/CD pipeline (`.github/workflows/backend-ci.yml`):**
   1. Build, Unit/Architecture/Testcontainers tests (`./mvnw verify`) + JaCoCo coverage (`>= 80%`, aligned with SonarQube Quality Gate, `RNF-14`).
   2. Static analysis & Quality Gate (**SonarQube**: `sonar.*` properties in `backend/pom.xml` via `sonar-maven-plugin`; `sonar-project.properties` for future `web/` and `mobile/`).
