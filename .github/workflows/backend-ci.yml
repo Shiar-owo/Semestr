@@ -61,9 +61,13 @@ jobs:
           retention-days: 7
 
   # ---------------------------------------------------------------------------
-  # 2. Static Analysis & Quality Gate (SonarQube)
-  #    Enable by setting repo variable SONAR_ENABLED=true and secrets:
-  #    SONAR_HOST_URL, SONAR_TOKEN
+  # 2. Static Analysis & Quality Gate (SonarQube Cloud / Self-hosted)
+  #    Uses Sonar's recommended Maven plugin (sonar-maven-plugin) for full
+  #    Java classpath accuracy and JaCoCo coverage ingestion.
+  #    Enable by setting repo variable SONAR_ENABLED=true and:
+  #    - Secret: SONAR_TOKEN (required), SONAR_HOST_URL (optional; defaults to https://sonarcloud.io)
+  #    - Variable (or Secret): SONAR_ORGANIZATION (required for SonarQube Cloud),
+  #      SONAR_PROJECT_KEY (optional; defaults to semestr-backend)
   # ---------------------------------------------------------------------------
   sonarqube:
     name: SonarQube Analysis
@@ -76,25 +80,38 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
       - name: Download compiled classes and JaCoCo reports
         uses: actions/download-artifact@v4
         with:
           name: backend-test-and-coverage
           path: backend/target
 
-      - name: Run SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v5
-        with:
-          projectBaseDir: backend
-        env:
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-
-      - name: Check SonarQube Quality Gate
-        uses: SonarSource/sonarqube-quality-gate-action@v1
-        timeout-minutes: 5
+      - name: Run SonarQube Maven scan & Quality Gate
+        working-directory: backend
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL || vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || secrets.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY || secrets.SONAR_PROJECT_KEY || 'semestr-backend' }}
+        run: |
+          chmod +x mvnw
+          SONAR_ARGS=(
+            "-Dsonar.host.url=${SONAR_HOST_URL}"
+            "-Dsonar.projectKey=${SONAR_PROJECT_KEY}"
+            "-Dsonar.qualitygate.wait=true"
+          )
+          if [ -n "${SONAR_ORGANIZATION}" ]; then
+            SONAR_ARGS+=("-Dsonar.organization=${SONAR_ORGANIZATION}")
+          fi
+          ./mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -B "${SONAR_ARGS[@]}"
 
   # ---------------------------------------------------------------------------
   # 3. Security Analysis (OWASP Dependency-Check SCA)
