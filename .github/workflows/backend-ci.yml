@@ -62,12 +62,11 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # 2. Static Analysis & Quality Gate (SonarQube Cloud / Self-hosted)
-  #    Uses Sonar's recommended Maven plugin (sonar-maven-plugin) for full
-  #    Java classpath accuracy and JaCoCo coverage ingestion.
+  #    Uses Sonar's recommended Maven plugin (sonar-maven-plugin), reading
+  #    projectKey, coverage path and exclusions directly from backend/pom.xml.
   #    Enable by setting repo variable SONAR_ENABLED=true and:
   #    - Secret: SONAR_TOKEN (required), SONAR_HOST_URL (optional; defaults to https://sonarcloud.io)
-  #    - Variable (or Secret): SONAR_ORGANIZATION (required for SonarQube Cloud),
-  #      SONAR_PROJECT_KEY (optional; defaults to semestr-backend)
+  #    - Variable (or Secret): SONAR_ORGANIZATION (shared across monorepo; required for SonarQube Cloud)
   # ---------------------------------------------------------------------------
   sonarqube:
     name: SonarQube Analysis
@@ -100,12 +99,10 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL || vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}
           SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || secrets.SONAR_ORGANIZATION }}
-          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY || secrets.SONAR_PROJECT_KEY || 'semestr-backend' }}
         run: |
           chmod +x mvnw
           SONAR_ARGS=(
             "-Dsonar.host.url=${SONAR_HOST_URL}"
-            "-Dsonar.projectKey=${SONAR_PROJECT_KEY}"
             "-Dsonar.qualitygate.wait=true"
           )
           if [ -n "${SONAR_ORGANIZATION}" ]; then
