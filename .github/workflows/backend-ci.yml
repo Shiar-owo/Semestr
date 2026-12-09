@@ -9,10 +9,6 @@ on:
       - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [main, develop]
-    paths:
-      - 'backend/**'
-      - 'qa/**'
-      - '.github/workflows/backend-ci.yml'
   workflow_dispatch:
 
 concurrency:
@@ -24,11 +20,38 @@ permissions:
 
 jobs:
   # ---------------------------------------------------------------------------
+  # 0. Change Detection (Monorepo Path Filter)
+  #    Avoids stuck Required Status Checks on non-backend PRs (docs/, web/,
+  #    mobile/) while still skipping heavy Maven/Docker jobs when untouched.
+  # ---------------------------------------------------------------------------
+  changes:
+    name: Detect Backend Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ github.event_name != 'pull_request' || steps.filter.outputs.backend == 'true' }}
+    steps:
+      - name: Detect modified backend/qa/CI paths
+        if: github.event_name == 'pull_request'
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+              - 'qa/**'
+              - '.github/workflows/backend-ci.yml'
+
+  # ---------------------------------------------------------------------------
   # 1. Build, Unit Tests, Architecture Tests (Modulith + Hexagonal),
   #    Integration Tests (Testcontainers PG 18) & JaCoCo Coverage
   # ---------------------------------------------------------------------------
   unit-and-integration-tests:
     name: Build, Tests & JaCoCo
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -252,3 +275,54 @@ jobs:
           IMAGE="ghcr.io/${REPOSITORY,,}/backend:${{ github.sha }}"
           echo "Deploy ${IMAGE} to chosen hosting provider (Railway/Render/Fly.io/VPS/Cloud)."
           echo "Recommended post-deploy check: OWASP ZAP Baseline scan against staging URL."
+
+  # ---------------------------------------------------------------------------
+  # 8. Required Status Check Gate (use "Backend CI Gate" in branch protection)
+  # ---------------------------------------------------------------------------
+  backend-ci-gate:
+    name: Backend CI Gate
+    needs:
+      - changes
+      - unit-and-integration-tests
+      - sonarqube
+      - security-owasp
+      - docker-build
+      - functional-selenium
+      - performance-jmeter
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate backend pipeline outcome
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          BACKEND_CHANGED: ${{ needs.changes.outputs.backend }}
+          TESTS_RESULT: ${{ needs.unit-and-integration-tests.result }}
+          SONAR_RESULT: ${{ needs.sonarqube.result }}
+          OWASP_RESULT: ${{ needs.security-owasp.result }}
+          DOCKER_RESULT: ${{ needs.docker-build.result }}
+          SELENIUM_RESULT: ${{ needs.functional-selenium.result }}
+          JMETER_RESULT: ${{ needs.performance-jmeter.result }}
+        run: |
+          if [ "${CHANGES_RESULT}" != "success" ]; then
+            echo "Change detection failed (${CHANGES_RESULT})."
+            exit 1
+          fi
+
+          if [ "${BACKEND_CHANGED}" != "true" ]; then
+            echo "No changes under backend/, qa/, or backend-ci.yml — backend checks skipped cleanly."
+            exit 0
+          fi
+
+          if [ "${TESTS_RESULT}" != "success" ] || [ "${DOCKER_RESULT}" != "success" ]; then
+            echo "Required backend stage failed: tests=${TESTS_RESULT}, docker=${DOCKER_RESULT}."
+            exit 1
+          fi
+
+          for optional_result in "${SONAR_RESULT}" "${OWASP_RESULT}" "${SELENIUM_RESULT}" "${JMETER_RESULT}"; do
+            if [ "${optional_result}" = "failure" ] || [ "${optional_result}" = "cancelled" ]; then
+              echo "Enabled backend quality/security stage failed or was cancelled."
+              exit 1
+            fi
+          done
+
+          echo "All applicable backend CI checks passed."
