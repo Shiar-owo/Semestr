@@ -218,21 +218,21 @@ jobs:
           cache-to: type=gha,mode=max
 
   # ---------------------------------------------------------------------------
-  # 5. Functional E2E Tests (Selenium)
-  #    Enable with repo variable SELENIUM_ENABLED=true once qa/selenium/ exists
+  # 5. Functional E2E Tests (Playwright)
+  #    Enable with repo variable PLAYWRIGHT_ENABLED=true once qa/playwright/ exists
   # ---------------------------------------------------------------------------
-  functional-selenium:
-    name: Functional Tests (Selenium)
+  functional-playwright:
+    name: Functional Tests (Playwright)
     needs: docker-build
-    if: vars.SELENIUM_ENABLED == 'true'
+    if: vars.PLAYWRIGHT_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run Selenium functional suite
+      - name: Run Playwright functional suite
         run: |
-          echo "Configure Selenium test runner in qa/selenium/ (headless Chrome against staging/container URL)."
+          echo "Configure Playwright test runner in qa/playwright/ (Chromium/Firefox/WebKit against staging/container URL)."
 
   # ---------------------------------------------------------------------------
   # 6. Performance Tests (Apache JMeter — RNF-07 < 500 ms)
@@ -257,13 +257,13 @@ jobs:
   # ---------------------------------------------------------------------------
   deploy:
     name: Deploy (Render)
-    needs: [docker-build, functional-selenium, performance-jmeter]
+    needs: [docker-build, functional-playwright, performance-jmeter]
     if: >-
       always() &&
       github.ref == 'refs/heads/main' &&
       vars.DEPLOY_ENABLED == 'true' &&
       needs.docker-build.result == 'success' &&
-      !contains(fromJSON('["failure", "cancelled"]'), needs.functional-selenium.result) &&
+      !contains(fromJSON('["failure", "cancelled"]'), needs.functional-playwright.result) &&
       !contains(fromJSON('["failure", "cancelled"]'), needs.performance-jmeter.result)
     runs-on: ubuntu-latest
     environment: staging
@@ -287,7 +287,7 @@ jobs:
       - sonarqube
       - security-owasp
       - docker-build
-      - functional-selenium
+      - functional-playwright
       - performance-jmeter
     if: always()
     runs-on: ubuntu-latest
@@ -300,7 +300,7 @@ jobs:
           SONAR_RESULT: ${{ needs.sonarqube.result }}
           OWASP_RESULT: ${{ needs.security-owasp.result }}
           DOCKER_RESULT: ${{ needs.docker-build.result }}
-          SELENIUM_RESULT: ${{ needs.functional-selenium.result }}
+          PLAYWRIGHT_RESULT: ${{ needs.functional-playwright.result }}
           JMETER_RESULT: ${{ needs.performance-jmeter.result }}
         run: |
           if [ "${CHANGES_RESULT}" != "success" ]; then
@@ -318,7 +318,7 @@ jobs:
             exit 1
           fi
 
-          for optional_result in "${SONAR_RESULT}" "${OWASP_RESULT}" "${SELENIUM_RESULT}" "${JMETER_RESULT}"; do
+          for optional_result in "${SONAR_RESULT}" "${OWASP_RESULT}" "${PLAYWRIGHT_RESULT}" "${JMETER_RESULT}"; do
             if [ "${optional_result}" = "failure" ] || [ "${optional_result}" = "cancelled" ]; then
               echo "Enabled backend quality/security stage failed or was cancelled."
               exit 1

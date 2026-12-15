@@ -9,7 +9,7 @@ Semestr/
 ├── backend/          # API REST modular (Spring Boot 4.2 + Spring Modulith 2.2 + Java 21 + PostgreSQL 18)
 ├── web/              # Cliente web (React 19.3 + TypeScript 6 + Vite 8 + Tailwind CSS v4 + i18n)
 ├── mobile/           # Cliente móvil (Flutter 3.50 + Dart 3.14) — planificado (Etapa 3)
-├── qa/               # Suites funcionales (Selenium) y de rendimiento (JMeter) — planificado
+├── qa/               # Suites funcionales (Playwright) y de rendimiento (JMeter) — planificado
 ├── .github/          # Workflows de CI/CD en GitHub Actions
 ├── docs/             # Requerimientos, arquitectura y guías de desarrollo
 │   ├── Requirements.md
@@ -57,7 +57,7 @@ npm run lint && npm run typecheck && npm run test && npm run build
 ## Gestión y CI/CD
 
 - **Gestión de proyecto:** Jira (épicas R1–R6, trazabilidad en ramas/commits/PRs).
-- **CI/CD Backend:** [.github/workflows/backend-ci.yml](.github/workflows/backend-ci.yml) — pruebas unitarias/arquitectura/integración + JaCoCo → SonarQube → seguridad OWASP → imagen Docker → pruebas funcionales Selenium → pruebas de rendimiento JMeter → despliegue (**Render** backend + **Neon** PostgreSQL 18 + **Vercel** web).
+- **CI/CD Backend:** [.github/workflows/backend-ci.yml](.github/workflows/backend-ci.yml) — pruebas unitarias/arquitectura/integración + JaCoCo → SonarQube → seguridad OWASP → imagen Docker → pruebas funcionales Playwright → pruebas de rendimiento JMeter → despliegue (**Render** backend + **Neon** PostgreSQL 18 + **Vercel** web).
 - **CI/CD Web:** [.github/workflows/web-ci.yml](.github/workflows/web-ci.yml) — lint, typecheck, pruebas unitarias Vitest y build de producción Vite 8 (`Web CI Gate`).
 
 Swagger UI (una vez levantado el servidor): `http://localhost:8080/swagger-ui.html`
