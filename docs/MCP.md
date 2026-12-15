@@ -11,7 +11,7 @@ Guía de servidores **Model Context Protocol (MCP)** recomendados para desarroll
 | **GitHub** | Desde Etapa 0 (CI/CD) | Gestionar PRs, paquetes GHCR y diagnosticar fallos de GitHub Actions | Stdio (`npx`) o Streamable HTTP |
 | **Atlassian / Jira** | Desde Etapa 0 (gestión) | Leer épicas, historias y criterios de aceptación en Jira, enlazar claves (`SMTR-xx`) y actualizar estados de tickets | Streamable HTTP (`https://mcp.atlassian.com/v1/mcp`) |
 | **SonarQube** | Al activar SonarQube en CI | Consultar Quality Gate, code smells, hotspots de seguridad y brechas de cobertura JaCoCo directamente desde el agente | Stdio (`docker` / `sonarqube-mcp-server`) |
-| **Playwright** | Desde Etapa 1–2 (`web/`) | Verificar visualmente y depurar flujos en React 19.3 + Vite 8 + FullCalendar (complementa las pruebas funcionales Selenium del CI) | Stdio (`npx`) |
+| **Playwright** | Desde Etapa 1–2 (`web/`) | Verificar visualmente y depurar flujos en React 19.3 + Vite 8 + FullCalendar (y se integra con la suite funcional E2E Playwright del CI) | Stdio (`npx`) |
 | **Dart / Flutter** | Desde Etapa 3 (`mobile/`) | Servidor MCP oficial integrado en Dart 3.14 / Flutter 3.50 (`dart mcp-server`): análisis estático, árbol de widgets, `pub` y pruebas | Stdio (`dart`) |
 
 ---

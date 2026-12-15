@@ -7,9 +7,9 @@ Aplicación de agenda académica para estudiantes de educación superior y posgr
 ```text
 Semestr/
 ├── backend/          # API REST modular (Spring Boot 4.2 + Spring Modulith 2.2 + Java 21 + PostgreSQL 18)
-├── web/              # Cliente web (React 19.3 + TypeScript 6 + Vite 8 + Node 26 LTS) — planificado (Etapa 1)
+├── web/              # Cliente web (React 19.3 + TypeScript 6 + Vite 8 + Tailwind CSS v4 + i18n)
 ├── mobile/           # Cliente móvil (Flutter 3.50 + Dart 3.14) — planificado (Etapa 3)
-├── qa/               # Suites funcionales (Selenium) y de rendimiento (JMeter) — planificado
+├── qa/               # Suites funcionales (Playwright) y de rendimiento (JMeter) — planificado
 ├── .github/          # Workflows de CI/CD en GitHub Actions
 ├── docs/             # Requerimientos, arquitectura y guías de desarrollo
 │   ├── Requirements.md
@@ -21,7 +21,7 @@ Semestr/
 ## Stack del proyecto
 
 - **Backend (`backend/`):** Java 21 LTS, Spring Boot 4.2.0 (`webmvc`, `data-jpa`, `flyway`, `oauth2-resource-server`, `security`, `validation`, `actuator`), Spring Modulith 2.2.0 GA (Arquitectura Hexagonal / Puertos y Adaptadores, lista para microservicios), PostgreSQL 18 (Docker Compose + Testcontainers 2.x), `springdoc-openapi-starter-webmvc-ui` 3.2.1, Maven Wrapper (`./mvnw`).
-- **Web (`web/`, Etapa 1):** React 19.3.x, TypeScript 6.x, Vite 8.x (Rolldown), Node.js 26 LTS (fallback 24 LTS).
+- **Web (`web/`):** React 19.3.x, TypeScript 6.x, Vite 8.x (Rolldown), Tailwind CSS v4, React Router 7, TanStack Query 5, React Hook Form + Zod, `i18next` (es) y Vitest (Node.js `>= 22.12.0`, objetivo 24/26 LTS).
 - **Móvil (`mobile/`, Etapa 3):** Flutter 3.50.x con Dart 3.14.
 
 ## Inicio rápido (Backend)
@@ -41,10 +41,24 @@ docker build -t semestr-backend:local .
 ./mvnw spring-boot:run
 ```
 
+## Inicio rápido (Web)
+
+Requisitos: Node.js `>= 22.12.0` (recomendado Node 24 LTS / npm 11+; si el sistema usa npm 9, instalar con `npx --yes npm@11 install`).
+
+```bash
+cd web
+npm install
+npm run dev
+
+# Verificación (lint, typecheck, pruebas Vitest y build Vite 8)
+npm run lint && npm run typecheck && npm run test && npm run build
+```
+
 ## Gestión y CI/CD
 
 - **Gestión de proyecto:** Jira (épicas R1–R6, trazabilidad en ramas/commits/PRs).
-- **CI/CD:** [.github/workflows/backend-ci.yml](.github/workflows/backend-ci.yml) — pruebas unitarias/arquitectura/integración + JaCoCo → SonarQube → seguridad OWASP → imagen Docker → pruebas funcionales Selenium → pruebas de rendimiento JMeter → despliegue (**Render** backend + **Neon** PostgreSQL 18 + **Vercel** web).
+- **CI/CD Backend:** [.github/workflows/backend-ci.yml](.github/workflows/backend-ci.yml) — pruebas unitarias/arquitectura/integración + JaCoCo → SonarQube → seguridad OWASP → imagen Docker → pruebas funcionales Playwright → pruebas de rendimiento JMeter → despliegue (**Render** backend + **Neon** PostgreSQL 18 + **Vercel** web).
+- **CI/CD Web:** [.github/workflows/web-ci.yml](.github/workflows/web-ci.yml) — lint, typecheck, pruebas unitarias Vitest y build de producción Vite 8 (`Web CI Gate`).
 
 Swagger UI (una vez levantado el servidor): `http://localhost:8080/swagger-ui.html`
 
