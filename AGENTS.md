@@ -36,7 +36,7 @@ docs/      # Requirements, architecture notes, and MCP setup
    - Primary keys are client-generable `UUID`s.
    - All domain tables include `created_at`, `updated_at`, and `deleted_at` (soft delete excluded from normal queries).
    - Uniqueness constraints apply only to non-deleted rows (`WHERE deleted_at IS NULL`).
-   - Account deletion (`PRV-01`, `RN-11`) performs a permanent hard delete of all user data after password confirmation.
+   - Account deletion (`PRV-01`, `RN-11`) requires password confirmation, immediately revokes sessions and ICS tokens, enters a configurable grace period (default 30 days, cancellable by the user), and executes a permanent hard delete of all user data once the grace period expires.
 3. **UTC everywhere (RNF-15, RN-04, RN-08):**
    - Store and transmit timestamps in UTC (`TIMESTAMPTZ` / ISO-8601 `Z`).
    - Convert to the user's configured `timezone` (default `America/Lima`) in clients and when evaluating `all_day` deadlines.
@@ -77,7 +77,7 @@ docs/      # Requirements, architecture notes, and MCP setup
   3. Security (**OWASP** Dependency-Check SCA + OWASP ZAP DAST against staging).
   4. Container image build (**Docker**, `backend/Dockerfile`, multi-stage non-root).
   5. Functional E2E (**Selenium**) & Performance (**JMeter**, targeting `RNF-07` `< 500 ms`).
-  6. Deployment to target hosting (provider TBD).
+  6. Deployment to target hosting (**Render** for backend Docker image, **Neon** for PostgreSQL 18, **Vercel** for web; **Cloudinary** planned for R6 file attachments).
 
 ## Project Skills (`.agents/skills/`)
 
