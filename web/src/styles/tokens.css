@@ -1,0 +1,51 @@
+/* Tokens visuales base de Semestr (alineados 1:1 con docs/design/design-system.md) */
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Marca (Índigo académico) */
+  --color-brand-50: #eef2ff;
+  --color-brand-500: #4f46e5;
+  --color-brand-600: #4338ca;
+  --color-brand-700: #3730a3;
+
+  /* Superficies y texto */
+  --color-surface-canvas: #f8fafc;
+  --color-surface-card: #ffffff;
+  --color-surface-subtle: #f1f5f9;
+  --color-border-subtle: #e2e8f0;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+
+  /* Estados de actividad (RN-03, RN-04) */
+  --color-status-pending: #2563eb;
+  --color-status-pending-bg: #eff6ff;
+  --color-status-pending-border: #bfdbfe;
+
+  --color-status-overdue: #dc2626;
+  --color-status-overdue-bg: #fef2f2;
+  --color-status-overdue-border: #fecaca;
+
+  --color-status-done: #059669;
+  --color-status-done-bg: #ecfdf5;
+  --color-status-done-border: #a7f3d0;
+
+  /* Prioridades (ACT-03) */
+  --color-priority-high: #ea580c;
+  --color-priority-high-bg: #fff7ed;
+  --color-priority-medium: #ca8a04;
+  --color-priority-medium-bg: #fefce8;
+  --color-priority-low: #64748b;
+  --color-priority-low-bg: #f1f5f9;
+
+  /* Paleta de 8 colores de cursos (CUR-01, VIS-03) */
+  --color-course-1: #2563eb;
+  --color-course-2: #059669;
+  --color-course-3: #7c3aed;
+  --color-course-4: #d97706;
+  --color-course-5: #db2777;
+  --color-course-6: #0891b2;
+  --color-course-7: #ea580c;
+  --color-course-8: #475569;
+}
