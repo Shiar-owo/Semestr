@@ -3,7 +3,7 @@ name: semestr-ci-quality
 description: >-
   Use this skill when updating GitHub Actions CI/CD workflows, preparing Jira
   traceable branches/commits/PRs, running JaCoCo/SonarQube quality checks,
-  configuring OWASP security scans, adding Selenium functional or JMeter
+  configuring OWASP security scans, adding Playwright functional or JMeter
   performance suites, or verifying the backend Docker image.
 ---
 
@@ -28,7 +28,7 @@ Stages execute in order and can be enabled progressively via GitHub **Repository
 | 2. SonarQube | `SONAR_ENABLED=true` (+ shared `SONAR_ORGANIZATION`) | `SONAR_TOKEN` (`SONAR_HOST_URL` optional, defaults to SonarQube Cloud) | Maven `sonar-maven-plugin` (`sonar.projectKey` in `backend/pom.xml`) + Quality Gate + coverage >= 80% (`RNF-14`) |
 | 3. OWASP SCA | `OWASP_ENABLED=true` | `NVD_API_KEY` (recommended) | Fails on CVSS >= 7; uploads HTML report |
 | 4. Docker Build (& Push) | Always builds; push on `main` if `DOCKER_PUSH_ENABLED=true` | `GITHUB_TOKEN` (automatic for GHCR) | Multi-stage non-root image (`backend/Dockerfile`) |
-| 5. Selenium (Functional E2E) | `SELENIUM_ENABLED=true` | Staging/test URL if remote | Headless Chrome suite in `qa/selenium/` |
+| 5. Playwright (Functional E2E) | `PLAYWRIGHT_ENABLED=true` | Staging/test URL if remote | Multi-browser suite (Chromium/Firefox/WebKit) in `qa/playwright/` |
 | 6. JMeter (Performance) | `JMETER_ENABLED=true` | Target URL if remote | CLI run in `qa/jmeter/`; p95 latency < 500 ms (`RNF-07`) |
 | 7. Deploy & OWASP ZAP | `DEPLOY_ENABLED=true` (`main`) | Provider-specific secrets | Deploys GHCR image once hosting is selected |
 
