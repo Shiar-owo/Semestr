@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semestr — Prototipo Wireframes MVP (SMTR-22)</title>
+  <style>
+    :root {
+      --brand-50: #EEF2FF;
+      --brand-500: #4F46E5;
+      --brand-600: #4338CA;
+      --brand-700: #3730A3;
+      --canvas: #F8FAFC;
+      --card: #FFFFFF;
+      --subtle: #F1F5F9;
+      --border: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+
+      --status-pending: #2563EB;
+      --status-pending-bg: #EFF6FF;
+      --status-pending-border: #BFDBFE;
+
+      --status-overdue: #DC2626;
+      --status-overdue-bg: #FEF2F2;
+      --status-overdue-border: #FECACA;
+
+      --status-done: #059669;
+      --status-done-bg: #ECFDF5;
+      --status-done-border: #A7F3D0;
+
+      --prio-high: #EA580C;
+      --prio-high-bg: #FFF7ED;
+      --prio-med: #CA8A04;
+      --prio-med-bg: #FEFCE8;
+      --prio-low: #64748B;
+      --prio-low-bg: #F1F5F9;
+
+      --font-sans: "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: #E2E8F0;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Toolbar superior del prototipo */
+    .proto-toolbar {
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .proto-toolbar strong { font-size: 14px; letter-spacing: -0.01em; }
+    .proto-badge {
+      font-family: var(--font-mono);
+      background: #1E293B;
+      border: 1px solid #334155;
+      color: #CBD5E1;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    .device-switch {
+      display: inline-flex;
+      background: #1E293B;
+      border-radius: 8px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .device-switch button {
+      border: 0;
+      background: transparent;
+      color: #CBD5E1;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .device-switch button.active {
+      background: var(--brand-500);
+      color: #FFFFFF;
+    }
+
+    /* Contenedor viewport */
+    .stage {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px;
+    }
+    .app-frame {
+      width: 100%;
+      max-width: 1220px;
+      min-height: 760px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+      display: flex;
+      overflow: hidden;
+      position: relative;
+      transition: max-width 0.2s ease;
+    }
+    .app-frame.mobile {
+      max-width: 390px;
+      min-height: 820px;
+      height: 820px;
+      border-radius: 34px;
+      border: 8px solid #0F172A;
+      flex-direction: column;
+    }
+
+    /* Sidebar Desktop */
+    .sidebar {
+      width: 236px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+    .app-frame.mobile .sidebar { display: none; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px;
+    }
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--brand-600);
+      color: #FFF;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .brand-name { font-weight: 700; font-size: 17px; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+    .nav-item:hover { background: var(--subtle); color: var(--text-primary); }
+    .nav-item.active {
+      background: var(--brand-50);
+      color: var(--brand-700);
+      font-weight: 600;
+    }
+    .nav-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--subtle);
+      color: var(--text-secondary);
+    }
+    .nav-item.active .nav-count {
+      background: #FFFFFF;
+      color: var(--brand-700);
+    }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .app-frame.mobile .topbar { padding: 12px 16px; }
+    .topbar h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .topbar-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .btn-primary {
+      border: 0;
+      background: var(--brand-600);
+      color: #FFFFFF;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary:hover { background: var(--brand-700); }
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-primary);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-secondary:hover { background: var(--subtle); }
+    .app-frame.mobile .topbar .btn-primary { display: none; }
+
+    .content {
+      flex: 1;
+      padding: 20px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .app-frame.mobile .content { padding: 14px 14px 86px; }
+
+    /* KPI row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .app-frame.mobile .kpi-grid { gap: 8px; }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+    .kpi-value { font-size: 24px; font-weight: 700; margin-top: 4px; font-family: var(--font-mono); }
+    .kpi-overdue .kpi-value { color: var(--status-overdue); }
+    .kpi-today .kpi-value { color: var(--status-pending); }
+    .kpi-done .kpi-value { color: var(--status-done); }
+
+    /* Quick capture inline */
+    .quick-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .quick-bar input[type="text"], .quick-bar input[type="date"] {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-primary);
+    }
+    .quick-bar input[type="text"] { flex: 1; min-width: 180px; }
+
+    /* Secciones y tarjetas de actividad */
+    .section-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .section-card.overdue-box {
+      border-color: var(--status-overdue-border);
+    }
+    .section-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .section-card.overdue-box .section-head {
+      background: var(--status-overdue-bg);
+      color: var(--status-overdue);
+      border-bottom-color: var(--status-overdue-border);
+    }
+
+    .activity-list { display: flex; flex-direction: column; }
+    .activity-row {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .activity-row:last-child { border-bottom: 0; }
+    .activity-check {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--brand-600);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .activity-body { flex: 1; min-width: 0; }
+    .activity-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .activity-title.done {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+    .activity-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--subtle);
+      color: var(--text-secondary);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .chip-overdue { background: var(--status-overdue-bg); color: var(--status-overdue); border: 1px solid var(--status-overdue-border); }
+    .chip-pending { background: var(--status-pending-bg); color: var(--status-pending); border: 1px solid var(--status-pending-border); }
+    .chip-done { background: var(--status-done-bg); color: var(--status-done); border: 1px solid var(--status-done-border); }
+    .chip-prio-ALTA { background: var(--prio-high-bg); color: var(--prio-high); }
+    .chip-prio-MEDIA { background: var(--prio-med-bg); color: var(--prio-med); }
+    .chip-prio-BAJA { background: var(--prio-low-bg); color: var(--prio-low); }
+    .mono { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+    /* Filtros Agenda */
+    .filter-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .filter-bar input, .filter-bar select {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      color: var(--text-primary);
+    }
+    .filter-bar input { flex: 1; min-width: 170px; }
+
+    /* Calendario */
+    .cal-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .segmented {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .segmented button {
+      border: 0;
+      background: transparent;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .segmented button.active {
+      background: var(--card);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    .cal-layout {
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 14px;
+      align-items: start;
+    }
+    .app-frame.mobile .cal-layout { grid-template-columns: 1fr; }
+    .cal-grid {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .cal-weekdays, .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .cal-weekdays div {
+      padding: 8px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    .cal-cell {
+      min-height: 82px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .app-frame.mobile .cal-cell { min-height: 54px; padding: 4px; }
+    .cal-cell:nth-child(7n) { border-right: 0; }
+    .cal-cell.selected { background: var(--brand-50); }
+    .cal-day-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .cal-cell.today .cal-day-num {
+      background: var(--brand-600);
+      color: #FFF;
+      padding: 1px 6px;
+      border-radius: 999px;
+      align-self: flex-start;
+    }
+    .cal-pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 5px;
+      border-radius: 5px;
+      color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .app-frame.mobile .cal-pill {
+      height: 6px;
+      padding: 0;
+      font-size: 0;
+    }
+
+    /* Bottom nav & FAB móvil */
+    .bottom-nav { display: none; }
+    .fab { display: none; }
+    .app-frame.mobile .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 6px 4px;
+    }
+    .bottom-nav button {
+      border: 0;
+      background: transparent;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .bottom-nav button.active { color: var(--brand-600); }
+    .app-frame.mobile .fab {
+      display: grid;
+      place-items: center;
+      position: absolute;
+      right: 16px;
+      bottom: 64px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--brand-600);
+      color: #FFF;
+      font-size: 24px;
+      font-weight: 500;
+      box-shadow: 0 10px 24px rgba(67, 56, 202, 0.35);
+      cursor: pointer;
+    }
+
+    /* Modal Crear Actividad */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      background: var(--card);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 92%;
+      overflow-y: auto;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-head h2 { margin: 0; font-size: 17px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+    .field input, .field select, .field textarea {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--subtle);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .empty-state {
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-toolbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <strong>Semestr — Prototipo interactivo</strong>
+      <span class="proto-badge">SMTR-22 · R1 MVP</span>
+    </div>
+    <div class="device-switch">
+      <button id="btn-desktop" class="active" onclick="setViewport('desktop')">Web (Desktop)</button>
+      <button id="btn-mobile" onclick="setViewport('mobile')">Móvil (390×844)</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div id="app-frame" class="app-frame">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-logo">S</div>
+          <div>
+            <div class="brand-name">Semestr</div>
+            <div class="brand-sub">America/Lima · UTC-5</div>
+          </div>
+        </div>
+        <nav class="nav-list">
+          <button class="nav-item active" data-tab="hoy" onclick="setTab('hoy')">
+            <span>Hoy</span><span class="nav-count" id="cnt-hoy">0</span>
+          </button>
+          <button class="nav-item" data-tab="agenda" onclick="setTab('agenda')">
+            <span>Agenda</span><span class="nav-count" id="cnt-agenda">0</span>
+          </button>
+          <button class="nav-item" data-tab="calendario" onclick="setTab('calendario')">
+            <span>Calendario</span><span class="nav-count">Dic</span>
+          </button>
+        </nav>
+        <div style="margin-top:auto;font-size:11px;color:var(--text-muted);padding:8px;background:var(--subtle);border-radius:10px;">
+          Última sincronización: hace 1 min · Enlace ICS activo
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <h1 id="view-title">Hoy</h1>
+            <div class="topbar-meta" id="view-subtitle">Lunes, 14 de diciembre de 2026</div>
+          </div>
+          <button class="btn-primary" onclick="openModal()">+ Nueva actividad</button>
+        </header>
+
+        <section class="content" id="view-content"></section>
+      </main>
+
+      <button class="fab" title="Nueva actividad" onclick="openModal()">+</button>
+      <nav class="bottom-nav">
+        <button class="active" data-tab="hoy" onclick="setTab('hoy')">Hoy</button>
+        <button data-tab="agenda" onclick="setTab('agenda')">Agenda</button>
+        <button data-tab="calendario" onclick="setTab('calendario')">Calendario</button>
+        <button onclick="openModal()">+ Crear</button>
+      </nav>
+
+      <!-- Modal Crear Actividad -->
+      <div id="modal-backdrop" class="modal-backdrop">
+        <div class="modal">
+          <div class="modal-head">
+            <h2 id="modal-title">Nueva actividad</h2>
+            <button class="btn-secondary" onclick="closeModal()">Cerrar</button>
+          </div>
+          <div class="segmented" style="align-self:flex-start;">
+            <button id="mode-quick" class="active" onclick="setModalMode('quick')">Captura rápida</button>
+            <button id="mode-full" onclick="setModalMode('full')">Completa</button>
+          </div>
+
+          <div class="field">
+            <label>Título *</label>
+            <input id="f-title" type="text" placeholder="Ej: Parcial de Cálculo II" />
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Fecha de entrega *</label>
+              <input id="f-date" type="date" value="2026-12-14" />
+            </div>
+            <div class="field" id="wrap-time">
+              <label>Hora sugerida</label>
+              <input id="f-time" type="time" value="23:59" />
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <span>Todo el día (sin hora límite)</span>
+            <input id="f-allday" type="checkbox" onchange="toggleAllDay()" />
+          </label>
+
+          <div id="full-fields" style="display:none;flex-direction:column;gap:10px;">
+            <div class="form-grid">
+              <div class="field">
+                <label>Curso</label>
+                <select id="f-course"></select>
+              </div>
+              <div class="field">
+                <label>Tipo</label>
+                <select id="f-type">
+                  <option value="TAREA">Tarea</option>
+                  <option value="EXAMEN">Examen</option>
+                  <option value="PROYECTO">Proyecto</option>
+                  <option value="EXPOSICION">Exposición</option>
+                  <option value="OTRO">Otro</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label>Prioridad</label>
+                <select id="f-prio">
+                  <option value="ALTA">Alta</option>
+                  <option value="MEDIA" selected>Media</option>
+                  <option value="BAJA">Baja</option>
+                </select>
+              </div>
+              <div class="field" id="wrap-end-time">
+                <label>Hora de fin (opcional)</label>
+                <input id="f-end-time" type="time" placeholder="--:--" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Recordatorio</label>
+              <select id="f-reminder">
+                <option value="60">Por defecto (1 hora antes)</option>
+                <option value="1440">1 día antes</option>
+                <option value="15">15 minutos antes</option>
+                <option value="0">Sin recordatorio</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+            <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
+            <button class="btn-primary" onclick="saveFromModal()">Guardar actividad</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TODAY = "2026-12-14";
+    const courses = [
+      { id: "c1", name: "Cálculo II", code: "MAT-201", color: "#2563EB" },
+      { id: "c2", name: "Ingeniería de Software", code: "INF-304", color: "#7C3AED" },
+      { id: "c3", name: "Base de Datos", code: "INF-220", color: "#059669" },
+      { id: "c4", name: "Metodología de Investigación", code: "INV-101", color: "#D97706" }
+    ];
+
+    let activities = [
+      { id: "a1", title: "Práctica calificada #3", courseId: "c1", type: "EXAMEN", dueDate: "2026-12-12", time: "18:00", endTime: "20:00", allDay: false, priority: "ALTA", status: "PENDIENTE" },
+      { id: "a2", title: "Lectura capítulo 4 UML", courseId: "c2", type: "TAREA", dueDate: "2026-12-13", time: "23:59", endTime: "", allDay: true, priority: "BAJA", status: "PENDIENTE" },
+      { id: "a3", title: "Examen parcial de Base de Datos", courseId: "c3", type: "EXAMEN", dueDate: "2026-12-14", time: "10:00", endTime: "12:00", allDay: false, priority: "ALTA", status: "PENDIENTE" },
+      { id: "a4", title: "Subir avance de tesis", courseId: "c4", type: "PROYECTO", dueDate: "2026-12-14", time: "23:59", endTime: "", allDay: true, priority: "MEDIA", status: "PENDIENTE" },
+      { id: "a5", title: "Exposición arquitectura hexagonal", courseId: "c2", type: "EXPOSICION", dueDate: "2026-12-16", time: "14:00", endTime: "15:30", allDay: false, priority: "ALTA", status: "PENDIENTE" },
+      { id: "a6", title: "Ejercicios de integrales", courseId: "c1", type: "TAREA", dueDate: "2026-12-18", time: "23:59", endTime: "", allDay: true, priority: "MEDIA", status: "PENDIENTE" },
+      { id: "a7", title: "Diagrama ER normalizado", courseId: "c3", type: "TAREA", dueDate: "2026-12-11", time: "20:00", endTime: "", allDay: false, priority: "MEDIA", status: "COMPLETADA" }
+    ];
+
+    let state = {
+      tab: "hoy",
+      calMode: "month",
+      selectedDay: "2026-12-14",
+      modalMode: "quick",
+      filters: { q: "", courseId: "", type: "", status: "", priority: "" }
+    };
+
+    function isOverdue(a) {
+      return a.status === "PENDIENTE" && a.dueDate < TODAY;
+    }
+
+    function courseOf(id) {
+      return courses.find(c => c.id === id) || { name: "Sin curso", code: "GEN", color: "#475569" };
+    }
+
+    function setViewport(mode) {
+      const frame = document.getElementById("app-frame");
+      frame.classList.toggle("mobile", mode === "mobile");
+      document.getElementById("btn-desktop").classList.toggle("active", mode === "desktop");
+      document.getElementById("btn-mobile").classList.toggle("active", mode === "mobile");
+    }
+
+    function setTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll("[data-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      render();
+    }
+
+    function toggleComplete(id) {
+      activities = activities.map(a =>
+        a.id === id ? { ...a, status: a.status === "COMPLETADA" ? "PENDIENTE" : "COMPLETADA" } : a
+      );
+      render();
+    }
+
+    function addQuickActivity() {
+      const titleEl = document.getElementById("quick-title");
+      const dateEl = document.getElementById("quick-date");
+      const title = (titleEl.value || "").trim();
+      if (!title) return;
+      activities.unshift({
+        id: "a" + Date.now(),
+        title,
+        courseId: "",
+        type: "TAREA",
+        dueDate: dateEl.value || TODAY,
+        time: "23:59",
+        endTime: "",
+        allDay: false,
+        priority: "MEDIA",
+        status: "PENDIENTE"
+      });
+      render();
+    }
+
+    function openModal() {
+      const select = document.getElementById("f-course");
+      select.innerHTML = `<option value="">Sin curso</option>` +
+        courses.map(c => `<option value="${c.id}">${c.code} · ${c.name}</option>`).join("");
+      document.getElementById("f-title").value = "";
+      document.getElementById("f-date").value = state.selectedDay || TODAY;
+      document.getElementById("f-time").value = "23:59";
+      document.getElementById("f-allday").checked = false;
+      toggleAllDay();
+      setModalMode("quick");
+      document.getElementById("modal-backdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.remove("open");
+    }
+
+    function setModalMode(mode) {
+      state.modalMode = mode;
+      document.getElementById("mode-quick").classList.toggle("active", mode === "quick");
+      document.getElementById("mode-full").classList.toggle("active", mode === "full");
+      document.getElementById("full-fields").style.display = mode === "full" ? "flex" : "none";
+    }
+
+    function toggleAllDay() {
+      const allDay = document.getElementById("f-allday").checked;
+      document.getElementById("wrap-time").style.display = allDay ? "none" : "flex";
+      document.getElementById("wrap-end-time").style.display = allDay ? "none" : "flex";
+    }
+
+    function saveFromModal() {
+      const title = document.getElementById("f-title").value.trim();
+      const dueDate = document.getElementById("f-date").value || TODAY;
+      if (!title) { alert("El título es obligatorio"); return; }
+      const allDay = document.getElementById("f-allday").checked;
+      const isFull = state.modalMode === "full";
+      activities.unshift({
+        id: "a" + Date.now(),
+        title,
+        courseId: isFull ? document.getElementById("f-course").value : "",
+        type: isFull ? document.getElementById("f-type").value : "TAREA",
+        dueDate,
+        time: allDay ? "" : (document.getElementById("f-time").value || "23:59"),
+        endTime: !allDay && isFull ? document.getElementById("f-end-time").value : "",
+        allDay,
+        priority: isFull ? document.getElementById("f-prio").value : "MEDIA",
+        status: "PENDIENTE"
+      });
+      closeModal();
+      render();
+    }
+
+    function renderActivityRow(a) {
+      const c = courseOf(a.courseId);
+      const overdue = isOverdue(a);
+      const done = a.status === "COMPLETADA";
+      const timeLabel = a.allDay ? "Todo el día" : (a.endTime ? `${a.time}–${a.endTime}` : a.time);
+      const statusChip = done
+        ? `<span class="chip chip-done">Completada</span>`
+        : overdue
+          ? `<span class="chip chip-overdue">Atrasada</span>`
+          : `<span class="chip chip-pending">Pendiente</span>`;
+
+      return `
+        <div class="activity-row">
+          <input class="activity-check" type="checkbox" ${done ? "checked" : ""} onchange="toggleComplete('${a.id}')" />
+          <div class="activity-body">
+            <div class="activity-title ${done ? "done" : ""}">${a.title}</div>
+            <div class="activity-meta">
+              ${statusChip}
+              <span class="chip"><span class="dot" style="background:${c.color}"></span>${c.name}</span>
+              <span class="chip">${a.type}</span>
+              <span class="chip chip-prio-${a.priority}">${a.priority}</span>
+              <span class="mono">${a.dueDate} · ${timeLabel}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHoy(container) {
+      const overdue = activities.filter(isOverdue);
+      const todayPending = activities.filter(a => a.status === "PENDIENTE" && a.dueDate === TODAY);
+      const doneWeek = activities.filter(a => a.status === "COMPLETADA");
+
+      container.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-overdue"><div class="kpi-label">Atrasadas</div><div class="kpi-value">${overdue.length}</div></div>
+          <div class="kpi-card kpi-today"><div class="kpi-label">Para hoy</div><div class="kpi-value">${todayPending.length}</div></div>
+          <div class="kpi-card kpi-done"><div class="kpi-label">Completadas</div><div class="kpi-value">${doneWeek.length}</div></div>
+        </div>
+
+        <div class="quick-bar">
+          <input id="quick-title" type="text" placeholder="Captura rápida: título de actividad..." />
+          <input id="quick-date" type="date" value="${TODAY}" />
+          <button class="btn-primary" style="display:inline-flex" onclick="addQuickActivity()">Agregar</button>
+        </div>
+
+        ${overdue.length ? `
+          <div class="section-card overdue-box">
+            <div class="section-head"><span>Atrasadas (${overdue.length})</span><span class="mono">Requieren atención</span></div>
+            <div class="activity-list">${overdue.map(renderActivityRow).join("")}</div>
+          </div>
+        ` : ""}
+
+        <div class="section-card">
+          <div class="section-head"><span>Hoy (${todayPending.length})</span><span class="mono">${TODAY}</span></div>
+          <div class="activity-list">
+            ${todayPending.length ? todayPending.map(renderActivityRow).join("") : `<div class="empty-state">Día despejado. No tienes entregas pendientes para hoy.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAgenda(container) {
+      const f = state.filters;
+      const filtered = activities.filter(a => {
+        if (f.q && !a.title.toLowerCase().includes(f.q.toLowerCase())) return false;
+        if (f.courseId && a.courseId !== f.courseId) return false;
+        if (f.type && a.type !== f.type) return false;
+        if (f.priority && a.priority !== f.priority) return false;
+        if (f.status === "ATRASADA" && !isOverdue(a)) return false;
+        if (f.status === "PENDIENTE" && (a.status !== "PENDIENTE" || isOverdue(a))) return false;
+        if (f.status === "COMPLETADA" && a.status !== "COMPLETADA") return false;
+        return true;
+      });
+
+      const overdue = filtered.filter(isOverdue);
+      const today = filtered.filter(a => a.status === "PENDIENTE" && a.dueDate === TODAY);
+      const upcoming = filtered.filter(a => a.status === "PENDIENTE" && a.dueDate > TODAY);
+      const done = filtered.filter(a => a.status === "COMPLETADA");
+
+      container.innerHTML = `
+        <div class="filter-bar">
+          <input type="text" placeholder="Buscar por título..." value="${f.q}" oninput="state.filters.q=this.value;render()" />
+          <select onchange="state.filters.courseId=this.value;render()">
+            <option value="">Todos los cursos</option>
+            ${courses.map(c => `<option value="${c.id}" ${f.courseId===c.id?"selected":""}>${c.name}</option>`).join("")}
+          </select>
+          <select onchange="state.filters.status=this.value;render()">
+            <option value="">Todos los estados</option>
+            <option value="ATRASADA" ${f.status==="ATRASADA"?"selected":""}>Atrasadas</option>
+            <option value="PENDIENTE" ${f.status==="PENDIENTE"?"selected":""}>Pendientes</option>
+            <option value="COMPLETADA" ${f.status==="COMPLETADA"?"selected":""}>Completadas</option>
+          </select>
+          <select onchange="state.filters.type=this.value;render()">
+            <option value="">Todos los tipos</option>
+            ${["TAREA","EXAMEN","PROYECTO","EXPOSICION","OTRO"].map(t => `<option value="${t}" ${f.type===t?"selected":""}>${t}</option>`).join("")}
+          </select>
+          <select onchange="state.filters.priority=this.value;render()">
+            <option value="">Todas las prioridades</option>
+            ${["ALTA","MEDIA","BAJA"].map(p => `<option value="${p}" ${f.priority===p?"selected":""}>${p}</option>`).join("")}
+          </select>
+          <button class="btn-secondary" onclick="state.filters={q:'',courseId:'',type:'',status:'',priority:''};render()">Limpiar</button>
+        </div>
+
+        ${[
+          { title: "Atrasadas", list: overdue, cls: "overdue-box" },
+          { title: "Hoy", list: today, cls: "" },
+          { title: "Próximas", list: upcoming, cls: "" },
+          { title: "Completadas", list: done, cls: "" }
+        ].map(g => g.list.length ? `
+          <div class="section-card ${g.cls}">
+            <div class="section-head"><span>${g.title} (${g.list.length})</span></div>
+            <div class="activity-list">${g.list.map(renderActivityRow).join("")}</div>
+          </div>
+        ` : "").join("") || `<div class="section-card"><div class="empty-state">No hay actividades que coincidan con los filtros.</div></div>`}
+      `;
+    }
+
+    function renderCalendario(container) {
+      const selectedList = activities.filter(a => a.dueDate === state.selectedDay);
+      const dayCells = [];
+      // Diciembre 2026: martes 1 de dic; mostramos semana del 30 nov al 27 dic (28 celdas limpias)
+      for (let d = 7; d <= 27; d++) {
+        const iso = `2026-12-${String(d).padStart(2, "0")}`;
+        const items = activities.filter(a => a.dueDate === iso);
+        dayCells.push(`
+          <div class="cal-cell ${iso === TODAY ? "today" : ""} ${iso === state.selectedDay ? "selected" : ""}" onclick="state.selectedDay='${iso}';render()">
+            <span class="cal-day-num">${d}</span>
+            ${items.slice(0, 3).map(a => `<div class="cal-pill" style="background:${courseOf(a.courseId).color}">${a.title}</div>`).join("")}
+          </div>
+        `);
+      }
+
+      const bodyHtml = state.calMode === "month"
+        ? `<div class="cal-grid">
+             <div class="cal-weekdays"><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div></div>
+             <div class="cal-days">${dayCells.join("")}</div>
+           </div>`
+        : `<div class="section-card">
+             <div class="section-head"><span>Vista ${state.calMode === "week" ? "Semanal (14–20 Dic)" : `Día ${state.selectedDay}`}</span></div>
+             <div class="activity-list">
+               ${(state.calMode === "day" ? selectedList : activities.filter(a => a.dueDate >= "2026-12-14" && a.dueDate <= "2026-12-20")).map(renderActivityRow).join("") || `<div class="empty-state">Sin actividades en este rango.</div>`}
+             </div>
+           </div>`;
+
+      container.innerHTML = `
+        <div class="cal-controls">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <strong>Diciembre 2026</strong>
+            <button class="btn-secondary" onclick="alert('Enlace ICS privado copiado (solo lectura, token >= 128 bits)')">Enlace ICS</button>
+          </div>
+          <div class="segmented">
+            <button class="${state.calMode==='month'?'active':''}" onclick="state.calMode='month';render()">Mes</button>
+            <button class="${state.calMode==='week'?'active':''}" onclick="state.calMode='week';render()">Semana</button>
+            <button class="${state.calMode==='day'?'active':''}" onclick="state.calMode='day';render()">Día</button>
+          </div>
+        </div>
+
+        <div class="cal-layout">
+          ${bodyHtml}
+          <div class="section-card">
+            <div class="section-head"><span>Detalle · ${state.selectedDay}</span><span class="mono">${selectedList.length}</span></div>
+            <div class="activity-list">
+              ${selectedList.length ? selectedList.map(renderActivityRow).join("") : `<div class="empty-state">Sin entregas para este día.</div>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const hoyCount = activities.filter(a => isOverdue(a) || (a.status === "PENDIENTE" && a.dueDate === TODAY)).length;
+      document.getElementById("cnt-hoy").textContent = hoyCount;
+      document.getElementById("cnt-agenda").textContent = activities.length;
+
+      const titles = { hoy: "Hoy", agenda: "Agenda académica", calendario: "Calendario" };
+      document.getElementById("view-title").textContent = titles[state.tab];
+
+      const container = document.getElementById("view-content");
+      if (state.tab === "hoy") renderHoy(container);
+      else if (state.tab === "agenda") renderAgenda(container);
+      else renderCalendario(container);
+    }
+
+    render();
+  </script>
+</body>
+</html>
