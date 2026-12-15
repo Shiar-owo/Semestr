@@ -1,0 +1,109 @@
+/**
+ * Contrato OpenAPI tipado para Semestr (/api/v1).
+ * Regenerar contra el backend en ejecución con:
+ *   npm run api:generate
+ * (http://localhost:8080/v3/api-docs)
+ */
+import type {
+  ActivityPriority,
+  ActivityStatus,
+  ActivityType,
+  ApiErrorResponse,
+  EducationLevel,
+} from './types';
+
+export interface UserProfileDto {
+  id: string;
+  name: string;
+  email: string;
+  timezone: string;
+  educationLevel?: EducationLevel | null;
+  defaultReminderMinutes?: number | null;
+}
+
+export interface CourseDto {
+  id: string;
+  name: string;
+  code?: string | null;
+  professor?: string | null;
+  period?: string | null;
+  color: string;
+  archived: boolean;
+}
+
+export interface ActivityDto {
+  id: string;
+  courseId?: string | null;
+  title: string;
+  description?: string | null;
+  type: ActivityType;
+  dueDate: string;
+  endDate?: string | null;
+  allDay: boolean;
+  priority: ActivityPriority;
+  status: ActivityStatus | string;
+  completedAt?: string | null;
+  remindBeforeMinutes?: number | null;
+}
+
+export interface PagedActivitiesDto {
+  content: ActivityDto[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface paths {
+  '/users/me': {
+    get: {
+      responses: {
+        200: { content: { 'application/json': UserProfileDto } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/courses': {
+    get: {
+      parameters: {
+        query?: {
+          archived?: boolean;
+          period_id?: string;
+          program_id?: string;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': CourseDto[] } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/activities': {
+    get: {
+      parameters: {
+        query?: {
+          status?: ActivityStatus;
+          overdue?: boolean;
+          course_id?: string;
+          type?: ActivityType;
+          priority?: ActivityPriority;
+          from?: string;
+          to?: string;
+          q?: string;
+          page?: number;
+          size?: number;
+          sort?: string;
+          period_id?: string;
+          program_id?: string;
+          project_id?: string;
+          context?: string;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': PagedActivitiesDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+}

@@ -1,0 +1,103 @@
+{
+  "app": {
+    "name": "Semestr",
+    "tagline": "Agenda académica para educación superior",
+    "timezoneLabel": "Zona horaria: {{timezone}}"
+  },
+  "nav": {
+    "today": "Hoy",
+    "agenda": "Agenda",
+    "calendar": "Calendario",
+    "courses": "Cursos",
+    "newActivity": "Nueva actividad"
+  },
+  "status": {
+    "PENDIENTE": "Pendiente",
+    "ATRASADA": "Atrasada",
+    "COMPLETADA": "Completada"
+  },
+  "activityType": {
+    "TAREA": "Tarea",
+    "EXAMEN": "Examen",
+    "PROYECTO": "Proyecto",
+    "EXPOSICION": "Exposición",
+    "OTRO": "Otro"
+  },
+  "priority": {
+    "ALTA": "Alta",
+    "MEDIA": "Media",
+    "BAJA": "Baja"
+  },
+  "filters": {
+    "searchPlaceholder": "Buscar por título o descripción...",
+    "course": "Curso",
+    "allCourses": "Todos los cursos",
+    "type": "Tipo",
+    "allTypes": "Todos los tipos",
+    "status": "Estado",
+    "allStatuses": "Todos los estados",
+    "priority": "Prioridad",
+    "allPriorities": "Todas las prioridades",
+    "overdueOnly": "Solo atrasadas",
+    "clear": "Limpiar filtros",
+    "activeCount_one": "{{count}} filtro activo",
+    "activeCount_other": "{{count}} filtros activos"
+  },
+  "pages": {
+    "today": {
+      "title": "Hoy",
+      "subtitle": "Entregas de hoy y actividades atrasadas en tu zona horaria",
+      "empty": "Día despejado. No tienes entregas pendientes para hoy."
+    },
+    "agenda": {
+      "title": "Agenda",
+      "subtitle": "Lista agrupada por atrasadas, hoy, próximas y completadas",
+      "evolutionHint": "Capa de filtros encapsulada lista para período, programa y contexto (R2–R6)."
+    },
+    "calendar": {
+      "title": "Calendario",
+      "subtitle": "Visualiza tus entregas por mes, semana o día",
+      "modes": {
+        "month": "Mes",
+        "week": "Semana",
+        "day": "Día"
+      },
+      "icsAction": "Enlace ICS"
+    },
+    "courses": {
+      "title": "Cursos",
+      "subtitle": "Organiza tus asignaturas por color, profesor y período"
+    }
+  },
+  "errors": {
+    "generic": "Ocurrió un error inesperado. Inténtalo nuevamente.",
+    "network": "No pudimos conectar con el servidor. Verifica tu conexión.",
+    "unauthorized": "Tu sesión expiró. Inicia sesión nuevamente."
+  },
+  "vocabulary": {
+    "DEFAULT": {
+      "course": "Curso",
+      "period": "Período"
+    },
+    "UNIVERSIDAD": {
+      "course": "Curso",
+      "period": "Semestre"
+    },
+    "INSTITUTO": {
+      "course": "Unidad didáctica",
+      "period": "Ciclo"
+    },
+    "MAESTRIA": {
+      "course": "Asignatura",
+      "period": "Módulo"
+    },
+    "DOCTORADO": {
+      "course": "Seminario",
+      "period": "Año académico"
+    },
+    "OTRO": {
+      "course": "Módulo",
+      "period": "Período"
+    }
+  }
+}
