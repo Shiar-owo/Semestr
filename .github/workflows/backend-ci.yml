@@ -252,11 +252,11 @@ jobs:
           echo "Configure JMeter CLI test plan in qa/jmeter/ (e.g. jmeter -n -t qa/jmeter/smoke.jmx -l results.jtl -e -o jmeter-report)."
 
   # ---------------------------------------------------------------------------
-  # 7. Dynamic Security Scan (OWASP ZAP Baseline) & Deployment (TBD)
-  #    Enable with repo variable DEPLOY_ENABLED=true once hosting is decided
+  # 7. Dynamic Security Scan (OWASP ZAP Baseline) & Deployment (Render + Neon)
+  #    Enable with repo variable DEPLOY_ENABLED=true once staging secrets exist
   # ---------------------------------------------------------------------------
   deploy:
-    name: Deploy (Provider TBD)
+    name: Deploy (Render)
     needs: [docker-build, functional-selenium, performance-jmeter]
     if: >-
       always() &&
@@ -273,7 +273,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           IMAGE="ghcr.io/${REPOSITORY,,}/backend:${{ github.sha }}"
-          echo "Deploy ${IMAGE} to chosen hosting provider (Railway/Render/Fly.io/VPS/Cloud)."
+          echo "Deploy ${IMAGE} to Render (connected to Neon PostgreSQL 18)."
           echo "Recommended post-deploy check: OWASP ZAP Baseline scan against staging URL."
 
   # ---------------------------------------------------------------------------

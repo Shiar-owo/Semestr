@@ -44,7 +44,7 @@ docker build -t semestr-backend:local .
 ## Gestión y CI/CD
 
 - **Gestión de proyecto:** Jira (épicas R1–R6, trazabilidad en ramas/commits/PRs).
-- **CI/CD:** [.github/workflows/backend-ci.yml](.github/workflows/backend-ci.yml) — pruebas unitarias/arquitectura/integración + JaCoCo → SonarQube → seguridad OWASP → imagen Docker → pruebas funcionales Selenium → pruebas de rendimiento JMeter → despliegue (proveedor por definir).
+- **CI/CD:** [.github/workflows/backend-ci.yml](.github/workflows/backend-ci.yml) — pruebas unitarias/arquitectura/integración + JaCoCo → SonarQube → seguridad OWASP → imagen Docker → pruebas funcionales Selenium → pruebas de rendimiento JMeter → despliegue (**Render** backend + **Neon** PostgreSQL 18 + **Vercel** web).
 
 Swagger UI (una vez levantado el servidor): `http://localhost:8080/swagger-ui.html`
 
