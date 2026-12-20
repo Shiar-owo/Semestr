@@ -98,7 +98,8 @@ jobs:
   sonarqube:
     name: SonarQube Analysis
     needs: unit-and-integration-tests
-    if: vars.SONAR_ENABLED == 'true'
+    # SonarQube Cloud Free analyzes pull requests and main; skip push events on non-main branches (e.g. develop).
+    if: vars.SONAR_ENABLED == 'true' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
