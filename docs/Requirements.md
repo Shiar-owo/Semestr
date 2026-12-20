@@ -2,7 +2,7 @@
 
 **Nombre del producto:** Semestr
 **Stack:** Spring Boot 4.2 (Java 21 · Spring Modulith) · React 19.3 (Vite 8 · TS 6 · Node 26 LTS) · Flutter 3.50 (Dart 3.14) · PostgreSQL 18
-**Versión del documento:** 3.2 (actualizado al stack objetivo y verificado contra `backend/`)
+**Versión del documento:** 3.3 (decisiones de sección 10 cerradas: edad mínima 18, web primero, gratuito, recordatorios web en R1, período de gracia, push adelantado a R2, IA diferida a evolución, stack Neon/Render/Vercel/Cloudinary)
 
 ## Contenido
 1. Visión y alcance
@@ -47,7 +47,7 @@ El MVP maneja **un único contexto académico por usuario**: sus cursos y sus ac
 - Marcar actividad como completada o reabrirla
 - Vistas de lista (incluida "Hoy") y de calendario (mes, semana, día)
 - Filtros por curso, tipo, estado y prioridad
-- Recordatorios básicos en el móvil
+- Recordatorios básicos en web y móvil
 - Enlace ICS para ver las actividades en Google Calendar y otros calendarios
 - Caché de lectura para abrir rápido y consultar sin conexión
 - Eliminar cuenta y exportar datos
@@ -56,7 +56,7 @@ El MVP maneja **un único contexto académico por usuario**: sus cursos y sus ac
 | Fuera del alcance | Motivo |
 |---|---|
 | Colegio y educación básica | El producto es para educación superior |
-| Usuarios menores de edad | Exige consentimiento de tutores y normativa específica de protección de datos. Se define una edad mínima en los términos de uso (se sugiere 18 años; confirmar según normativa local y políticas de las tiendas de apps) |
+| Usuarios menores de edad | Exige consentimiento de tutores y normativa específica de protección de datos. Se define una edad mínima de **18 años** en los términos de uso (confirmada para el registro y publicación en tiendas) |
 | Roles de docente, padre/madre o tutor | Es otro producto, con usuarios y permisos distintos |
 | Cuentas institucionales y administración de una universidad | Es otro producto |
 | Importación desde sistemas académicos de la institución | Depende de integraciones por institución |
@@ -95,12 +95,12 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 ### 3.1 Releases
 | Release | Contenido | Sección | Condición para empezarlo |
 |---|---|---|---|
-| **R1: MVP** | Cuenta, cursos, actividades, agenda y calendario, recordatorios locales, enlace ICS, caché de lectura, eliminar cuenta y exportar datos | 4 | Etapa 0 de validación cumplida (11.1) |
-| **R2: Horario, períodos e importación** | Horario de clases recurrente, períodos académicos, importar CSV/ICS y sílabo con IA, captura en lenguaje natural | 7.1, 7.2, 7.3 | R1 cumple las metas de activación y retención (11.2) |
+| **R1: MVP** | Cuenta, cursos, actividades, agenda y calendario, recordatorios locales (móvil) y avisos en web, enlace ICS, caché de lectura, eliminar cuenta (con período de gracia) y exportar datos | 4 | Etapa 0 de fundamentos cumplida (11.1) |
+| **R2: Horario, períodos, importación CSV/ICS y push** | Horario de clases recurrente, períodos académicos, importar CSV/ICS y notificaciones push remotas | 7.1, 7.2, 7.3, 7.10 | R1 cumple las metas de activación y retención (11.2) |
 | **R3: Notas y enlaces** | Notas con componentes y fases, "qué necesito para aprobar", promedio ponderado; enlaces en actividades | 7.4, 7.5 | Los usuarios usan períodos y piden notas |
 | **R4: Subtareas, proyectos y programas** | Subtareas, proyectos académicos, múltiples programas académicos | 7.6, 7.7, 7.8 | Demanda confirmada con usuarios |
-| **R5: Retención y adaptación** | Push remoto, modo offline completo, adaptación por nivel educativo | 7.9, 7.10, 7.11 | Retención medida y recordatorios evaluados |
-| **R6: Según demanda** | Archivos adjuntos, proyectos personales y laborales, hitos, tablero Kanban | 7.12, 7.7 | Demanda validada con usuarios |
+| **R5: Offline y adaptación** | Modo offline completo y adaptación por nivel educativo | 7.9, 7.11 | Retención medida y uso consolidado |
+| **R6: Según demanda y evolución futura** | Archivos adjuntos, proyectos personales y laborales, hitos, tablero Kanban, importación de sílabo y captura con IA | 7.12, 7.7, 7.3 | Demanda validada con usuarios (y prioridad futura para IA) |
 
 > El orden es una hipótesis. Cada release arranca solo si el anterior cumple su condición de entrada, y debe ajustarse con lo que pidan los primeros usuarios (ver sección 10).
 
@@ -127,12 +127,12 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 | AUT-05 | El usuario puede configurar su zona horaria y, opcionalmente, su nivel educativo | S |
 | AUT-06 | El usuario puede cambiar su contraseña | S |
 | AUT-07 | Recuperación de contraseña por correo (requiere un servicio de envío de correo) | C |
-| AUT-08 | Al registrarse, el usuario acepta los términos de uso y la política de privacidad y confirma tener la edad mínima exigida (ver sección 1.4) | M |
+| AUT-08 | Al registrarse, el usuario acepta los términos de uso y la política de privacidad y confirma tener al menos **18 años** (ver sección 1.4) | M |
 
 ### 4.2 Privacidad de datos (`PRV`)
 | ID | Requerimiento | Prioridad |
 |---|---|---|
-| PRV-01 | El usuario puede eliminar su cuenta y todos sus datos, con confirmación (necesario para las tiendas de apps y por privacidad) | S |
+| PRV-01 | El usuario puede solicitar eliminar su cuenta y todos sus datos con confirmación de contraseña y un **período de gracia configurable** (30 días por defecto, cancelable antes de su vencimiento) previo al borrado definitivo | S |
 | PRV-02 | El usuario puede exportar todos sus datos en un archivo (JSON) | S |
 
 ### 4.3 Gestión de cursos (`CUR`)
@@ -146,7 +146,7 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 ### 4.4 Gestión de actividades (`ACT`)
 | ID | Requerimiento | Prioridad |
 |---|---|---|
-| ACT-01 | Crear una actividad con: título (obligatorio), descripción, curso, tipo, fecha y hora de entrega (obligatoria) y prioridad | M |
+| ACT-01 | Crear una actividad con: título (obligatorio), descripción, curso, tipo, fecha de entrega (obligatoria), hora de entrega (sugerida por defecto; opcional si se marca como todo el día) y prioridad | M |
 | ACT-02 | Tipos de actividad: `TAREA`, `EXAMEN`, `PROYECTO`, `EXPOSICION`, `OTRO` | M |
 | ACT-03 | Prioridades: `BAJA`, `MEDIA`, `ALTA` | S |
 | ACT-04 | Editar y eliminar actividades propias | M |
@@ -154,7 +154,7 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 | ACT-06 | Marcar una actividad como completada (registra `completed_at`) | M |
 | ACT-07 | Reabrir una actividad completada | M |
 | ACT-08 | Las actividades pendientes con fecha vencida se muestran como **atrasadas**; nunca se ocultan ni se eliminan automáticamente | M |
-| ACT-09 | Indicar que una actividad es de **todo el día** (sin hora) y, opcionalmente, una **hora de fin** (por ejemplo, un examen de 10:00 a 12:00) | S |
+| ACT-09 | Indicar que una actividad es de **todo el día** (`all_day = true`, cuando no aplique hora) y, opcionalmente, una **hora de fin** (por ejemplo, un examen de 10:00 a 12:00); por defecto la hora viene sugerida (`all_day = false`) | S |
 | ACT-10 | **Captura rápida:** crear una actividad indicando solo título y fecha; el resto toma valores por defecto | S |
 
 ### 4.5 Visualización (`VIS`)
@@ -178,7 +178,7 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 | REC-01 | En el móvil, recibir un recordatorio local antes de la fecha de entrega de una actividad pendiente. Se usan notificaciones locales de Flutter, sin servidor de push | S |
 | REC-02 | Configurar la anticipación del recordatorio por actividad (por ejemplo, 1 día antes o 1 hora antes) y un valor por defecto del usuario | S |
 | REC-03 | Aviso diario con el resumen de actividades de hoy y atrasadas, a una hora configurable | C |
-| REC-04 | En la web, avisos mientras la pestaña está abierta | C |
+| REC-04 | En la web, recibir avisos/recordatorios de actividades pendientes mientras la pestaña está abierta (notificaciones del navegador o aviso en pantalla, respetando `REC-02`) | S |
 
 ### 4.7 Reglas de negocio
 | ID | Regla |
@@ -191,9 +191,9 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 | RN-06 | El correo del usuario es único |
 | RN-07 | Una actividad completada no cambia su fecha de entrega al reabrirse; si ya venció, aparece como atrasada |
 | RN-08 | Si existe `end_date`, debe ser igual o posterior a `due_date` |
-| RN-09 | Los recordatorios solo aplican a actividades pendientes; se cancelan al completar o eliminar la actividad y se reprograman al cambiar su fecha. El móvil programa los recordatorios al abrir la aplicación y al sincronizar, de modo que una actividad creada o modificada desde otro dispositivo notifica solo después de que el móvil la sincronice. En actividades de todo el día, la anticipación se calcula respecto a una hora fija (por defecto las 08:00 en la zona horaria del usuario) |
+| RN-09 | Los recordatorios solo aplican a actividades pendientes; se cancelan al completar o eliminar la actividad y se reprograman al cambiar su fecha. En el MVP, el móvil programa avisos locales al abrir y sincronizar la aplicación, y la web emite avisos mientras la pestaña está abierta (notificaciones del navegador / aviso en pantalla); el push remoto en segundo plano llega con `PSH` en R2. En actividades de todo el día, la anticipación se calcula respecto a una hora fija (por defecto las 08:00 en la zona horaria del usuario) |
 | RN-10 | Archivar un curso no elimina ni modifica sus actividades |
-| RN-11 | Eliminar la cuenta borra de forma definitiva todos los datos del usuario, previa confirmación con su contraseña |
+| RN-11 | Al solicitar eliminar la cuenta (previa confirmación con contraseña), se revocan de inmediato las sesiones (`refresh_tokens`) y el enlace ICS (`calendar_token_hash`) y la cuenta entra en un **período de gracia configurable** (30 días por defecto). Durante ese plazo el usuario puede cancelar la eliminación y reactivar su cuenta (`POST /users/me/cancel-deletion`); al vencer el plazo, un proceso programado ejecuta el borrado físico definitivo de todos sus datos |
 | RN-12 | El enlace ICS contiene un token secreto de solo lectura (mínimo 128 bits, guardado como hash), no requiere sesión, se puede regenerar o revocar, e incluye solo actividades no eliminadas del usuario (pendientes y atrasadas) |
 | RN-13 | La caché de lectura es solo de consulta: sin conexión no se pueden crear ni modificar actividades, y la pantalla indica la hora de la última actualización |
 
@@ -217,7 +217,7 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 - Cuando el usuario archiva un curso, este deja de aparecer en selectores y en la agenda, pero sus actividades se conservan y el curso puede restaurarse.
 
 **CA-07: Recordatorio**
-- Dado una actividad pendiente con recordatorio de 1 día antes, cuando llega ese momento, entonces el móvil muestra la notificación; si la actividad se completa antes, no se muestra.
+- Dado una actividad pendiente con recordatorio de 1 día antes, cuando llega ese momento, entonces el móvil muestra la notificación local y la web muestra el aviso si la pestaña está abierta; si la actividad se completa antes, no se muestra.
 
 **CA-08: Todo el día y hora de fin**
 - Dado un examen de 10:00 a 12:00, cuando el usuario lo crea con hora de fin, entonces el calendario lo muestra con esa duración y no aparece como atrasado hasta las 12:00.
@@ -227,13 +227,13 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 - Cuando el usuario abre la aplicación, entonces ve las actividades de hoy y las atrasadas, sin necesidad de navegar.
 
 **CA-10: Eliminar cuenta**
-- Cuando el usuario confirma la eliminación de su cuenta con su contraseña, entonces sus datos se borran de forma definitiva y no puede volver a iniciar sesión con esa cuenta.
+- Cuando el usuario confirma la eliminación de su cuenta con su contraseña, entonces sus sesiones activas y su enlace ICS se revocan de inmediato y la cuenta entra en período de gracia (30 días por defecto). Si cancela la solicitud dentro del plazo, recupera su cuenta sin pérdida de datos; si vence el plazo sin cancelación, todos sus datos se borran de forma definitiva y no puede volver a iniciar sesión con esa cuenta.
 
 **CA-11: Exportar datos**
 - Cuando el usuario solicita exportar sus datos, entonces recibe un archivo con sus cursos y actividades.
 
 **CA-12: Términos y edad mínima**
-- Dado un usuario que no acepta los términos o no confirma la edad mínima, cuando intenta registrarse, entonces el registro no se completa.
+- Dado un usuario que no acepta los términos o no confirma tener al menos 18 años, cuando intenta registrarse, entonces el registro no se completa.
 
 **CA-13: Enlace ICS**
 - Dado un usuario con actividades pendientes, cuando agrega su enlace ICS a Google Calendar, entonces ve esas actividades en ese calendario.
@@ -364,17 +364,18 @@ com.semestr.backend.<module>
 #### Infraestructura, calidad y CI/CD
 | Componente | Opción |
 |---|---|
-| Base de datos | PostgreSQL 18 (última menor; fijado como `postgres:18` en `backend/compose.yaml` y `TestcontainersConfiguration.java`; migración futura a 19 sin fricción) |
+| Base de datos | **Neon** (PostgreSQL 18 gestionado para staging y producción); en local y CI se mantiene `postgres:18` fijado en `backend/compose.yaml` y `TestcontainersConfiguration.java` (migración futura a 19 sin fricción) |
 | Contenedores | Docker (build multi-stage en `backend/Dockerfile`) + Docker Compose (`backend/compose.yaml`, integrado con `spring-boot-docker-compose`) |
 | Gestión de proyecto | **Jira** (épicas por release R1–R6, historias vinculadas a códigos `AUT`/`CUR`/`ACT` y trazabilidad en ramas/commits/PRs) |
-| CI/CD | **GitHub Actions** (pipeline en etapas: pruebas unitarias/integración/arquitectura + JaCoCo → SonarQube → pruebas funcionales Selenium → pruebas de rendimiento JMeter → seguridad OWASP → build de imagen Docker → despliegue) |
-| Calidad y pruebas QA | **JaCoCo** (cobertura ≥ 80 %, alineada con `RNF-14`), **SonarQube** (SAST y Quality Gate *Sonar way*), **Selenium** (funcionales E2E), **JMeter** (rendimiento `RNF-07` < 500 ms), **OWASP** (Dependency-Check SCA y ZAP DAST) |
-| Despliegue backend | Por definir (candidatos: Railway, Render, Fly.io, VPS o nube gestionada, desplegando la imagen Docker generada en CI) |
-| Despliegue web | Por definir (candidatos: Vercel, Netlify o contenedor estático) |
+| CI/CD | **GitHub Actions** (pipeline en etapas: pruebas unitarias/integración/arquitectura + JaCoCo → SonarQube → pruebas funcionales Playwright → pruebas de rendimiento JMeter → seguridad OWASP → build de imagen Docker → despliegue) |
+| Calidad y pruebas QA | **JaCoCo** (cobertura ≥ 80 %, alineada con `RNF-14`), **SonarQube** (SAST y Quality Gate *Sonar way*), **Playwright** (funcionales E2E), **JMeter** (rendimiento `RNF-07` < 500 ms), **OWASP** (Dependency-Check SCA y ZAP DAST) |
+| Despliegue backend | **Render** (desplegando la imagen Docker de `backend/Dockerfile` conectada a Neon PostgreSQL 18) |
+| Despliegue web | **Vercel** (despliegue del cliente estático `web/`) |
+| Almacenamiento de archivos (R6) | **Cloudinary** (previsto para adjuntos `ADJ` en R6, encapsulado detrás de un puerto/interfaz de almacenamiento hexagonal) |
 
 ### 6.3 Modelo de datos (PostgreSQL)
 
-**Campos comunes** en todas las tablas de dominio: `id` (UUID, generable en el cliente), `created_at`, `updated_at` y `deleted_at` (borrado lógico; las consultas lo excluyen). Las restricciones de unicidad (correo, nombre de período o de programa, etc.) se aplican solo a las filas no eliminadas. La eliminación de cuenta (PRV-01) borra los datos de forma definitiva.
+**Campos comunes** en todas las tablas de dominio: `id` (UUID, generable en el cliente), `created_at`, `updated_at` y `deleted_at` (borrado lógico; las consultas lo excluyen). Las restricciones de unicidad (correo, nombre de período o de programa, etc.) se aplican solo a las filas no eliminadas. La eliminación de cuenta (`PRV-01`) inicia un período de gracia configurable (30 días por defecto) antes de ejecutar el borrado físico definitivo.
 
 #### `users`
 | Campo | Tipo | Notas |
@@ -387,6 +388,8 @@ com.semestr.backend.<module>
 | education_level | VARCHAR(15) | Nullable: `UNIVERSIDAD`, `INSTITUTO`, `MAESTRIA`, `DOCTORADO`, `OTRO` |
 | default_reminder_minutes | INT | Anticipación por defecto del recordatorio; nullable (sin recordatorio) |
 | calendar_token_hash | VARCHAR(64) | Hash del token del enlace ICS; nullable |
+| deletion_requested_at | TIMESTAMPTZ | Fecha de solicitud de eliminación (`PRV-01`); nullable |
+| deletion_scheduled_at | TIMESTAMPTZ | Fecha programada de borrado definitivo (`deletion_requested_at` + período de gracia, por defecto 30 días); nullable |
 
 #### `courses`
 | Campo | Tipo | Notas |
@@ -440,7 +443,8 @@ com.semestr.backend.<module>
 | Usuario | GET | `/users/me` | Perfil |
 | Usuario | PATCH | `/users/me` | Actualizar perfil, zona horaria, nivel educativo y recordatorio por defecto |
 | Usuario | GET | `/users/me/export` | Exportar todos los datos (JSON) |
-| Usuario | DELETE | `/users/me` | Eliminar la cuenta (con confirmación de contraseña) |
+| Usuario | DELETE | `/users/me` | Solicitar eliminación de la cuenta (confirma contraseña, revoca sesiones/ICS e inicia período de gracia) |
+| Usuario | POST | `/users/me/cancel-deletion` | Cancelar la solicitud de eliminación dentro del período de gracia |
 | Usuario | POST | `/users/me/calendar-token` | Generar o regenerar el token del enlace ICS |
 | Usuario | DELETE | `/users/me/calendar-token` | Revocar el enlace ICS |
 | Calendario | GET | `/calendar/{token}.ics` | Calendario ICS de solo lectura (autenticación por token, sin sesión) |
@@ -495,14 +499,14 @@ Esta sección **no forma parte del MVP**. Describe cómo crecerá el sistema, pa
 |---|---|---|
 | 7.1 | Horario de clases (`HOR`) | R2 |
 | 7.2 | Períodos académicos (`PER`) | R2 |
-| 7.3 | Importación y captura inteligente (`IMP`) | R2 |
+| 7.3 | Importación de actividades (`IMP`) | R2 (CSV/ICS) y R6 (IA) |
 | 7.4 | Gestión de notas (`NOT`) | R3 |
 | 7.5 | Enlaces en actividades (`ENL`) | R3 |
 | 7.6 | Subtareas (`SUB`) | R4 |
 | 7.7 | Gestión de proyectos (`PRY`) | R4 y R6 |
 | 7.8 | Programas académicos (`PRG`) | R4 |
 | 7.9 | Adaptación por nivel educativo (`NIV`) | R5 |
-| 7.10 | Notificaciones push remotas (`PSH`) | R5 |
+| 7.10 | Notificaciones push remotas (`PSH`) | R2 (adelantado desde R5) |
 | 7.11 | Modo offline y sincronización (`OFF`) | R5 |
 | 7.12 | Archivos adjuntos (`ADJ`) | R6 |
 
@@ -654,20 +658,20 @@ Lista de períodos (activo e historial), crear/editar período (con opción de c
 
 ---
 
-### 7.3 Importación y captura inteligente (`IMP`) · R2
+### 7.3 Importación de actividades (`IMP`) · R2 (CSV/ICS) y R6 (IA, evolución futura)
 
-**Objetivo:** reducir el esfuerzo de cargar fechas, que es la mayor fricción al inicio de cada ciclo. El usuario puede importar actividades desde archivos o desde el sílabo, y crearlas escribiendo una frase.
+**Objetivo:** reducir el esfuerzo de cargar fechas al inicio de cada ciclo. En **R2** se cubre la importación determinista desde archivos **CSV e ICS**; la extracción de sílabos con IA y la captura en lenguaje natural quedan diferidas a **R6 (evolución futura)** al no ser prioritarias actualmente.
 
 #### Requerimientos funcionales
-| ID | Requerimiento | Prioridad |
-|---|---|---|
-| IMP-01 | Importar actividades desde un archivo CSV (con plantilla descargable), con vista previa y elección del curso | M |
-| IMP-02 | Importar actividades desde un archivo ICS | S |
-| IMP-03 | Importar el sílabo (PDF o texto) y extraer con IA las fechas de entregas y exámenes, que el usuario **revisa y confirma antes de guardar** | M |
-| IMP-04 | **Captura en lenguaje natural:** escribir una frase (por ejemplo, "examen de cálculo viernes 10am") y obtener una actividad propuesta, editable antes de guardar | S |
-| IMP-05 | Detectar posibles duplicados al importar (mismo título y fecha) y permitir omitirlos | S |
-| IMP-06 | Deshacer una importación completa (eliminar de una vez todas las actividades creadas por ese lote) | S |
-| IMP-07 | Indicar en la vista previa qué campos tienen baja confianza o no se pudieron interpretar | S |
+| ID | Requerimiento | Prioridad | Rel. |
+|---|---|---|---|
+| IMP-01 | Importar actividades desde un archivo CSV (con plantilla descargable), con vista previa y elección del curso | M | R2 |
+| IMP-02 | Importar actividades desde un archivo ICS | S | R2 |
+| IMP-03 | Importar el sílabo (PDF o texto) y extraer con IA las fechas de entregas y exámenes, que el usuario **revisa y confirma antes de guardar** | C | R6 |
+| IMP-04 | **Captura en lenguaje natural:** escribir una frase (por ejemplo, "examen de cálculo viernes 10am") y obtener una actividad propuesta, editable antes de guardar | C | R6 |
+| IMP-05 | Detectar posibles duplicados al importar (mismo título y fecha) y permitir omitirlos | S | R2 |
+| IMP-06 | Deshacer una importación completa (eliminar de una vez todas las actividades creadas por ese lote) | S | R2 |
+| IMP-07 | Indicar en la vista previa qué campos tienen baja confianza o no se pudieron interpretar | C | R6 |
 
 #### Reglas de negocio
 1. **Nada se guarda sin confirmación:** toda importación y toda interpretación con IA muestra primero una vista previa editable.
@@ -729,7 +733,7 @@ Cada componente puede ingresarse directamente o **componerse de notas individual
 - **Vincularse a una actividad** existente en la agenda (tarea, examen, proyecto, etc.), o
 - **Crearse como nota nueva**, sin actividad asociada (por ejemplo, una práctica calificada o una participación).
 
-La plantilla inicial es **"Examen (parcial) + Permanente por fase"**, que el usuario puede ajustar o reemplazar por componentes libres.
+La plantilla inicial confirmada es **"Examen (parcial) + Permanente por fase"**, con porcentajes/pesos editables en los tres niveles (peso de cada fase en la nota final, peso de cada componente dentro de su fase y peso de cada nota individual dentro del componente, validando suma del 100 %); el usuario puede ajustarla o reemplazarla por componentes libres.
 
 #### Requerimientos funcionales
 | ID | Requerimiento | Prioridad |
@@ -1169,9 +1173,9 @@ No requiere transformar datos. Los usuarios sin `education_level` lo indican una
 
 ---
 
-### 7.10 Notificaciones push remotas (`PSH`) · R5
+### 7.10 Notificaciones push remotas (`PSH`) · R2 (adelantado desde R5)
 
-**Objetivo:** que los recordatorios lleguen aunque la actividad se haya creado o modificado en otro dispositivo, resolviendo la limitación de las notificaciones locales del MVP (REC-01). Los recordatorios son lo que más retiene usuarios, por lo que se debe adelantar esta épica si la beta muestra que fallan.
+**Objetivo:** que los recordatorios lleguen aunque la actividad se haya creado o modificado en otro dispositivo (móvil y Web Push en segundo plano), resolviendo la limitación de los avisos locales del MVP (`REC-01`, `REC-04`). Se **adelanta de R5 a R2** (aprovechando que la IA pasa a evolución futura) para maximizar la retención temprana.
 
 #### Requerimientos funcionales
 | ID | Requerimiento | Prioridad |
@@ -1283,7 +1287,7 @@ No requiere migración de datos: los campos de recordatorio ya existen.
 #### Requerimientos de seguridad y almacenamiento
 | ID | Requerimiento |
 |---|---|
-| ADJ-S01 | Los archivos se guardan en un almacenamiento de objetos **privado** compatible con S3 (AWS S3, Cloudflare R2, MinIO en desarrollo); la base de datos solo guarda los metadatos |
+| ADJ-S01 | Los archivos se guardan en un almacenamiento de objetos **privado** (**Cloudinary** como proveedor inicial previsto, encapsulado tras un puerto de almacenamiento compatible también con S3/R2/MinIO); la base de datos solo guarda los metadatos |
 | ADJ-S02 | Ningún archivo es accesible por una URL pública permanente; el acceso se hace mediante URLs prefirmadas de corta duración (5 a 15 minutos) generadas tras validar la propiedad |
 | ADJ-S03 | La clave de almacenamiento es un identificador aleatorio (UUID) y nunca el nombre original, para evitar colisiones y manipulaciones de ruta |
 | ADJ-S04 | El nombre original se sanea al guardarse y se devuelve sin permitir caracteres de ruta |
@@ -1332,11 +1336,11 @@ Las respuestas de `GET /activities` y `GET /activities/{id}` incluyen `attachmen
 #### Implementación sugerida
 | Capa | Tecnología |
 |---|---|
-| Backend | AWS SDK v2 para Java (compatible con S3, R2 y MinIO) y un servicio de almacenamiento detrás de una interfaz para poder cambiar de proveedor |
+| Backend | Puerto de almacenamiento hexagonal (`StoragePort`) con adaptador inicial para **Cloudinary** (acceso autenticado/privado y URLs firmadas temporales), intercambiable por S3/R2 sin tocar dominio |
 | Tareas programadas | `@Scheduled` o Quartz para limpiar subidas pendientes y archivos eliminados |
 | Web | Selector de archivos y arrastrar-soltar, subida con progreso (`axios` o `XMLHttpRequest`) |
 | Móvil | `file_picker`, `image_picker` y `Dio` con `onSendProgress` |
-| Desarrollo local | MinIO en Docker Compose |
+| Desarrollo local | Cuenta sandbox de Cloudinary o adaptador local/MinIO en Docker Compose |
 
 #### Pantallas y cambios de interfaz
 1. **Sección "Archivos" en el detalle de la actividad:** lista, botón de adjuntar y zona de arrastrar-soltar en web.
@@ -1385,14 +1389,14 @@ Para que agregar las épicas de la sección 7 no obligue a reescribir el sistema
 | El tipo `PROYECTO` de la actividad se mantiene como entrega puntual | Convive con el proyecto como contenedor de tareas | PRY |
 | `remind_before_minutes`, `default_reminder_minutes` y la zona horaria se guardan en el servidor desde el MVP | El servidor podrá programar los avisos sin migrar datos | PSH |
 | Todo acceso a servicios de IA pasa por una interfaz propia del backend, nunca desde el cliente | Permite cambiar de proveedor, medir costo y aplicar límites y consentimiento | IMP |
-| Los archivos no se guardan en la base de datos ni en `activities` | Se agrega una tabla `attachments` y un almacenamiento de objetos sin tocar `activities` | ADJ |
-| Despliegue y entorno local (Docker Compose) modulares | Sumar un servicio compatible con S3 (MinIO en desarrollo) o un programador de tareas no requiere rediseñar la infraestructura | ADJ, PSH |
+| Los archivos no se guardan en la base de datos ni en `activities` | Se agrega una tabla `attachments` y un almacenamiento externo (Cloudinary tras un puerto hexagonal) sin tocar `activities` | ADJ |
+| Despliegue y entorno local (Docker Compose) modulares | Sumar un adaptador de almacenamiento (Cloudinary/MinIO) o un programador de tareas no requiere rediseñar la infraestructura | ADJ, PSH |
 | Las respuestas de la API son objetos extensibles | Se pueden agregar `linkCount`, `subtaskCount`, `attachmentCount` y el resumen de notas sin romper clientes antiguos | ENL, SUB, ADJ, NOT |
 | Exportar datos y eliminar cuenta (PRV-01, PRV-02) recorren todas las entidades del usuario | Cada épica nueva se incorpora a ambos y la privacidad no queda incompleta | Todas |
 | El enlace ICS usa un token propio de solo lectura, separado de la sesión | Se pueden sumar horario y futuras integraciones sin exponer credenciales | HOR |
 | El perfil guarda `education_level` (opcional) | Permite adaptar etiquetas y plantillas sin pedir datos de nuevo | NIV |
 | Todos los textos de interfaz están externalizados (RNF-18) | Cambiar "curso" por "módulo" según el nivel no obliga a tocar las pantallas | NIV |
-| Los recordatorios del MVP usan notificaciones locales, sin servidor de push | Reduce costo y complejidad en R1; el push remoto llega en R5 | PSH |
+| Los recordatorios del MVP usan notificaciones locales (móvil) y avisos en pestaña abierta (web), sin servidor de push | Reduce costo y complejidad en R1; el push remoto llega adelantado en R2 | PSH |
 
 ---
 
@@ -1406,7 +1410,7 @@ Para que agregar las épicas de la sección 7 no obligue a reescribir el sistema
 | Apps móviles desactualizadas frente a cambios del backend | Versionar la API (`/api/v1`) y evitar cambios incompatibles |
 | Doble trabajo al construir web y móvil | Terminar la web antes de iniciar Flutter; generar clientes desde OpenAPI |
 | Recordatorios locales que no se disparan en algunos Android por ahorro de batería | Solicitar los permisos necesarios, guiar al usuario en la configuración y probar en varios dispositivos |
-| Recordatorios de actividades creadas en la web que no llegan al móvil hasta sincronizar | Programar al abrir la app y con sincronización periódica en segundo plano; el push remoto (R5) lo resuelve del todo, y se adelanta si la beta muestra el problema |
+| Recordatorios de actividades creadas en la web que no llegan al móvil hasta sincronizar | Programar al abrir la app y con sincronización periódica en segundo plano; el push remoto adelantado a **R2** lo resuelve del todo |
 | Robo de tokens | Access token corto, refresh token rotativo, almacenamiento seguro en móvil |
 | Filtración del enlace ICS | Token aleatorio de al menos 128 bits, revocable y regenerable, con límite de peticiones |
 | Costo, privacidad y errores de la IA al importar sílabos | Consentimiento previo, límites de tamaño y cuota por usuario, revisión obligatoria antes de guardar y texto del documento tratado solo como dato |
@@ -1421,39 +1425,41 @@ Para que agregar las épicas de la sección 7 no obligue a reescribir el sistema
 ## 10. Preguntas abiertas y decisiones tomadas
 
 ### 10.1 Preguntas abiertas
-| # | Pregunta | Por qué importa | Cuándo resolver | Propuesta actual |
+| # | Pregunta | Por qué importa | Estado | Decisión final |
 |---|---|---|---|---|
-| 1 | ~~**Nombre del producto**~~ | Resuelto: **Semestr** (`com.semestr.backend`). Pendiente reservar dominio y perfiles en tiendas | Antes de publicar | **Semestr** (ver 10.2) |
-| 2 | **Edad mínima de uso** | Condiciona términos de uso, privacidad y políticas de las tiendas | Antes de publicar | 18 años, confirmando la normativa local |
-| 3 | ¿Web y móvil salen a la vez? | Cambia el plan de trabajo y el costo | Antes de la Etapa 3 | Web primero, validar con usuarios y luego Flutter |
-| 4 | **Modelo de negocio** (gratis, suscripción, instituciones) | Condiciona qué se prioriza desde R2 | Antes de R2 | Gratis: agenda y cursos. De pago (hipótesis): importación con IA, notas avanzadas, múltiples programas y archivos |
-| 5 | **Validación con usuarios** | Evita construir lo que nadie usa | Etapa 0 | Entrevistar a 8 a 10 estudiantes de distintos niveles |
-| 6 | ¿Trabajas solo o con equipo? | Define el alcance real del MVP y los plazos | Antes de la Etapa 1 | Se asume trabajo individual |
-| 7 | ¿La hora de entrega es siempre obligatoria? | Muchas tareas solo tienen día | Etapa 0 | Resuelto con `all_day` y `end_date` opcional (ACT-09); confirmar con usuarios |
-| 8 | ¿Recordatorios también en la web en R1? | Requiere notificaciones de navegador o push | Etapa 1 | Solo móvil en R1; web como Could (REC-04) |
-| 9 | ¿Período de gracia al eliminar la cuenta? | Evita pérdidas accidentales, pero retrasa el borrado definitivo | Etapa 4 | Borrado definitivo inmediato con confirmación de contraseña (RN-11) |
-| 10 | **Esquema de notas más común** | Define la plantilla por defecto de 7.4 | Etapa 0 | "Examen + Permanente por fase", y componentes libres para el resto |
-| 11 | **Proveedor y límites de IA** para importar sílabos | Define costo, privacidad y cuota por usuario | Antes de R2 | Un solo proveedor detrás de una interfaz propia, con cuota mensual |
-| 12 | **Servicios de despliegue (hosting) y almacenamiento de archivos** | Define proveedor de producción para contenedores Docker, base de datos PostgreSQL 18 y almacenamiento S3/R2 en R6 | Antes de Etapa 5 (hosting MVP) y antes de R6 (archivos) | Hosting por definir (compatible con Docker); S3 o Cloudflare R2 + MinIO local para R6 |
-| 13 | ¿Se adelanta el push remoto antes de R5? | Los recordatorios son el principal motor de retención | Tras la beta de R1 | Adelantarlo si la beta muestra recordatorios que fallan |
-| 14 | ¿Hay demanda de proyectos personales y laborales y de archivos? | Evita competir con apps generales y gastar en almacenamiento | Antes de R6 | Aplazar hasta tener evidencia de demanda |
-| 15 | **Horas por semana y fecha objetivo de lanzamiento** | Las estimaciones asumen dedicación completa de una persona | Etapa 0 | Sin definir; el plan de 11.1 dura unas 14 semanas |
+| 1 | ~~**Nombre del producto**~~ | Define repositorio, dominio e identidad en tiendas | Cerrada | **Semestr** (`com.semestr.backend`). Pendiente reservar dominio y perfiles en tiendas antes de publicar |
+| 2 | ~~**Edad mínima de uso**~~ | Condiciona términos de uso, privacidad y políticas de las tiendas | Cerrada | **18 años** (obligatorio en `AUT-08`) |
+| 3 | ~~¿Web y móvil salen a la vez?~~ | Cambia el plan de trabajo y el costo | Cerrada | **Web primero**, validar uso, y **móvil después** (Flutter) |
+| 4 | ~~**Modelo de negocio**~~ | Condiciona qué se prioriza desde R2 | Cerrada | **100 % gratuito** (sin tiers de pago ni suscripciones) |
+| 5 | ~~**Validación con usuarios**~~ | Evita construir lo que nadie usa | Cerrada | **Ya validado** |
+| 6 | ~~¿Trabajas solo o con equipo?~~ | Define el alcance real del MVP y los plazos | Cerrada | **En solitario** (1 desarrollador) |
+| 7 | ~~¿La hora de entrega es siempre obligatoria?~~ | Muchas tareas solo tienen día | Cerrada | **No siempre obligatoria, pero fuertemente sugerida**: `all_day = false` por defecto sugiriendo hora, con `all_day = true` opcional (`ACT-09`) |
+| 8 | ~~¿Recordatorios también en la web en R1?~~ | Requiere notificaciones de navegador o push | Cerrada | **Sí, también en web en R1**: avisos en pestaña abierta (`REC-04`, prioridad `S`); Web Push en segundo plano llega en R2 con `PSH` |
+| 9 | ~~¿Período de gracia al eliminar la cuenta?~~ | Evita pérdidas accidentales, pero retrasa el borrado definitivo | Cerrada | **Sí, con período de gracia** configurable (**30 días** por defecto, cancelable vía `POST /users/me/cancel-deletion`) tras revocar sesiones/ICS (`RN-11`) |
+| 10 | ~~**Esquema de notas más común**~~ | Define la plantilla por defecto de 7.4 | Cerrada | **"Examen (parcial) + Permanente por fase"**, considerando explícitamente porcentajes/pesos editables en fases, componentes y notas individuales |
+| 11 | ~~**Proveedor y límites de IA** para importar sílabos~~ | Define costo, privacidad y cuota por usuario | Cerrada | **Diferido a evolución futura (R6)**; en R2 `IMP` cubre solo CSV e ICS |
+| 12 | ~~**Servicios de despliegue (hosting) y almacenamiento de archivos**~~ | Define proveedor de producción para contenedores Docker, PostgreSQL 18 y archivos en R6 | Cerrada | **Neon** (PostgreSQL 18), **Render** (backend Docker), **Vercel** (frontend web) y **Cloudinary** (archivos R6, tras puerto hexagonal) |
+| 13 | ~~¿Se adelanta el push remoto antes de R5?~~ | Los recordatorios son el principal motor de retención | Cerrada | **Adelantado a R2** (aprovechando que la IA pasa a R6) |
+| 14 | ~~¿Hay demanda de proyectos personales y laborales y de archivos?~~ | Evita competir con apps generales y gastar en almacenamiento | Cerrada | **Solo si hay evidencia de demanda** en R6 |
+| 15 | ~~**Horas por semana y fecha objetivo de lanzamiento**~~ | Define el calendario real de ejecución | Cerrada | **Sin fecha límite fija; avance a ritmo propio** |
 
 ### 10.2 Decisiones tomadas
 | Decisión | Detalle |
 |---|---|
 | Nombre del producto | **Semestr** (repositorio `Semestr`, artefacto Maven `com.semestr:backend`, paquete base `com.semestr.backend`) |
-| Stack objetivo completo | Backend: **Spring Boot 4.2.x**, **Java 21 LTS** (con ruta a Java 25 LTS), **Maven**, **Spring Modulith 2.2**, **PostgreSQL 18**, **SpringDoc OpenAPI 3.2**, **Lombok**, **Docker Compose** y **Testcontainers**. Web: **React 19.3.x**, **TypeScript 6.x**, **Vite 8.x**, **Node.js 26 LTS** (fallback 24 LTS). Móvil: **Flutter 3.50.x** (**Dart 3.14**) |
-| Gestión y CI/CD | Gestión ágil en **Jira**; pipeline en **GitHub Actions** con etapas: pruebas unitarias/integración/arquitectura (JaCoCo), análisis estático (**SonarQube**), pruebas funcionales (**Selenium**), pruebas de rendimiento (**JMeter**), seguridad (**OWASP**), construcción de imagen **Docker** y despliegue (servicios por definir) |
-| Alcance de público | Educación superior y posgrado; colegio y menores de edad quedan fuera |
+| Stack objetivo completo | Backend: **Spring Boot 4.2.x**, **Java 21 LTS** (con ruta a Java 25 LTS), **Maven**, **Spring Modulith 2.2**, **PostgreSQL 18**, **SpringDoc OpenAPI 3.2**, **Docker Compose** y **Testcontainers**. Web: **React 19.3.x**, **TypeScript 6.x**, **Vite 8.x**, **Node.js 26 LTS** (fallback 24 LTS). Móvil: **Flutter 3.50.x** (**Dart 3.14**) |
+| Infraestructura y despliegue | **Render** (backend Docker), **Neon** (PostgreSQL 18 gestionado), **Vercel** (web React/Vite) y **Cloudinary** (archivos R6 detrás de un puerto hexagonal). Local y CI mantienen `postgres:18` |
+| Gestión y CI/CD | Gestión ágil en **Jira**; pipeline en **GitHub Actions** con etapas: pruebas unitarias/integración/arquitectura (JaCoCo ≥ 80 %), análisis estático (**SonarQube**), pruebas funcionales (**Playwright**), pruebas de rendimiento (**JMeter**), seguridad (**OWASP**), construcción de imagen **Docker** y despliegue a **Render** |
+| Alcance de público y edad | Educación superior y posgrado; colegio y menores de edad quedan fuera; **edad mínima confirmada de 18 años** (`AUT-08`) |
+| Equipo, ritmo y lanzamiento | Desarrollo **en solitario**, **a ritmo propio** (sin fecha objetivo rígida); producto **100 % gratuito**; lanzamiento **web primero** y **móvil después**; validación de idea ya completada |
 | Terminología | "Período académico" (`academic_periods`) y "programa académico" (`programs`) |
 | Identificadores | Por módulo (`ACT-03`, `NOT-05`...), estables; criterios de aceptación con prefijo de épica (`CA-PER-01`) |
 | Prioridades | MoSCoW (M/S/C) |
 | Organización | Roadmap por releases R1 a R6; el MVP en la sección 4 y cada evolución como épica en la sección 7 |
-| Incorporaciones al MVP | Recordatorios locales, todo el día y hora de fin, captura rápida, vista "Hoy", enlace ICS, caché de lectura, términos y edad mínima, eliminar cuenta y exportar datos |
-| Reordenamiento del roadmap | R2 pasa a ser horario, períodos e importación; R3, notas y enlaces; R4, subtareas, proyectos y programas; R5, push, offline y niveles; R6, lo que dependa de demanda |
-| Notas | Modelo general de componentes con peso y fases opcionales; la plantilla "Examen + Permanente por fase" es el valor por defecto |
-| Enlaces antes que archivos | Los enlaces (R3) cubren la mayoría de los casos; los archivos (R6) solo si hay demanda |
+| Incorporaciones al MVP | Recordatorios locales (móvil) y avisos en web (`REC-04`), hora sugerida con `all_day` opcional y `end_date`, captura rápida, vista "Hoy", enlace ICS, caché de lectura, términos y edad mínima (18 años), exportar datos y eliminar cuenta con **período de gracia (30 días)** |
+| Reordenamiento del roadmap | **R2** pasa a ser horario, períodos, importación CSV/ICS y **push remoto (`PSH`)**; **R3**, notas y enlaces; **R4**, subtareas, proyectos académicos y programas; **R5**, adaptación por nivel y modo offline completo; **R6** (condicionado a demanda/evolución), archivos (Cloudinary), proyectos personales/laborales, tablero Kanban e **importación/captura con IA** |
+| Notas | Modelo general de componentes con porcentaje/peso en fases, componentes y notas individuales; la plantilla **"Examen (parcial) + Permanente por fase"** queda confirmada como valor por defecto |
+| Enlaces antes que archivos | Los enlaces (R3) cubren la mayoría de los casos; los archivos en Cloudinary (R6) y proyectos personales/laborales solo si hay evidencia de demanda |
 | Proyectos | En R4 solo proyectos académicos; personales, laborales, hitos y tablero pasan a R6 |
 | `period_id` | Obligatorio desde R2; solo será nullable en R6, con proyectos personales y laborales |
 | Plan de R1 | Etapas por rebanadas verticales, con condición de salida y metas de éxito medibles |
@@ -1468,14 +1474,14 @@ Cada etapa deja algo que funciona de punta a punta y se puede probar con usuario
 
 | Etapa | Semanas | Contenido | Condición para pasar a la siguiente |
 |---|---|---|---|
-| **0. Fundamentos** | 1–2 | Entrevistas a estudiantes, wireframes de 4 pantallas (Hoy, agenda, crear actividad, calendario) con prueba en 5 personas, nombre del producto, repositorio, CI, entorno local con Docker y un despliegue de prueba | Decisiones de la sección 10 cerradas y "hola mundo" desplegado |
-| **1. Núcleo web** | 3–5 | Registro con términos y edad mínima (AUT-08), login, cursos, actividades, completar y atrasadas, lista | 5 usuarios crean y completan actividades sin ayuda |
-| **2. Calendario y uso diario** | 6–7 | Calendario, filtros, vista Hoy, captura rápida, todo el día y hora de fin, enlace ICS | Tu uso diario durante una semana sin fricciones graves |
-| **3. Móvil núcleo** | 8–10 | Flutter con las mismas pantallas y caché de lectura | El mismo flujo completo funciona en el móvil |
-| **4. Recordatorios y privacidad** | 11–12 | Recordatorios locales, exportar datos, eliminar cuenta, cambiar contraseña | Probado en al menos 3 dispositivos Android y 1 iPhone |
-| **5. Beta y lanzamiento** | 13–14 | Beta cerrada, corrección de errores, fichas en las tiendas | Cumplir las metas de 11.2 en la beta |
+| **0. Fundamentos** | 1–2 (ref.) | Validación y decisiones §10 cerradas; pendientes wireframes de 4 pantallas (Hoy, agenda, crear actividad, calendario), proyecto `web/`, CI y despliegue de prueba en Render + Neon + Vercel | Wireframes validados, `web/` inicializado y "hola mundo" desplegado |
+| **1. Núcleo web** | 3–5 (ref.) | Registro con términos y edad mínima 18 años (`AUT-08`), login, cursos, actividades, completar y atrasadas, lista | 5 usuarios crean y completan actividades sin ayuda |
+| **2. Calendario y uso diario** | 6–7 (ref.) | Calendario, filtros, vista Hoy, captura rápida, todo el día y hora de fin, enlace ICS | Tu uso diario durante una semana sin fricciones graves |
+| **3. Móvil núcleo** | 8–10 (ref.) | Flutter con las mismas pantallas y caché de lectura | El mismo flujo completo funciona en el móvil |
+| **4. Recordatorios y privacidad** | 11–12 (ref.) | Recordatorios locales (móvil) y en pestaña abierta (web), exportar datos, eliminar cuenta con período de gracia (30 días), cambiar contraseña | Probado en web y al menos 3 dispositivos Android y 1 iPhone |
+| **5. Beta y lanzamiento** | 13–14 (ref.) | Beta cerrada, corrección de errores, fichas en las tiendas | Cumplir las metas de 11.2 en la beta |
 
-**Total estimado de R1: unas 14 semanas.** Las estimaciones son referenciales para una sola persona con dedicación completa; hay que recalcularlas según las horas semanales disponibles (pregunta 15). La web puede abrirse a una beta pequeña desde la semana 7, sin esperar al móvil.
+**Ritmo de trabajo:** Las semanas son **referenciales** (aproximadamente 14 semanas a dedicación completa). El proyecto se desarrolla en solitario y **a ritmo propio**, sin fecha límite fija. La web puede abrirse a una beta pequeña tras completar la Etapa 2, sin esperar al móvil.
 
 ### 11.2 Métricas de éxito de R1
 Metas iniciales, a calibrar con la beta. Si no se cumplen, se ajusta el producto antes de empezar R2.
@@ -1492,19 +1498,19 @@ Cada release empieza solo si se cumple su condición de entrada (3.1), y su esti
 
 | Release | Épicas | Estimación |
 |---|---|---|
-| R2 | Horario (7.1), períodos (7.2), importación (7.3) | Por definir |
+| R2 | Horario (7.1), períodos (7.2), importación CSV/ICS (7.3), push remoto (7.10) | Por definir |
 | R3 | Notas (7.4), enlaces (7.5) | Por definir |
 | R4 | Subtareas (7.6), proyectos académicos (7.7), programas (7.8) | Por definir |
-| R5 | Niveles (7.9), push (7.10), offline (7.11) | Por definir |
-| R6 | Archivos (7.12), proyectos personales y laborales y tablero (7.7) | Por definir |
+| R5 | Niveles (7.9), offline (7.11) | Por definir |
+| R6 | Archivos en Cloudinary (7.12), proyectos personales/laborales y tablero (7.7), importación/captura con IA (7.3) | Por definir |
 
 ### 11.4 Prácticas de ingeniería
 | Práctica | Detalle |
 |---|---|
 | Repositorio único | Carpetas `backend`, `web`, `mobile` y `docs`, para versionar juntos el contrato de API y las pantallas |
 | Contrato primero | Diseñar el OpenAPI de cada rebanada y generar de él los clientes de React y Flutter |
-| Pruebas | Unitarias (JUnit 5 + cobertura JaCoCo ≥ 80 %), verificación de límites modulares y hexagonales (Spring Modulith `ApplicationModules.verify()` + ArchUnit), integración (Testcontainers PostgreSQL 18), funcionales E2E (**Selenium**), rendimiento (**JMeter**, objetivo `RNF-07` < 500 ms) e integración en Flutter |
-| CI/CD | **GitHub Actions** por etapas: (1) Build + pruebas unitarias/integración/arquitectura + JaCoCo, (2) **SonarQube** Quality Gate, (3) **OWASP** (Dependency-Check SCA y ZAP DAST), (4) pruebas funcionales **Selenium**, (5) pruebas de rendimiento **JMeter**, (6) construcción/publicación de imagen **Docker**, (7) despliegue a entorno objetivo (proveedor por definir) |
+| Pruebas | Unitarias (JUnit 5 + cobertura JaCoCo ≥ 80 %), verificación de límites modulares y hexagonales (Spring Modulith `ApplicationModules.verify()` + ArchUnit), integración (Testcontainers PostgreSQL 18), funcionales E2E (**Playwright**), rendimiento (**JMeter**, objetivo `RNF-07` < 500 ms) e integración en Flutter |
+| CI/CD | **GitHub Actions** por etapas: (1) Build + pruebas unitarias/integración/arquitectura + JaCoCo, (2) **SonarQube** Quality Gate, (3) **OWASP** (Dependency-Check SCA y ZAP DAST), (4) pruebas funcionales **Playwright**, (5) pruebas de rendimiento **JMeter**, (6) construcción/publicación de imagen **Docker**, (7) despliegue a entorno objetivo (**Render** para backend Docker, **Neon** para PostgreSQL 18, **Vercel** para web) |
 | Gestión de proyecto | **Jira** con épicas alineadas a R1–R6, historias trazables a IDs (`AUT-xx`, `CUR-xx`, `ACT-xx`) y commits/PRs referenciando la clave del ticket |
 | Entornos | Desarrollo, prueba y producción, con migraciones de Flyway y respaldos con restauración probada al menos una vez |
 | Observabilidad | Registro de errores (por ejemplo Sentry), comprobación de estado y analítica de uso que respete la privacidad |
@@ -1512,9 +1518,8 @@ Cada release empieza solo si se cumple su condición de entrada (3.1), y su esti
 | Definición de terminado | Criterios de aceptación probados, pruebas automáticas, sin errores graves abiertos y documentado en el OpenAPI |
 | Ritmo | Sprints de 2 semanas con una demo a ti mismo o a 2 usuarios al final de cada uno |
 
-### 11.5 Próximos 7 días
-1. Entrevistar a 5 estudiantes.
-2. Elegir el nombre y reservar el dominio.
-3. Cerrar las preguntas 2, 3 y 6 de la sección 10.
-4. Dibujar las 4 pantallas clave.
-5. Crear el repositorio con CI y un despliegue de prueba.
+### 11.5 Próximos pasos inmediatos (Sprint 1)
+1. Diseñar los wireframes de las 4 pantallas clave (`SMTR-22`).
+2. Inicializar el proyecto Web (`web/`) con React 19.3, TS 6, Vite 8, i18n y CI (`SMTR-23`).
+3. Configurar el entorno de staging inicial ("hola mundo") en **Render** + **Neon** (PostgreSQL 18) + **Vercel** (`SMTR-24`).
+4. Reservar dominio y preparar perfiles en tiendas antes del lanzamiento público.

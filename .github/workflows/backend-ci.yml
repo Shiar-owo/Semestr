@@ -6,6 +6,8 @@ on:
     paths:
       - 'backend/**'
       - 'qa/**'
+      - 'render.yaml'
+      - 'scripts/verify-staging.sh'
       - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [main, develop]
@@ -42,6 +44,8 @@ jobs:
             backend:
               - 'backend/**'
               - 'qa/**'
+              - 'render.yaml'
+              - 'scripts/verify-staging.sh'
               - '.github/workflows/backend-ci.yml'
 
   # ---------------------------------------------------------------------------
@@ -94,7 +98,8 @@ jobs:
   sonarqube:
     name: SonarQube Analysis
     needs: unit-and-integration-tests
-    if: vars.SONAR_ENABLED == 'true'
+    # SonarQube Cloud Free analyzes pull requests and main; skip push events on non-main branches (e.g. develop).
+    if: vars.SONAR_ENABLED == 'true' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -190,7 +195,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to GitHub Container Registry
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DOCKER_PUSH_ENABLED == 'true'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') && vars.DOCKER_PUSH_ENABLED == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -204,6 +209,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}/backend
           tags: |
             type=sha,prefix=,format=long
+            type=raw,value=staging,enable={{is_default_branch}}
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build backend Docker image
@@ -211,28 +217,28 @@ jobs:
         with:
           context: backend
           file: backend/Dockerfile
-          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DOCKER_PUSH_ENABLED == 'true' }}
+          push: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') && vars.DOCKER_PUSH_ENABLED == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
   # ---------------------------------------------------------------------------
-  # 5. Functional E2E Tests (Selenium)
-  #    Enable with repo variable SELENIUM_ENABLED=true once qa/selenium/ exists
+  # 5. Functional E2E Tests (Playwright)
+  #    Enable with repo variable PLAYWRIGHT_ENABLED=true once qa/playwright/ exists
   # ---------------------------------------------------------------------------
-  functional-selenium:
-    name: Functional Tests (Selenium)
+  functional-playwright:
+    name: Functional Tests (Playwright)
     needs: docker-build
-    if: vars.SELENIUM_ENABLED == 'true'
+    if: vars.PLAYWRIGHT_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run Selenium functional suite
+      - name: Run Playwright functional suite
         run: |
-          echo "Configure Selenium test runner in qa/selenium/ (headless Chrome against staging/container URL)."
+          echo "Configure Playwright test runner in qa/playwright/ (Chromium/Firefox/WebKit against staging/container URL)."
 
   # ---------------------------------------------------------------------------
   # 6. Performance Tests (Apache JMeter — RNF-07 < 500 ms)
@@ -252,29 +258,42 @@ jobs:
           echo "Configure JMeter CLI test plan in qa/jmeter/ (e.g. jmeter -n -t qa/jmeter/smoke.jmx -l results.jtl -e -o jmeter-report)."
 
   # ---------------------------------------------------------------------------
-  # 7. Dynamic Security Scan (OWASP ZAP Baseline) & Deployment (TBD)
-  #    Enable with repo variable DEPLOY_ENABLED=true once hosting is decided
+  # 7. Dynamic Security Scan (OWASP ZAP Baseline) & Deployment (Render + Neon)
+  #    Enable with repo variable DEPLOY_ENABLED=true once staging secrets exist
   # ---------------------------------------------------------------------------
   deploy:
-    name: Deploy (Provider TBD)
-    needs: [docker-build, functional-selenium, performance-jmeter]
+    name: Deploy Staging (Render)
+    needs: [docker-build, functional-playwright, performance-jmeter]
     if: >-
       always() &&
-      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/develop' &&
       vars.DEPLOY_ENABLED == 'true' &&
       needs.docker-build.result == 'success' &&
-      !contains(fromJSON('["failure", "cancelled"]'), needs.functional-selenium.result) &&
+      !contains(fromJSON('["failure", "cancelled"]'), needs.functional-playwright.result) &&
       !contains(fromJSON('["failure", "cancelled"]'), needs.performance-jmeter.result)
     runs-on: ubuntu-latest
     environment: staging
     steps:
-      - name: Deploy container image
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Trigger Render staging deploy hook
         env:
-          REPOSITORY: ${{ github.repository }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK_URL }}
         run: |
-          IMAGE="ghcr.io/${REPOSITORY,,}/backend:${{ github.sha }}"
-          echo "Deploy ${IMAGE} to chosen hosting provider (Railway/Render/Fly.io/VPS/Cloud)."
-          echo "Recommended post-deploy check: OWASP ZAP Baseline scan against staging URL."
+          if [ -z "${RENDER_DEPLOY_HOOK}" ]; then
+            echo "ERROR: Falta el secreto RENDER_STAGING_DEPLOY_HOOK_URL."
+            exit 1
+          fi
+          curl -fsS -X POST "${RENDER_DEPLOY_HOOK}"
+
+      - name: Verify staging health, OpenAPI, CORS and Web
+        if: vars.STAGING_BACKEND_URL != '' && vars.STAGING_WEB_URL != ''
+        env:
+          STAGING_BACKEND_URL: ${{ vars.STAGING_BACKEND_URL }}
+          STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
+        run: bash scripts/verify-staging.sh
 
   # ---------------------------------------------------------------------------
   # 8. Required Status Check Gate (use "Backend CI Gate" in branch protection)
@@ -287,7 +306,7 @@ jobs:
       - sonarqube
       - security-owasp
       - docker-build
-      - functional-selenium
+      - functional-playwright
       - performance-jmeter
     if: always()
     runs-on: ubuntu-latest
@@ -300,7 +319,7 @@ jobs:
           SONAR_RESULT: ${{ needs.sonarqube.result }}
           OWASP_RESULT: ${{ needs.security-owasp.result }}
           DOCKER_RESULT: ${{ needs.docker-build.result }}
-          SELENIUM_RESULT: ${{ needs.functional-selenium.result }}
+          PLAYWRIGHT_RESULT: ${{ needs.functional-playwright.result }}
           JMETER_RESULT: ${{ needs.performance-jmeter.result }}
         run: |
           if [ "${CHANGES_RESULT}" != "success" ]; then
@@ -318,7 +337,7 @@ jobs:
             exit 1
           fi
 
-          for optional_result in "${SONAR_RESULT}" "${OWASP_RESULT}" "${SELENIUM_RESULT}" "${JMETER_RESULT}"; do
+          for optional_result in "${SONAR_RESULT}" "${OWASP_RESULT}" "${PLAYWRIGHT_RESULT}" "${JMETER_RESULT}"; do
             if [ "${optional_result}" = "failure" ] || [ "${optional_result}" = "cancelled" ]; then
               echo "Enabled backend quality/security stage failed or was cancelled."
               exit 1

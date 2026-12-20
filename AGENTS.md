@@ -8,7 +8,7 @@ Semestr is an academic agenda application for higher education and postgraduate 
 backend/   # REST API — Spring Boot 4.2.x + Spring Modulith 2.2 + Java 21 + PostgreSQL 18 (Maven)
 web/       # Web client — React 19.3.x + TypeScript 6.x + Vite 8.x + Node.js 26 LTS (planned)
 mobile/    # Mobile client — Flutter 3.50.x + Dart 3.14 (planned)
-qa/        # Functional (Selenium) & performance (JMeter) test suites (planned)
+qa/        # Functional (Playwright) & performance (JMeter) test suites (planned)
 docs/      # Requirements, architecture notes, and MCP setup
 .github/   # GitHub Actions CI/CD workflows
 .agents/   # Project Antigravity skills and optional MCP plugin
@@ -36,7 +36,7 @@ docs/      # Requirements, architecture notes, and MCP setup
    - Primary keys are client-generable `UUID`s.
    - All domain tables include `created_at`, `updated_at`, and `deleted_at` (soft delete excluded from normal queries).
    - Uniqueness constraints apply only to non-deleted rows (`WHERE deleted_at IS NULL`).
-   - Account deletion (`PRV-01`, `RN-11`) performs a permanent hard delete of all user data after password confirmation.
+   - Account deletion (`PRV-01`, `RN-11`) requires password confirmation, immediately revokes sessions and ICS tokens, enters a configurable grace period (default 30 days, cancellable by the user), and executes a permanent hard delete of all user data once the grace period expires.
 3. **UTC everywhere (RNF-15, RN-04, RN-08):**
    - Store and transmit timestamps in UTC (`TIMESTAMPTZ` / ISO-8601 `Z`).
    - Convert to the user's configured `timezone` (default `America/Lima`) in clients and when evaluating `all_day` deadlines.
@@ -76,8 +76,8 @@ docs/      # Requirements, architecture notes, and MCP setup
   2. Static analysis & Quality Gate (**SonarQube**: `sonar.*` properties in `backend/pom.xml` via `sonar-maven-plugin`; `sonar-project.properties` for future `web/` and `mobile/`).
   3. Security (**OWASP** Dependency-Check SCA + OWASP ZAP DAST against staging).
   4. Container image build (**Docker**, `backend/Dockerfile`, multi-stage non-root).
-  5. Functional E2E (**Selenium**) & Performance (**JMeter**, targeting `RNF-07` `< 500 ms`).
-  6. Deployment to target hosting (provider TBD).
+  5. Functional E2E (**Playwright**) & Performance (**JMeter**, targeting `RNF-07` `< 500 ms`).
+  6. Deployment to target hosting (**Render** for backend Docker image, **Neon** for PostgreSQL 18, **Vercel** for web; **Cloudinary** planned for R6 file attachments).
 
 ## Project Skills (`.agents/skills/`)
 
@@ -86,4 +86,4 @@ Load the relevant skill when working on these tasks:
 - `semestr-flyway-migration`: Authoring PostgreSQL 18 Flyway schema migrations following Semestr conventions.
 - `semestr-api-contract`: Designing/updating `/api/v1` REST endpoints, error payloads, and OpenAPI docs.
 - `semestr-backend-verify`: Running backend build, Spring Modulith/Hexagonal verification, and Testcontainers tests.
-- `semestr-ci-quality`: Managing Jira conventions, GitHub Actions CI/CD, SonarQube/JaCoCo, OWASP, Selenium, JMeter, and Docker builds.
+- `semestr-ci-quality`: Managing Jira conventions, GitHub Actions CI/CD, SonarQube/JaCoCo, OWASP, Playwright, JMeter, and Docker builds.
