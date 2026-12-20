@@ -1,0 +1,20 @@
+export type ActivityType = 'TAREA' | 'EXAMEN' | 'PROYECTO' | 'EXPOSICION' | 'OTRO';
+
+export type ActivityPriority = 'BAJA' | 'MEDIA' | 'ALTA';
+
+export type ActivityStatus = 'PENDIENTE' | 'COMPLETADA';
+
+export type EducationLevel =
+  | 'UNIVERSIDAD'
+  | 'INSTITUTO'
+  | 'MAESTRIA'
+  | 'DOCTORADO'
+  | 'OTRO';
+
+export interface ApiErrorResponse {
+  timestamp: string;
+  status: number;
+  error: string;
+  message: string;
+  path: string;
+}

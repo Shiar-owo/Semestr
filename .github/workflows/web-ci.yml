@@ -1,0 +1,121 @@
+name: Web CI Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'web/**'
+      - '.github/workflows/web-ci.yml'
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: web-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 0. Change Detection (Monorepo Path Filter)
+  # ---------------------------------------------------------------------------
+  changes:
+    name: Detect Web Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.web == 'true' }}
+    steps:
+      - name: Detect modified web/CI paths
+        if: github.event_name == 'pull_request'
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            web:
+              - 'web/**'
+              - '.github/workflows/web-ci.yml'
+
+  # ---------------------------------------------------------------------------
+  # 1. Lint, Typecheck, Unit Tests & Production Build (Vite 8)
+  # ---------------------------------------------------------------------------
+  web-quality-and-build:
+    name: Lint, Typecheck, Test & Build
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Lint
+        working-directory: web
+        run: npm run lint
+
+      - name: Typecheck
+        working-directory: web
+        run: npm run typecheck
+
+      - name: Run unit tests
+        working-directory: web
+        run: npm run test
+
+      - name: Build production bundle
+        working-directory: web
+        run: npm run build
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # 2. Required Status Check Gate (use "Web CI Gate" in branch protection)
+  # ---------------------------------------------------------------------------
+  web-ci-gate:
+    name: Web CI Gate
+    needs:
+      - changes
+      - web-quality-and-build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate web pipeline outcome
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          WEB_CHANGED: ${{ needs.changes.outputs.web }}
+          BUILD_RESULT: ${{ needs.web-quality-and-build.result }}
+        run: |
+          if [ "${CHANGES_RESULT}" != "success" ]; then
+            echo "Change detection failed (${CHANGES_RESULT})."
+            exit 1
+          fi
+
+          if [ "${WEB_CHANGED}" != "true" ]; then
+            echo "No changes under web/ or web-ci.yml — web checks skipped cleanly."
+            exit 0
+          fi
+
+          if [ "${BUILD_RESULT}" != "success" ]; then
+            echo "Web quality/build stage failed: ${BUILD_RESULT}."
+            exit 1
+          fi
+
+          echo "All applicable web CI checks passed."
