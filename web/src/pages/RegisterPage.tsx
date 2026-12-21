@@ -79,10 +79,10 @@ export function RegisterPage() {
               })}
             </p>
             <Link
-              to="/"
+              to="/login"
               className="inline-flex items-center justify-center w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 text-sm font-semibold transition-colors"
             >
-              {t('auth.register.goToAgenda')}
+              {t('auth.register.goToLogin')}
             </Link>
           </div>
         ) : (
@@ -226,6 +226,13 @@ export function RegisterPage() {
             >
               {isSubmitting ? t('auth.register.submitting') : t('auth.register.submit')}
             </button>
+
+            <p className="text-center text-xs text-text-secondary pt-2">
+              {t('auth.register.alreadyHaveAccount')}{' '}
+              <Link to="/login" className="font-semibold text-brand-600 hover:text-brand-700">
+                {t('auth.register.goToLogin')}
+              </Link>
+            </p>
           </form>
         )}
       </div>

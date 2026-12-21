@@ -70,6 +70,19 @@
     }
   },
   "auth": {
+    "logout": "Cerrar sesión",
+    "login": {
+      "title": "Iniciar sesión en Semestr",
+      "subtitle": "Accede a tus cursos y entregas académicas",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "lucia@universidad.edu.pe",
+      "passwordLabel": "Contraseña",
+      "passwordPlaceholder": "Tu contraseña",
+      "submit": "Iniciar sesión",
+      "submitting": "Ingresando...",
+      "noAccount": "¿Aún no tienes cuenta?",
+      "goToRegister": "Crear cuenta"
+    },
     "register": {
       "title": "Crear cuenta en Semestr",
       "subtitle": "Organiza tus cursos y entregas académicas desde un solo lugar",
@@ -88,6 +101,8 @@
       "submitting": "Creando cuenta...",
       "successTitle": "¡Cuenta creada con éxito!",
       "successMessage": "Tu cuenta {{email}} quedó registrada con zona horaria {{timezone}}.",
+      "goToLogin": "Iniciar sesión",
+      "alreadyHaveAccount": "¿Ya tienes cuenta?",
       "goToAgenda": "Ir a mi agenda",
       "validation": {
         "nameRequired": "El nombre es obligatorio",

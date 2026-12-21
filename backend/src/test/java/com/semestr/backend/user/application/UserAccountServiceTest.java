@@ -11,11 +11,14 @@ import static org.mockito.Mockito.when;
 import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.user.api.CreateUserAccountCommand;
 import com.semestr.backend.user.api.RegisteredUserAccount;
+import com.semestr.backend.user.api.UserCredentialsView;
 import com.semestr.backend.user.domain.model.UserAccount;
 import com.semestr.backend.user.domain.port.out.UserAccountRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -74,5 +77,30 @@ class UserAccountServiceTest {
         when(repository.existsActiveByEmail("ana@universidad.edu.pe")).thenReturn(true);
 
         assertThat(service.existsActiveByEmail("  Ana@Universidad.Edu.Pe ")).isTrue();
+    }
+
+    @Test
+    void findsActiveCredentialsByNormalizedEmailAndById() {
+        UUID userId = UUID.randomUUID();
+        UserAccount account = UserAccount.register(
+                userId,
+                "Ana Torres",
+                "ana@universidad.edu.pe",
+                "$2a$10$hash",
+                "America/Lima",
+                Instant.parse("2026-12-21T17:00:00Z")
+        );
+
+        when(repository.findActiveByEmail("ana@universidad.edu.pe")).thenReturn(Optional.of(account));
+        when(repository.findActiveById(userId)).thenReturn(Optional.of(account));
+
+        Optional<UserCredentialsView> byEmail = service.findActiveCredentialsByEmail("  ANA@Universidad.Edu.Pe ");
+        Optional<UserCredentialsView> byId = service.findActiveById(userId);
+
+        assertThat(byEmail).isPresent();
+        assertThat(byEmail.get().id()).isEqualTo(userId);
+        assertThat(byEmail.get().passwordHash()).isEqualTo("$2a$10$hash");
+        assertThat(byId).isPresent();
+        assertThat(byId.get().email()).isEqualTo("ana@universidad.edu.pe");
     }
 }
