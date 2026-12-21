@@ -3,6 +3,8 @@ package com.semestr.backend.user.infrastructure.adapter.out.persistence;
 import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.user.domain.model.UserAccount;
 import com.semestr.backend.user.domain.port.out.UserAccountRepository;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
@@ -18,6 +20,16 @@ class UserPersistenceAdapter implements UserAccountRepository {
     @Override
     public boolean existsActiveByEmail(String normalizedEmail) {
         return jpaRepository.existsActiveByEmail(normalizedEmail);
+    }
+
+    @Override
+    public Optional<UserAccount> findActiveByEmail(String normalizedEmail) {
+        return jpaRepository.findActiveByEmail(normalizedEmail).map(this::toDomain);
+    }
+
+    @Override
+    public Optional<UserAccount> findActiveById(UUID id) {
+        return jpaRepository.findByIdAndDeletedAtIsNull(id).map(this::toDomain);
     }
 
     @Override

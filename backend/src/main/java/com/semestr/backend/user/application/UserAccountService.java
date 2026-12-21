@@ -4,10 +4,12 @@ import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.user.api.CreateUserAccountCommand;
 import com.semestr.backend.user.api.RegisteredUserAccount;
 import com.semestr.backend.user.api.UserAccountPort;
+import com.semestr.backend.user.api.UserCredentialsView;
 import com.semestr.backend.user.domain.model.UserAccount;
 import com.semestr.backend.user.domain.port.out.UserAccountRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,5 +59,31 @@ public class UserAccountService implements UserAccountPort {
     @Transactional(readOnly = true)
     public boolean existsActiveByEmail(String normalizedEmail) {
         return userAccountRepository.existsActiveByEmail(UserAccount.normalizeEmail(normalizedEmail));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserCredentialsView> findActiveCredentialsByEmail(String email) {
+        return userAccountRepository.findActiveByEmail(UserAccount.normalizeEmail(email))
+                .map(UserAccountService::toCredentialsView);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserCredentialsView> findActiveById(UUID userId) {
+        return userAccountRepository.findActiveById(userId)
+                .map(UserAccountService::toCredentialsView);
+    }
+
+    private static UserCredentialsView toCredentialsView(UserAccount account) {
+        return new UserCredentialsView(
+                account.id(),
+                account.name(),
+                account.email(),
+                account.passwordHash(),
+                account.timezone(),
+                account.educationLevel(),
+                account.defaultReminderMinutes()
+        );
     }
 }
