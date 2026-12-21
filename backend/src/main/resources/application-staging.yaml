@@ -19,3 +19,8 @@ springdoc:
     enabled: true
   api-docs:
     enabled: true
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
