@@ -62,6 +62,14 @@ npm run lint && npm run typecheck && npm run test && npm run build
 
 Swagger UI (una vez levantado el servidor): `http://localhost:8080/swagger-ui.html`
 
+## Observabilidad y logs (Local y Render)
+
+- **Correlación de peticiones (`X-Request-Id`):** cada petición HTTP recibe o propaga una cabecera `X-Request-Id` (sanitizada) y puebla el contexto MDC (`requestId` y `userId` cuando existe JWT válido), excluyendo `/actuator/health` del log resumen HTTP para no saturar los registros de Render.
+- **Formato por entorno:**
+  - **Local:** consola legible con `[req:<requestId>] [user:<userId>]`.
+  - **Staging / Producción (Render):** JSON estructurado ECS nativo de Spring Boot 4 (`logging.structured.format.console: ecs`). En Render se puede filtrar por `requestId`, `userId`, `status` o por eventos como `http_request`, `auth_login_success`, `auth_refresh_reuse_detected` y `api_error`.
+- **Seguridad en logs:** está prohibido registrar contraseñas, tokens JWT/refresh/ICS, cabecera `Authorization` o correos en claro.
+
 ## Documentación clave
 
 - [docs/Requirements.md](docs/Requirements.md) — Requerimientos funcionales, no funcionales, modelo de datos y roadmap (R1–R6).

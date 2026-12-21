@@ -57,6 +57,10 @@ docs/      # Requirements, architecture notes, and MCP setup
 7. **Internationalization & language (RNF-11, RNF-18):**
    - User-facing UI copy and validation/error messages are in **Spanish**, externalized for i18n so vocabulary can adapt per `education_level` in R5.
    - Code identifiers, database columns, package names, and technical docs should stay clean and consistent (English for code/schema, Spanish or bilingual for domain terms matching `Requirements.md`).
+8. **Observability & structured logging (RNF-07, §11.4):**
+   - Every endpoint and use case must preserve HTTP request correlation (`X-Request-Id` + MDC `requestId`/`userId`) and emit structured audit logs (`snake_case` event + `key=value`) in `application/` or `infrastructure/` (never in `domain/`).
+   - `staging` and `prod` profiles emit JSON ECS logs (`logging.structured.format.console: ecs`) for Render log filtering.
+   - **Never log secrets or unnecessary PII:** never log passwords, JWTs, refresh tokens, ICS tokens, `Authorization` headers, or raw email addresses.
 
 ## Project Management (Jira) & CI/CD (GitHub Actions)
 

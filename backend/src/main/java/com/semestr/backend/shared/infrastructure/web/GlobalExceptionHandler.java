@@ -136,6 +136,9 @@ public class GlobalExceptionHandler {
             String message,
             HttpServletRequest request
     ) {
+        if (status.is4xxClientError()) {
+            log.warn("api_error status={} code={} path={}", status.value(), errorCode, request.getRequestURI());
+        }
         ApiErrorResponse body = new ApiErrorResponse(
                 Instant.now(clock),
                 status.value(),

@@ -22,6 +22,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, LogoutUseCase {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthSessionService.class);
     private static final String TOKEN_TYPE_BEARER = "Bearer";
 
     private final UserAccountPort userAccountPort;
@@ -77,11 +80,14 @@ public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, 
         if (user == null || command.rawPassword() == null
                 || !passwordHasher.matches(command.rawPassword(), user.passwordHash())) {
             loginRateLimiter.recordFailure(rateLimitKey);
+            log.warn("auth_login_failed reason=invalid_credentials");
             throw new UnauthorizedException("Correo o contraseña incorrectos");
         }
 
         loginRateLimiter.reset(rateLimitKey);
-        return issueSession(user);
+        AuthSessionResult session = issueSession(user);
+        log.info("auth_login_success userId={}", user.id());
+        return session;
     }
 
     @Override
@@ -99,11 +105,13 @@ public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, 
         if (existing.revoked()) {
             // Reuse of a rotated/revoked token indicates potential theft: revoke all active user sessions.
             refreshTokenRepository.revokeAllActiveByUserId(existing.userId(), now);
+            log.warn("auth_refresh_reuse_detected userId={}", existing.userId());
             throw new UnauthorizedException("La sesión fue revocada. Inicia sesión nuevamente");
         }
 
         if (existing.isExpired(now)) {
             refreshTokenRepository.save(existing.revoke(now));
+            log.warn("auth_refresh_expired userId={}", existing.userId());
             throw new UnauthorizedException("La sesión ha expirado. Inicia sesión nuevamente");
         }
 
@@ -111,7 +119,9 @@ public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, 
                 .orElseThrow(() -> new UnauthorizedException("La cuenta de usuario no se encuentra activa"));
 
         refreshTokenRepository.save(existing.revoke(now));
-        return issueSession(user);
+        AuthSessionResult session = issueSession(user);
+        log.info("auth_refresh_success userId={}", user.id());
+        return session;
     }
 
     @Override
@@ -124,6 +134,7 @@ public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, 
         refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(existing -> {
             if (!existing.revoked()) {
                 refreshTokenRepository.save(existing.revoke(Instant.now(clock)));
+                log.info("auth_logout_success userId={}", existing.userId());
             }
         });
     }
