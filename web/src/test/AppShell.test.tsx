@@ -1,17 +1,65 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { appRoutes } from '@/app/router';
+import { AuthProvider } from '@/features/auth/AuthContext';
+import { apiClient } from '@/lib/api/client';
 
 describe('AppShell & i18n navigation', () => {
-  it('renders Spanish navigation and allows switching views', async () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('redirects unauthenticated users to /login', async () => {
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/'],
+    });
+
+    render(
+      <AuthProvider>
+        <RouterProvider router={memoryRouter} />
+      </AuthProvider>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Iniciar sesión en Semestr' }),
+    ).toBeInTheDocument();
+  });
+
+  it('renders Spanish navigation for authenticated users, switches views and logs out', async () => {
+    window.localStorage.setItem(
+      'semestr.auth.session',
+      JSON.stringify({
+        accessToken: 'jwt-123',
+        tokenType: 'Bearer',
+        expiresInSeconds: 900,
+        refreshToken: 'refresh-123',
+        user: {
+          id: '11111111-1111-1111-1111-111111111111',
+          name: 'Lucía Paredes',
+          email: 'lucia@universidad.edu.pe',
+          timezone: 'America/Lima',
+          educationLevel: null,
+          defaultReminderMinutes: null,
+        },
+      }),
+    );
+    const postSpy = vi.spyOn(apiClient, 'POST').mockResolvedValue({
+      response: new Response(null, { status: 204 }),
+    } as never);
+
     const user = userEvent.setup();
     const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/'],
     });
 
-    render(<RouterProvider router={memoryRouter} />);
+    render(
+      <AuthProvider>
+        <RouterProvider router={memoryRouter} />
+      </AuthProvider>,
+    );
 
     expect(screen.getByRole('heading', { name: 'Hoy' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nueva actividad' })).toBeInTheDocument();
@@ -23,5 +71,19 @@ describe('AppShell & i18n navigation', () => {
     expect(
       screen.getByPlaceholderText('Buscar por título o descripción...'),
     ).toBeInTheDocument();
+
+    const logoutButtons = screen.getAllByRole('button', { name: 'Cerrar sesión' });
+    await user.click(logoutButtons[0]);
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith('/auth/logout', {
+        body: { refreshToken: 'refresh-123' },
+      });
+    });
+
+    expect(
+      await screen.findByRole('heading', { name: 'Iniciar sesión en Semestr' }),
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem('semestr.auth.session')).toBeNull();
   });
 });

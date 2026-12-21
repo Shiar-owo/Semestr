@@ -30,6 +30,27 @@ export interface RegisterResponseDto {
   createdAt: string;
 }
 
+export interface LoginRequestDto {
+  email: string;
+  password: string;
+}
+
+export interface RefreshTokenRequestDto {
+  refreshToken: string;
+}
+
+export interface LogoutRequestDto {
+  refreshToken: string;
+}
+
+export interface AuthSessionResponseDto {
+  accessToken: string;
+  tokenType: string;
+  expiresInSeconds: number;
+  refreshToken: string;
+  user: UserProfileDto;
+}
+
 export interface UserProfileDto {
   id: string;
   name: string;
@@ -84,6 +105,48 @@ export interface paths {
         201: { content: { 'application/json': RegisterResponseDto } };
         400: { content: { 'application/json': ApiErrorResponse } };
         409: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/auth/login': {
+    post: {
+      requestBody: {
+        content: {
+          'application/json': LoginRequestDto;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': AuthSessionResponseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        429: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/auth/refresh': {
+    post: {
+      requestBody: {
+        content: {
+          'application/json': RefreshTokenRequestDto;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': AuthSessionResponseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/auth/logout': {
+    post: {
+      requestBody: {
+        content: {
+          'application/json': LogoutRequestDto;
+        };
+      };
+      responses: {
+        204: { content?: never };
+        400: { content: { 'application/json': ApiErrorResponse } };
       };
     };
   };
