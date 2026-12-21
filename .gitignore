@@ -15,7 +15,9 @@ Desktop.ini
 *.iml
 *.ipr
 *.iws
-out/
+/out/
+!**/src/main/**/out/
+!**/src/test/**/out/
 .eclipse/
 .classpath
 .project

@@ -69,6 +69,39 @@
       "subtitle": "Organiza tus asignaturas por color, profesor y período"
     }
   },
+  "auth": {
+    "register": {
+      "title": "Crear cuenta en Semestr",
+      "subtitle": "Organiza tus cursos y entregas académicas desde un solo lugar",
+      "nameLabel": "Nombre completo",
+      "namePlaceholder": "Ej. Lucía Paredes",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "lucia@universidad.edu.pe",
+      "passwordLabel": "Contraseña",
+      "passwordPlaceholder": "Mínimo 8 caracteres",
+      "confirmPasswordLabel": "Confirmar contraseña",
+      "confirmPasswordPlaceholder": "Repite tu contraseña",
+      "termsLabel": "Acepto los términos de uso y la política de privacidad de Semestr.",
+      "termsSummary": "Tus datos se usan solo para tu agenda personal y puedes exportarlos o eliminar tu cuenta cuando lo decidas.",
+      "minimumAgeLabel": "Confirmo que tengo al menos 18 años.",
+      "submit": "Crear cuenta",
+      "submitting": "Creando cuenta...",
+      "successTitle": "¡Cuenta creada con éxito!",
+      "successMessage": "Tu cuenta {{email}} quedó registrada con zona horaria {{timezone}}.",
+      "goToAgenda": "Ir a mi agenda",
+      "validation": {
+        "nameRequired": "El nombre es obligatorio",
+        "nameMax": "El nombre no puede superar los 100 caracteres",
+        "emailRequired": "El correo es obligatorio",
+        "emailInvalid": "Ingresa un correo electrónico válido",
+        "passwordMin": "La contraseña debe tener al menos 8 caracteres",
+        "passwordMax": "La contraseña no puede superar los 72 caracteres",
+        "confirmPasswordMismatch": "Las contraseñas no coinciden",
+        "termsRequired": "Debes aceptar los términos de uso y la política de privacidad",
+        "minimumAgeRequired": "Debes confirmar que tienes al menos 18 años"
+      }
+    }
+  },
   "errors": {
     "generic": "Ocurrió un error inesperado. Inténtalo nuevamente.",
     "network": "No pudimos conectar con el servidor. Verifica tu conexión.",
