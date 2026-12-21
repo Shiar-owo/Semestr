@@ -12,6 +12,24 @@ import type {
   EducationLevel,
 } from './types';
 
+export interface RegisterRequestDto {
+  name: string;
+  email: string;
+  password: string;
+  termsAccepted: boolean;
+  minimumAgeConfirmed: boolean;
+}
+
+export interface RegisterResponseDto {
+  id: string;
+  name: string;
+  email: string;
+  timezone: string;
+  educationLevel?: EducationLevel | null;
+  defaultReminderMinutes?: number | null;
+  createdAt: string;
+}
+
 export interface UserProfileDto {
   id: string;
   name: string;
@@ -55,6 +73,20 @@ export interface PagedActivitiesDto {
 }
 
 export interface paths {
+  '/auth/register': {
+    post: {
+      requestBody: {
+        content: {
+          'application/json': RegisterRequestDto;
+        };
+      };
+      responses: {
+        201: { content: { 'application/json': RegisterResponseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        409: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
   '/users/me': {
     get: {
       responses: {
