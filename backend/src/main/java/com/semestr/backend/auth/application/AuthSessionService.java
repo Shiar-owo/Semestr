@@ -85,7 +85,7 @@ public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, 
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public AuthSessionResult refresh(RefreshSessionCommand command) {
         if (command.rawRefreshToken() == null || command.rawRefreshToken().isBlank()) {
             throw new UnauthorizedException("El refresh token es obligatorio");
