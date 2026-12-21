@@ -51,3 +51,9 @@ app:
     login-rate-limit:
       max-attempts: ${LOGIN_RATE_LIMIT_MAX_ATTEMPTS:5}
       window-seconds: ${LOGIN_RATE_LIMIT_WINDOW_SECONDS:900}
+
+logging:
+  level:
+    com.semestr.backend: INFO
+  pattern:
+    level: "%5p [req:%X{requestId:-none}] [user:%X{userId:-anon}]"

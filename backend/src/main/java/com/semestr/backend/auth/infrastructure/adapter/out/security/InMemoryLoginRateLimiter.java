@@ -7,11 +7,15 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 class InMemoryLoginRateLimiter implements LoginRateLimiter {
+
+    private static final Logger log = LoggerFactory.getLogger(InMemoryLoginRateLimiter.class);
 
     private final ConcurrentHashMap<String, Deque<Instant>> attemptsByKey = new ConcurrentHashMap<>();
     private final Clock clock;
@@ -38,6 +42,7 @@ class InMemoryLoginRateLimiter implements LoginRateLimiter {
         synchronized (timestamps) {
             pruneExpired(timestamps, now);
             if (timestamps.size() >= maxAttempts) {
+                log.warn("auth_login_rate_limited attempts={} windowSeconds={}", timestamps.size(), windowSeconds);
                 throw new TooManyRequestsException(
                         "Demasiados intentos fallidos de inicio de sesión. Inténtalo nuevamente más tarde"
                 );

@@ -6,6 +6,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -15,6 +17,8 @@ import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class JsonSecurityErrorHandlers {
+
+    private static final Logger log = LoggerFactory.getLogger(JsonSecurityErrorHandlers.class);
 
     private final ObjectMapper objectMapper;
     private final Clock clock;
@@ -51,6 +55,7 @@ public class JsonSecurityErrorHandlers {
             String errorCode,
             String message
     ) throws IOException {
+        log.warn("security_error status={} code={} path={}", status.value(), errorCode, request.getRequestURI());
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");

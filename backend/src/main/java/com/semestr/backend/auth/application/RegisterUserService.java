@@ -7,11 +7,14 @@ import com.semestr.backend.auth.domain.port.out.PasswordHasher;
 import com.semestr.backend.user.api.CreateUserAccountCommand;
 import com.semestr.backend.user.api.RegisteredUserAccount;
 import com.semestr.backend.user.api.UserAccountPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class RegisterUserService implements RegisterUserUseCase {
 
+    private static final Logger log = LoggerFactory.getLogger(RegisterUserService.class);
     private static final String DEFAULT_TIMEZONE = "America/Lima";
 
     private final UserAccountPort userAccountPort;
@@ -33,6 +36,7 @@ public class RegisterUserService implements RegisterUserUseCase {
                 passwordHash,
                 DEFAULT_TIMEZONE
         ));
+        log.info("auth_register_success userId={} timezone={}", created.id(), created.timezone());
 
         return new RegisteredUserResult(
                 created.id(),
