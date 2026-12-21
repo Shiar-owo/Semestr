@@ -57,6 +57,19 @@ class StagingReadinessIntegrationTests {
             assertThat(allowedPreflight.headers().firstValue("Access-Control-Allow-Origin"))
                     .contains("http://localhost:5173");
 
+            var loginPreflight = client.send(
+                    HttpRequest.newBuilder(URI.create(url("/api/v1/auth/login")))
+                            .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+                            .header("Origin", "http://localhost:5173")
+                            .header("Access-Control-Request-Method", "POST")
+                            .header("Access-Control-Request-Headers", "content-type,authorization,x-semestr-retry")
+                            .build(),
+                    HttpResponse.BodyHandlers.discarding()
+            );
+            assertThat(loginPreflight.statusCode()).isEqualTo(200);
+            assertThat(loginPreflight.headers().firstValue("Access-Control-Allow-Origin"))
+                    .contains("http://localhost:5173");
+
             var deniedPreflight = client.send(
                     HttpRequest.newBuilder(URI.create(url("/v3/api-docs")))
                             .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
