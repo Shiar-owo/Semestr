@@ -1,6 +1,8 @@
 package com.semestr.backend.shared.infrastructure.security;
 
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,6 +21,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class SecurityConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
     @Bean
     SecurityFilterChain securityFilterChain(
@@ -43,6 +47,7 @@ public class SecurityConfig {
                         .accessDeniedHandler(errorHandlers.accessDeniedHandler())
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 "/actuator/health",
                                 "/actuator/health/**",
@@ -63,16 +68,37 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource(
             @Value("${app.cors.allowed-origins:http://localhost:5173}") List<String> allowedOrigins
     ) {
+        List<String> normalizedPatterns = normalizeOriginPatterns(allowedOrigins);
+        log.info("cors_configured originPatterns={}", normalizedPatterns);
+
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(allowedOrigins);
+        config.setAllowedOriginPatterns(normalizedPatterns);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Request-Id"));
+        config.setAllowedHeaders(List.of(
+                "Authorization",
+                "Content-Type",
+                "Accept",
+                "X-Request-Id",
+                "X-Semestr-Retry"
+        ));
         config.setExposedHeaders(List.of("X-Request-Id"));
         config.setAllowCredentials(true);
+        config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    static List<String> normalizeOriginPatterns(List<String> rawOrigins) {
+        if (rawOrigins == null) {
+            return List.of();
+        }
+        return rawOrigins.stream()
+                .map(origin -> origin == null ? "" : origin.trim().replaceAll("/+$", ""))
+                .filter(origin -> !origin.isEmpty())
+                .distinct()
+                .toList();
     }
 
     @Bean
