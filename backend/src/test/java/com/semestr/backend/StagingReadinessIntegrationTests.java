@@ -29,11 +29,16 @@ class StagingReadinessIntegrationTests {
             assertThat(healthResponse.body()).contains("\"UP\"");
 
             var openApiResponse = client.send(
-                    HttpRequest.newBuilder(URI.create(url("/v3/api-docs"))).GET().build(),
+                    HttpRequest.newBuilder(URI.create(url("/v3/api-docs")))
+                            .header("X-Request-Id", "staging-smoke-001")
+                            .GET()
+                            .build(),
                     HttpResponse.BodyHandlers.ofString()
             );
             assertThat(openApiResponse.statusCode()).isEqualTo(200);
             assertThat(openApiResponse.body()).contains("\"openapi\"");
+            assertThat(openApiResponse.headers().firstValue("X-Request-Id"))
+                    .contains("staging-smoke-001");
         }
     }
 
