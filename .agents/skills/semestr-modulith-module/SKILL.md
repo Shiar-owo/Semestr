@@ -50,6 +50,7 @@ com.semestr.backend.<module>/
 - **UTC Timestamps (RNF-15):** Use `Instant` + injected `java.time.Clock` (UTC). Never rely on server local timezone.
 - **Calculated States (RN-04):** Never persist `overdue`/`atrasada`; compute dynamically in domain logic from `status`, `due_date`, `end_date`, `all_day`, and user timezone.
 - **Account Privacy Hooks (PRV-01, PRV-02):** Wire new domain modules into user export and hard-delete account deletion via domain events (`UserAccountDeletedEvent`) or export contracts.
+- **Structured Audit Logging:** Emit `snake_case` `INFO`/`WARN` audit logs (`<module>_<action>_<outcome> userId={} ...`) in `application/` or `infrastructure/` (never in `domain/`). Rely on `RequestCorrelationLoggingFilter` + `UserMdcEnrichmentFilter` for `requestId`/`userId` MDC, and never log secrets, tokens, or raw emails.
 
 ## 4. Tests & Verification
 
