@@ -61,7 +61,16 @@ public class GlobalExceptionHandler {
             UnauthorizedException ex,
             HttpServletRequest request
     ) {
-        return build(HttpStatus.UNAUTHORIZED, ex.getErrorCode(), ex.getMessage(), request);
+        ResponseEntity.BodyBuilder responseBuilder = buildBuilder(
+                HttpStatus.UNAUTHORIZED, ex.getErrorCode(), ex.getMessage(), request
+        );
+        if (ex.getRemainingAttempts() != null) {
+            responseBuilder.header("X-RateLimit-Remaining", String.valueOf(ex.getRemainingAttempts()));
+        }
+        if (ex.getRetryAfterSeconds() != null) {
+            responseBuilder.header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()));
+        }
+        return responseBuilder.body(errorBody(HttpStatus.UNAUTHORIZED, ex.getErrorCode(), ex.getMessage(), request));
     }
 
     @ExceptionHandler(TooManyRequestsException.class)
@@ -69,7 +78,13 @@ public class GlobalExceptionHandler {
             TooManyRequestsException ex,
             HttpServletRequest request
     ) {
-        return build(HttpStatus.TOO_MANY_REQUESTS, ex.getErrorCode(), ex.getMessage(), request);
+        ResponseEntity.BodyBuilder responseBuilder = buildBuilder(
+                HttpStatus.TOO_MANY_REQUESTS, ex.getErrorCode(), ex.getMessage(), request
+        );
+        if (ex.getRetryAfterSeconds() != null) {
+            responseBuilder.header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()));
+        }
+        return responseBuilder.body(errorBody(HttpStatus.TOO_MANY_REQUESTS, ex.getErrorCode(), ex.getMessage(), request));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -136,16 +151,34 @@ public class GlobalExceptionHandler {
             String message,
             HttpServletRequest request
     ) {
+        return buildBuilder(status, errorCode, message, request)
+                .body(errorBody(status, errorCode, message, request));
+    }
+
+    private ResponseEntity.BodyBuilder buildBuilder(
+            HttpStatus status,
+            String errorCode,
+            String message,
+            HttpServletRequest request
+    ) {
         if (status.is4xxClientError()) {
             log.warn("api_error status={} code={} path={}", status.value(), errorCode, request.getRequestURI());
         }
-        ApiErrorResponse body = new ApiErrorResponse(
+        return ResponseEntity.status(status);
+    }
+
+    private ApiErrorResponse errorBody(
+            HttpStatus status,
+            String errorCode,
+            String message,
+            HttpServletRequest request
+    ) {
+        return new ApiErrorResponse(
                 Instant.now(clock),
                 status.value(),
                 errorCode,
                 message,
                 request.getRequestURI()
         );
-        return ResponseEntity.status(status).body(body);
     }
 }

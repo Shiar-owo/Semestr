@@ -4,7 +4,9 @@ import com.semestr.backend.auth.domain.model.AuthSessionResult;
 import com.semestr.backend.auth.domain.model.AuthUserSummary;
 import com.semestr.backend.auth.domain.model.GeneratedAccessToken;
 import com.semestr.backend.auth.domain.model.LoginCommand;
+import com.semestr.backend.auth.domain.model.LoginRateLimitStatus;
 import com.semestr.backend.auth.domain.model.LogoutCommand;
+import com.semestr.backend.auth.domain.model.RateLimitDurationFormatter;
 import com.semestr.backend.auth.domain.model.RefreshSessionCommand;
 import com.semestr.backend.auth.domain.model.RefreshTokenRecord;
 import com.semestr.backend.auth.domain.port.in.LoginUseCase;
@@ -83,9 +85,25 @@ public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, 
 
         if (user == null || command.rawPassword() == null
                 || !passwordHasher.matches(command.rawPassword(), user.passwordHash())) {
-            loginRateLimiter.recordFailure(rateLimitKey);
+            LoginRateLimitStatus rateStatus = loginRateLimiter.recordFailure(rateLimitKey);
             String clientHash = clientIdentifierHasher.hashClientKey(clientKey);
-            log.warn("auth_login_failed reason=invalid_credentials clientHash={}", clientHash);
+            log.warn("auth_login_failed reason=invalid_credentials clientHash={} remainingAttempts={}",
+                    clientHash, rateStatus.remainingAttempts());
+            if (rateStatus.remainingAttempts() == 1) {
+                throw new UnauthorizedException(
+                        "Correo o contraseña incorrectos. Te queda 1 intento antes del bloqueo temporal",
+                        1,
+                        null
+                );
+            }
+            if (rateStatus.remainingAttempts() == 0) {
+                throw new UnauthorizedException(
+                        "Correo o contraseña incorrectos. Has alcanzado el límite de intentos; inténtalo nuevamente en "
+                                + RateLimitDurationFormatter.formatSpanish(rateStatus.retryAfterSeconds()),
+                        0,
+                        rateStatus.retryAfterSeconds()
+                );
+            }
             throw new UnauthorizedException("Correo o contraseña incorrectos");
         }
 
