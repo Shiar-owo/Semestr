@@ -5,9 +5,12 @@
 
   /* Marca (Índigo académico) */
   --color-brand-50: #eef2ff;
+  --color-brand-400: #818cf8;
   --color-brand-500: #4f46e5;
   --color-brand-600: #4338ca;
   --color-brand-700: #3730a3;
+  --color-brand-text: #4338ca;
+  --color-brand-text-hover: #3730a3;
 
   /* Superficies y texto */
   --color-surface-canvas: #f8fafc;
@@ -48,4 +51,50 @@
   --color-course-6: #0891b2;
   --color-course-7: #ea580c;
   --color-course-8: #475569;
+}
+
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  /* Marca (Índigo adaptado a fondo oscuro) */
+  --color-brand-50: #1e1b4b;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-text: #a5b4fc;
+  --color-brand-text-hover: #c7d2fe;
+
+  /* Superficies y texto */
+  --color-surface-canvas: #0b1120;
+  --color-surface-card: #111827;
+  --color-surface-subtle: #1e293b;
+  --color-border-subtle: #334155;
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+
+  /* Estados de actividad */
+  --color-status-pending: #60a5fa;
+  --color-status-pending-bg: #172554;
+  --color-status-pending-border: #1e40af;
+
+  --color-status-overdue: #f87171;
+  --color-status-overdue-bg: #450a0a;
+  --color-status-overdue-border: #991b1b;
+
+  --color-status-done: #34d399;
+  --color-status-done-bg: #022c22;
+  --color-status-done-border: #065f46;
+
+  /* Prioridades */
+  --color-priority-high: #fb923c;
+  --color-priority-high-bg: #431407;
+  --color-priority-medium: #facc15;
+  --color-priority-medium-bg: #422006;
+  --color-priority-low: #94a3b8;
+  --color-priority-low-bg: #1e293b;
 }

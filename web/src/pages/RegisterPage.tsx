@@ -4,7 +4,9 @@ import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
 import { registerSchema, type RegisterFormValues } from '@/features/auth/registerSchema';
+import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { RegisterResponseDto } from '@/lib/api/schema';
 
@@ -56,14 +58,17 @@ export function RegisterPage() {
   return (
     <div className="min-h-screen bg-surface-canvas text-text-primary flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl bg-surface-card border border-border-subtle p-6 sm:p-8 shadow-sm">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-9 h-9 rounded-xl bg-brand-600 text-white grid place-items-center font-bold">
-            S
+        <div className="flex items-start justify-between gap-3 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-brand-600 text-white grid place-items-center font-bold shrink-0">
+              S
+            </div>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight">{t('auth.register.title')}</h1>
+              <p className="text-xs text-text-secondary mt-0.5">{t('auth.register.subtitle')}</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight">{t('auth.register.title')}</h1>
-            <p className="text-xs text-text-secondary mt-0.5">{t('auth.register.subtitle')}</p>
-          </div>
+          <ThemeToggleButton className="shrink-0" />
         </div>
 
         {createdAccount ? (
@@ -87,6 +92,7 @@ export function RegisterPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+            <RequiredFieldsNote />
             {submitError && (
               <div
                 role="alert"
@@ -97,12 +103,13 @@ export function RegisterPage() {
             )}
 
             <div>
-              <label htmlFor="register-name" className="block text-sm font-medium mb-1">
+              <FormLabel htmlFor="register-name" required>
                 {t('auth.register.nameLabel')}
-              </label>
+              </FormLabel>
               <input
                 id="register-name"
                 type="text"
+                required
                 autoComplete="name"
                 placeholder={t('auth.register.namePlaceholder')}
                 aria-invalid={Boolean(errors.name)}
@@ -117,12 +124,13 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label htmlFor="register-email" className="block text-sm font-medium mb-1">
+              <FormLabel htmlFor="register-email" required>
                 {t('auth.register.emailLabel')}
-              </label>
+              </FormLabel>
               <input
                 id="register-email"
                 type="email"
+                required
                 autoComplete="email"
                 placeholder={t('auth.register.emailPlaceholder')}
                 aria-invalid={Boolean(errors.email)}
@@ -137,12 +145,13 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label htmlFor="register-password" className="block text-sm font-medium mb-1">
+              <FormLabel htmlFor="register-password" required>
                 {t('auth.register.passwordLabel')}
-              </label>
+              </FormLabel>
               <input
                 id="register-password"
                 type="password"
+                required
                 autoComplete="new-password"
                 placeholder={t('auth.register.passwordPlaceholder')}
                 aria-invalid={Boolean(errors.password)}
@@ -157,12 +166,13 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label htmlFor="register-confirm-password" className="block text-sm font-medium mb-1">
+              <FormLabel htmlFor="register-confirm-password" required>
                 {t('auth.register.confirmPasswordLabel')}
-              </label>
+              </FormLabel>
               <input
                 id="register-confirm-password"
                 type="password"
+                required
                 autoComplete="new-password"
                 placeholder={t('auth.register.confirmPasswordPlaceholder')}
                 aria-invalid={Boolean(errors.confirmPassword)}
@@ -181,13 +191,14 @@ export function RegisterPage() {
                 <input
                   id="register-terms"
                   type="checkbox"
+                  required
                   aria-invalid={Boolean(errors.termsAccepted)}
-                  className="mt-1 h-4 w-4 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
+                  className="mt-1 h-4 w-4 rounded border-border-subtle text-brand-text focus:ring-brand-500"
                   {...register('termsAccepted')}
                 />
-                <label htmlFor="register-terms" className="text-xs text-text-primary leading-relaxed">
+                <FormLabel htmlFor="register-terms" required className="text-xs text-text-primary leading-relaxed">
                   {t('auth.register.termsLabel')}
-                </label>
+                </FormLabel>
               </div>
               {errors.termsAccepted && (
                 <p role="alert" className="text-xs text-status-overdue">
@@ -199,13 +210,14 @@ export function RegisterPage() {
                 <input
                   id="register-age"
                   type="checkbox"
+                  required
                   aria-invalid={Boolean(errors.minimumAgeConfirmed)}
-                  className="mt-1 h-4 w-4 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
+                  className="mt-1 h-4 w-4 rounded border-border-subtle text-brand-text focus:ring-brand-500"
                   {...register('minimumAgeConfirmed')}
                 />
-                <label htmlFor="register-age" className="text-xs text-text-primary leading-relaxed">
+                <FormLabel htmlFor="register-age" required className="text-xs text-text-primary leading-relaxed">
                   {t('auth.register.minimumAgeLabel')}
-                </label>
+                </FormLabel>
               </div>
               {errors.minimumAgeConfirmed && (
                 <p role="alert" className="text-xs text-status-overdue">
@@ -214,7 +226,7 @@ export function RegisterPage() {
               )}
 
               <div className="flex items-start gap-2 pt-1 text-[11px] text-text-muted">
-                <ShieldCheck className="w-4 h-4 shrink-0 text-brand-600 mt-0.5" />
+                <ShieldCheck className="w-4 h-4 shrink-0 text-brand-text mt-0.5" />
                 <span>{t('auth.register.termsSummary')}</span>
               </div>
             </div>
@@ -229,7 +241,7 @@ export function RegisterPage() {
 
             <p className="text-center text-xs text-text-secondary pt-2">
               {t('auth.register.alreadyHaveAccount')}{' '}
-              <Link to="/login" className="font-semibold text-brand-600 hover:text-brand-700">
+              <Link to="/login" className="font-semibold text-brand-text hover:text-brand-text-hover">
                 {t('auth.register.goToLogin')}
               </Link>
             </p>

@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
 import type { CourseDto } from '@/lib/api/schema';
 import { COURSE_COLOR_PALETTE, DEFAULT_COURSE_COLOR } from './courseColors';
 import { courseSchema, type CourseFormValues } from './courseSchema';
@@ -73,7 +74,7 @@ export function CourseFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
       role="presentation"
     >
       <div
@@ -102,6 +103,7 @@ export function CourseFormModal({
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+          <RequiredFieldsNote />
           {submitError && (
             <div
               role="alert"
@@ -112,12 +114,13 @@ export function CourseFormModal({
           )}
 
           <div>
-            <label htmlFor="course-name" className="block text-sm font-medium mb-1">
+            <FormLabel htmlFor="course-name" required>
               {t('pages.courses.form.nameLabel')}
-            </label>
+            </FormLabel>
             <input
               id="course-name"
               type="text"
+              required
               placeholder={t('pages.courses.form.namePlaceholder')}
               aria-invalid={Boolean(errors.name)}
               className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
@@ -190,9 +193,9 @@ export function CourseFormModal({
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="course-color" className="block text-sm font-medium">
+            <FormLabel htmlFor="course-color" required className="block text-sm font-medium">
               {t('pages.courses.form.colorLabel')}
-            </label>
+            </FormLabel>
             <div className="flex flex-wrap items-center gap-2">
               {COURSE_COLOR_PALETTE.map((swatch) => {
                 const isSelected = selectedColor === swatch.hex.toUpperCase();
@@ -208,7 +211,7 @@ export function CourseFormModal({
                     style={{ backgroundColor: swatch.hex }}
                     className={`w-8 h-8 rounded-full transition-transform cursor-pointer ${
                       isSelected
-                        ? 'ring-2 ring-offset-2 ring-brand-600 scale-110'
+                        ? 'ring-2 ring-offset-2 ring-offset-surface-card ring-brand-500 scale-110'
                         : 'hover:scale-105'
                     }`}
                   />
@@ -218,6 +221,7 @@ export function CourseFormModal({
             <input
               id="course-color"
               type="text"
+              required
               placeholder="#2563EB"
               aria-invalid={Boolean(errors.color)}
               className="w-36 rounded-xl border border-border-subtle bg-surface-card px-3 py-2 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-brand-500"

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, Globe } from 'lucide-react';
+import { CheckCircle2, Globe, Monitor, Moon, Sun } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   EDUCATION_LEVEL_VALUES,
@@ -10,12 +11,24 @@ import {
   type ProfileFormValues,
 } from '@/features/profile/profileSchema';
 import { getDeviceTimezone, getSupportedTimezones } from '@/features/profile/timezones';
+import { useTheme } from '@/features/theme/ThemeContext';
+import type { ThemePreference } from '@/features/theme/themeStorage';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { UserProfileDto } from '@/lib/api/schema';
 import type { EducationLevel } from '@/lib/api/types';
 import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
 
 const PRESET_REMINDER_MINUTES = [15, 30, 60, 120, 1440, 2880, 10080] as const;
+
+const THEME_OPTIONS: ReadonlyArray<{
+  value: ThemePreference;
+  labelKey: string;
+  icon: typeof Sun;
+}> = [
+  { value: 'light', labelKey: 'theme.light', icon: Sun },
+  { value: 'dark', labelKey: 'theme.dark', icon: Moon },
+  { value: 'system', labelKey: 'theme.system', icon: Monitor },
+];
 
 function toFormValues(profile: UserProfileDto): ProfileFormValues {
   return {
@@ -32,6 +45,7 @@ function toFormValues(profile: UserProfileDto): ProfileFormValues {
 export function ProfilePage() {
   const { t } = useTranslation();
   const { user, updateUser } = useAuth();
+  const { theme, setTheme } = useTheme();
   const [email, setEmail] = useState<string>(user?.email ?? '');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -172,6 +186,7 @@ export function ProfilePage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+            <RequiredFieldsNote />
             {submitError && (
               <div
                 role="alert"
@@ -192,12 +207,13 @@ export function ProfilePage() {
             )}
 
             <div>
-              <label htmlFor="profile-name" className="block text-sm font-medium mb-1">
+              <FormLabel htmlFor="profile-name" required>
                 {t('pages.profile.nameLabel')}
-              </label>
+              </FormLabel>
               <input
                 id="profile-name"
                 type="text"
+                required
                 autoComplete="name"
                 aria-invalid={Boolean(errors.name)}
                 className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
@@ -225,11 +241,12 @@ export function ProfilePage() {
             </div>
 
             <div>
-              <label htmlFor="profile-timezone" className="block text-sm font-medium mb-1">
+              <FormLabel htmlFor="profile-timezone" required>
                 {t('pages.profile.timezoneLabel')}
-              </label>
+              </FormLabel>
               <select
                 id="profile-timezone"
+                required
                 aria-invalid={Boolean(errors.timezone)}
                 className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
                 {...register('timezone')}
@@ -245,7 +262,7 @@ export function ProfilePage() {
                 <button
                   type="button"
                   onClick={handleUseDeviceTimezone}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-700 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-text hover:text-brand-text-hover cursor-pointer"
                 >
                   <Globe className="w-3.5 h-3.5" />
                   <span>{t('pages.profile.useDeviceTimezone')}</span>
@@ -305,6 +322,39 @@ export function ProfilePage() {
             </div>
           </form>
         )}
+      </div>
+
+      <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 shadow-sm space-y-4">
+        <div>
+          <h2 className="text-base font-bold tracking-tight">{t('theme.appearanceTitle')}</h2>
+          <p className="text-xs text-text-secondary mt-0.5">{t('theme.appearanceSubtitle')}</p>
+        </div>
+
+        <div
+          role="group"
+          aria-label={t('theme.appearanceTitle')}
+          className="grid grid-cols-3 gap-2"
+        >
+          {THEME_OPTIONS.map(({ value, labelKey, icon: Icon }) => {
+            const isSelected = theme === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setTheme(value)}
+                className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'border-brand-500 bg-brand-50 text-brand-text'
+                    : 'border-border-subtle bg-surface-card text-text-secondary hover:bg-surface-subtle hover:text-text-primary'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{t(labelKey)}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

@@ -68,3 +68,25 @@ Ocho colores de alto contraste para distinguir cursos en tarjetas y calendario:
   - Cabecera compacta con indicador de estado/caché (`VIS-11`).
   - Barra inferior fija (*Bottom Navigation*) con 4 accesos: **Hoy**, **Agenda**, **Calendario**, **Cursos**.
   - Botón flotante (**FAB**) inferior derecho para abrir **Captura rápida / Crear actividad** en un paso.
+
+## 7. Formularios y Campos Obligatorios (`SMTR-170`)
+
+- Todo campo obligatorio se indica con un asterisco rojo (`*`, token `--color-status-overdue`) mediante el componente reutilizable `FormLabel` (pseudoelemento CSS `::after` + `data-required="true"` para preservar el nombre accesible exacto del `<label>`), acompañado del atributo HTML `required`.
+- Los campos opcionales y de solo lectura no muestran `*`.
+- Cada formulario incluye la leyenda `"Los campos marcados con * son obligatorios."` (`RequiredFieldsNote`).
+
+## 8. Modo Oscuro (`SMTR-171`)
+
+Soporta tres preferencias persistidas en `localStorage` (`semestr.theme`): **Claro** (`light`), **Oscuro** (`dark`) y **Sistema** (`system`). Se aplica mediante la clase `.dark` en `<html>` con script anti-FOUC en `web/index.html`.
+
+| Token CSS | Claro | Oscuro (`.dark`) | Uso |
+|---|---|---|---|
+| `--color-surface-canvas` | `#f8fafc` | `#0b1120` | Fondo general |
+| `--color-surface-card` | `#ffffff` | `#111827` | Tarjetas, modales y barra lateral |
+| `--color-surface-subtle` | `#f1f5f9` | `#1e293b` | Superficies secundarias |
+| `--color-border-subtle` | `#e2e8f0` | `#334155` | Bordes y divisores |
+| `--color-text-primary` | `#0f172a` | `#f8fafc` | Texto principal |
+| `--color-text-secondary` | `#475569` | `#cbd5e1` | Texto secundario |
+| `--color-text-muted` | `#64748b` | `#94a3b8` | Ayudas y metadatos |
+| `--color-brand-50` | `#eef2ff` | `#1e1b4b` | Fondo suave de marca |
+| `--color-brand-text` | `#4338ca` | `#a5b4fc` | Enlaces y acentos de texto de marca |

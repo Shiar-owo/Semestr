@@ -2,6 +2,7 @@ import { Calendar, CheckSquare, BookOpen, ListTodo, LogOut, Plus, UserRound } fr
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/features/auth/AuthContext';
+import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
 
 const NAV_ITEMS = [
@@ -47,7 +48,7 @@ export function AppShell() {
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-brand-50 text-brand-700 font-semibold'
+                    ? 'bg-brand-50 text-brand-text font-semibold'
                     : 'text-text-secondary hover:bg-surface-subtle hover:text-text-primary'
                 }`
               }
@@ -82,9 +83,10 @@ export function AppShell() {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 pb-16 lg:pb-0">
         <header className="bg-surface-card border-b border-border-subtle px-4 lg:px-6 py-3.5 flex items-center justify-between gap-4">
-          <div className="lg:hidden font-bold text-lg text-brand-600">{t('app.name')}</div>
+          <div className="lg:hidden font-bold text-lg text-brand-text">{t('app.name')}</div>
           <div className="hidden lg:block text-xs text-text-muted">{t('app.tagline')}</div>
           <div className="flex items-center gap-2">
+            <ThemeToggleButton />
             <button
               type="button"
               onClick={handleLogout}
@@ -120,7 +122,7 @@ export function AppShell() {
             end={end}
             className={({ isActive }) =>
               `flex flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${
-                isActive ? 'text-brand-600' : 'text-text-muted'
+                isActive ? 'text-brand-text' : 'text-text-muted'
               }`
             }
           >
