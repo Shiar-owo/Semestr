@@ -200,7 +200,7 @@ export function CoursesPage() {
         </div>
       ) : courses.length === 0 ? (
         <div className="rounded-2xl bg-surface-card border border-border-subtle p-10 text-center space-y-4">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 grid place-items-center">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-brand-50 text-brand-text grid place-items-center">
             <BookOpen className="w-6 h-6" />
           </div>
           <div className="space-y-1">
@@ -243,7 +243,7 @@ export function CoursesPage() {
                       </span>
                     )}
                     {course.period && (
-                      <span className="inline-flex items-center rounded-lg bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
+                      <span className="inline-flex items-center rounded-lg bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-text">
                         {course.period}
                       </span>
                     )}
@@ -294,7 +294,7 @@ export function CoursesPage() {
 
       {deletingCourse && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
           role="presentation"
         >
           <div

@@ -4,6 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Semestr — Agenda Académica</title>
+    <script>
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('semestr.theme');
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            stored === 'dark' || (stored !== 'light' && prefersDark) ? 'dark' : 'light';
+          if (resolved === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+          document.documentElement.dataset.theme = resolved;
+        } catch (e) {
+          // Ignore storage errors before app hydration.
+        }
+      })();
+    </script>
   </head>
   <body class="bg-surface-canvas text-text-primary antialiased">
     <div id="root"></div>

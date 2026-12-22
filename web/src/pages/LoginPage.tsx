@@ -3,8 +3,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
 import { useAuth } from '@/features/auth/AuthContext';
 import { loginSchema, type LoginFormValues } from '@/features/auth/loginSchema';
+import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { apiClient, parseApiError } from '@/lib/api/client';
 
 interface LocationState {
@@ -111,17 +113,21 @@ export function LoginPage() {
   return (
     <div className="min-h-screen bg-surface-canvas text-text-primary flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl bg-surface-card border border-border-subtle p-6 sm:p-8 shadow-sm">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-9 h-9 rounded-xl bg-brand-600 text-white grid place-items-center font-bold">
-            S
+        <div className="flex items-start justify-between gap-3 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-brand-600 text-white grid place-items-center font-bold shrink-0">
+              S
+            </div>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight">{t('auth.login.title')}</h1>
+              <p className="text-xs text-text-secondary mt-0.5">{t('auth.login.subtitle')}</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight">{t('auth.login.title')}</h1>
-            <p className="text-xs text-text-secondary mt-0.5">{t('auth.login.subtitle')}</p>
-          </div>
+          <ThemeToggleButton className="shrink-0" />
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+          <RequiredFieldsNote />
           {isLocked ? (
             <div
               role="alert"
@@ -150,12 +156,13 @@ export function LoginPage() {
           )}
 
           <div>
-            <label htmlFor="login-email" className="block text-sm font-medium mb-1">
+            <FormLabel htmlFor="login-email" required>
               {t('auth.login.emailLabel')}
-            </label>
+            </FormLabel>
             <input
               id="login-email"
               type="email"
+              required
               autoComplete="email"
               placeholder={t('auth.login.emailPlaceholder')}
               aria-invalid={Boolean(errors.email)}
@@ -170,12 +177,13 @@ export function LoginPage() {
           </div>
 
           <div>
-            <label htmlFor="login-password" className="block text-sm font-medium mb-1">
+            <FormLabel htmlFor="login-password" required>
               {t('auth.login.passwordLabel')}
-            </label>
+            </FormLabel>
             <input
               id="login-password"
               type="password"
+              required
               autoComplete="current-password"
               placeholder={t('auth.login.passwordPlaceholder')}
               aria-invalid={Boolean(errors.password)}
@@ -203,7 +211,7 @@ export function LoginPage() {
 
           <p className="text-center text-xs text-text-secondary pt-2">
             {t('auth.login.noAccount')}{' '}
-            <Link to="/register" className="font-semibold text-brand-600 hover:text-brand-700">
+            <Link to="/register" className="font-semibold text-brand-text hover:text-brand-text-hover">
               {t('auth.login.goToRegister')}
             </Link>
           </p>

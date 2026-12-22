@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { appRoutes } from '@/app/router';
 import { AuthProvider } from '@/features/auth/AuthContext';
+import { ThemeProvider } from '@/features/theme/ThemeContext';
 import { apiClient } from '@/lib/api/client';
 import type { UserProfileDto } from '@/lib/api/schema';
 
@@ -34,15 +35,18 @@ function renderProfilePage() {
     initialEntries: ['/profile'],
   });
   return render(
-    <AuthProvider>
-      <RouterProvider router={memoryRouter} />
-    </AuthProvider>,
+    <ThemeProvider>
+      <AuthProvider>
+        <RouterProvider router={memoryRouter} />
+      </AuthProvider>
+    </ThemeProvider>,
   );
 }
 
 describe('ProfilePage (AUT-05)', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    document.documentElement.classList.remove('dark');
     vi.restoreAllMocks();
     seedSession();
   });
@@ -157,5 +161,28 @@ describe('ProfilePage (AUT-05)', () => {
 
     expect(await screen.findByText('El nombre es obligatorio')).toBeInTheDocument();
     expect(patchSpy).not.toHaveBeenCalled();
+  });
+
+  it('marks only required fields with asterisk and updates appearance theme', async () => {
+    vi.spyOn(apiClient, 'GET').mockResolvedValue({
+      data: BASE_USER,
+      response: new Response(null, { status: 200 }),
+    } as never);
+
+    const user = userEvent.setup();
+    renderProfilePage();
+
+    await screen.findByDisplayValue('Lucía Paredes');
+    expect(screen.getByLabelText('Nombre completo').closest('div')?.querySelector('label'))
+      .toHaveAttribute('data-required', 'true');
+    expect(screen.getByLabelText('Zona horaria').closest('div')?.querySelector('label'))
+      .toHaveAttribute('data-required', 'true');
+    expect(screen.getByLabelText('Nivel educativo').closest('div')?.querySelector('label'))
+      .not.toHaveAttribute('data-required');
+
+    const darkButton = screen.getByRole('button', { name: 'Oscuro' });
+    await user.click(darkButton);
+    expect(darkButton).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 });

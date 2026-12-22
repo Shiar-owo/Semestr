@@ -4,6 +4,18 @@
     "tagline": "Agenda académica para educación superior",
     "timezoneLabel": "Zona horaria: {{timezone}}"
   },
+  "form": {
+    "requiredFieldsHint": "Los campos marcados con * son obligatorios."
+  },
+  "theme": {
+    "light": "Claro",
+    "dark": "Oscuro",
+    "system": "Sistema",
+    "switchToLight": "Cambiar a modo claro",
+    "switchToDark": "Cambiar a modo oscuro",
+    "appearanceTitle": "Apariencia",
+    "appearanceSubtitle": "Elige cómo se ve Semestr en este dispositivo."
+  },
   "nav": {
     "today": "Hoy",
     "agenda": "Agenda",
