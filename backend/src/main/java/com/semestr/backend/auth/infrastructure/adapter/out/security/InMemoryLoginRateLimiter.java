@@ -1,5 +1,6 @@
 package com.semestr.backend.auth.infrastructure.adapter.out.security;
 
+import com.semestr.backend.auth.domain.port.out.ClientIdentifierHasher;
 import com.semestr.backend.auth.domain.port.out.LoginRateLimiter;
 import com.semestr.backend.shared.domain.TooManyRequestsException;
 import java.time.Clock;
@@ -19,15 +20,18 @@ class InMemoryLoginRateLimiter implements LoginRateLimiter {
 
     private final ConcurrentHashMap<String, Deque<Instant>> attemptsByKey = new ConcurrentHashMap<>();
     private final Clock clock;
+    private final ClientIdentifierHasher clientIdentifierHasher;
     private final int maxAttempts;
     private final long windowSeconds;
 
     InMemoryLoginRateLimiter(
             Clock clock,
+            ClientIdentifierHasher clientIdentifierHasher,
             @Value("${app.security.login-rate-limit.max-attempts:5}") int maxAttempts,
             @Value("${app.security.login-rate-limit.window-seconds:900}") long windowSeconds
     ) {
         this.clock = clock;
+        this.clientIdentifierHasher = clientIdentifierHasher;
         this.maxAttempts = maxAttempts;
         this.windowSeconds = windowSeconds;
     }
@@ -42,7 +46,15 @@ class InMemoryLoginRateLimiter implements LoginRateLimiter {
         synchronized (timestamps) {
             pruneExpired(timestamps, now);
             if (timestamps.size() >= maxAttempts) {
-                log.warn("auth_login_rate_limited attempts={} windowSeconds={}", timestamps.size(), windowSeconds);
+                int separator = key.indexOf('|');
+                String clientKey = separator >= 0 ? key.substring(0, separator) : key;
+                String clientHash = clientIdentifierHasher.hashClientKey(clientKey);
+                log.warn(
+                        "auth_login_rate_limited attempts={} windowSeconds={} clientHash={}",
+                        timestamps.size(),
+                        windowSeconds,
+                        clientHash
+                );
                 throw new TooManyRequestsException(
                         "Demasiados intentos fallidos de inicio de sesión. Inténtalo nuevamente más tarde"
                 );

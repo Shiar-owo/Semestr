@@ -11,6 +11,7 @@ import com.semestr.backend.auth.domain.port.in.LoginUseCase;
 import com.semestr.backend.auth.domain.port.in.LogoutUseCase;
 import com.semestr.backend.auth.domain.port.in.RefreshSessionUseCase;
 import com.semestr.backend.auth.domain.port.out.AccessTokenGenerator;
+import com.semestr.backend.auth.domain.port.out.ClientIdentifierHasher;
 import com.semestr.backend.auth.domain.port.out.LoginRateLimiter;
 import com.semestr.backend.auth.domain.port.out.PasswordHasher;
 import com.semestr.backend.auth.domain.port.out.RefreshTokenCodec;
@@ -40,6 +41,7 @@ public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, 
     private final RefreshTokenCodec refreshTokenCodec;
     private final RefreshTokenRepository refreshTokenRepository;
     private final LoginRateLimiter loginRateLimiter;
+    private final ClientIdentifierHasher clientIdentifierHasher;
     private final Clock clock;
     private final long refreshTokenTtlSeconds;
 
@@ -50,6 +52,7 @@ public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, 
             RefreshTokenCodec refreshTokenCodec,
             RefreshTokenRepository refreshTokenRepository,
             LoginRateLimiter loginRateLimiter,
+            ClientIdentifierHasher clientIdentifierHasher,
             Clock clock,
             @Value("${app.security.jwt.refresh-token-ttl-seconds:2592000}") long refreshTokenTtlSeconds
     ) {
@@ -59,6 +62,7 @@ public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, 
         this.refreshTokenCodec = refreshTokenCodec;
         this.refreshTokenRepository = refreshTokenRepository;
         this.loginRateLimiter = loginRateLimiter;
+        this.clientIdentifierHasher = clientIdentifierHasher;
         this.clock = clock;
         this.refreshTokenTtlSeconds = refreshTokenTtlSeconds;
     }
@@ -80,7 +84,8 @@ public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, 
         if (user == null || command.rawPassword() == null
                 || !passwordHasher.matches(command.rawPassword(), user.passwordHash())) {
             loginRateLimiter.recordFailure(rateLimitKey);
-            log.warn("auth_login_failed reason=invalid_credentials");
+            String clientHash = clientIdentifierHasher.hashClientKey(clientKey);
+            log.warn("auth_login_failed reason=invalid_credentials clientHash={}", clientHash);
             throw new UnauthorizedException("Correo o contraseña incorrectos");
         }
 

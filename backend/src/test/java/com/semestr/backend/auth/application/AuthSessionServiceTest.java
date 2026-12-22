@@ -16,6 +16,7 @@ import com.semestr.backend.auth.domain.model.LogoutCommand;
 import com.semestr.backend.auth.domain.model.RefreshSessionCommand;
 import com.semestr.backend.auth.domain.model.RefreshTokenRecord;
 import com.semestr.backend.auth.domain.port.out.AccessTokenGenerator;
+import com.semestr.backend.auth.domain.port.out.ClientIdentifierHasher;
 import com.semestr.backend.auth.domain.port.out.LoginRateLimiter;
 import com.semestr.backend.auth.domain.port.out.PasswordHasher;
 import com.semestr.backend.auth.domain.port.out.RefreshTokenCodec;
@@ -31,8 +32,12 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
+@ExtendWith(OutputCaptureExtension.class)
 class AuthSessionServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-12-21T17:00:00Z");
@@ -43,6 +48,7 @@ class AuthSessionServiceTest {
     private RefreshTokenCodec refreshTokenCodec;
     private RefreshTokenRepository refreshTokenRepository;
     private LoginRateLimiter loginRateLimiter;
+    private ClientIdentifierHasher clientIdentifierHasher;
     private AuthSessionService service;
 
     @BeforeEach
@@ -53,6 +59,8 @@ class AuthSessionServiceTest {
         refreshTokenCodec = mock(RefreshTokenCodec.class);
         refreshTokenRepository = mock(RefreshTokenRepository.class);
         loginRateLimiter = mock(LoginRateLimiter.class);
+        clientIdentifierHasher = mock(ClientIdentifierHasher.class);
+        when(clientIdentifierHasher.hashClientKey(any())).thenReturn("a1b2c3d4e5f6");
 
         service = new AuthSessionService(
                 userAccountPort,
@@ -61,6 +69,7 @@ class AuthSessionServiceTest {
                 refreshTokenCodec,
                 refreshTokenRepository,
                 loginRateLimiter,
+                clientIdentifierHasher,
                 Clock.fixed(NOW, ZoneOffset.UTC),
                 2592000L
         );
@@ -101,6 +110,7 @@ class AuthSessionServiceTest {
 
         verify(loginRateLimiter).checkAllowed("127.0.0.1|ana@universidad.edu.pe");
         verify(loginRateLimiter).reset("127.0.0.1|ana@universidad.edu.pe");
+        verify(clientIdentifierHasher, never()).hashClientKey(any());
 
         ArgumentCaptor<RefreshTokenRecord> captor = ArgumentCaptor.forClass(RefreshTokenRecord.class);
         verify(refreshTokenRepository).save(captor.capture());
@@ -110,7 +120,7 @@ class AuthSessionServiceTest {
     }
 
     @Test
-    void recordsFailureAndThrowsUnauthorizedOnWrongPassword() {
+    void recordsFailureAndThrowsUnauthorizedOnWrongPassword(CapturedOutput output) {
         UUID userId = UUID.randomUUID();
         UserCredentialsView user = new UserCredentialsView(
                 userId,
@@ -129,7 +139,12 @@ class AuthSessionServiceTest {
                 .hasMessageContaining("incorrectos");
 
         verify(loginRateLimiter).recordFailure("10.0.0.1|ana@universidad.edu.pe");
+        verify(clientIdentifierHasher).hashClientKey("10.0.0.1");
         verify(refreshTokenRepository, never()).save(any());
+        assertThat(output.getOut())
+                .contains("auth_login_failed reason=invalid_credentials clientHash=a1b2c3d4e5f6")
+                .doesNotContain("10.0.0.1")
+                .doesNotContain("ana@universidad.edu.pe");
     }
 
     @Test
