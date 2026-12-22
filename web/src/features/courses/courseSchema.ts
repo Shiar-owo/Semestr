@@ -9,6 +9,10 @@ export const courseSchema = z.object({
   code: z.string().trim().max(30, 'El código del curso no puede superar los 30 caracteres'),
   professor: z.string().trim().max(120, 'El nombre del profesor no puede superar los 120 caracteres'),
   period: z.string().trim().max(30, 'El período no puede superar los 30 caracteres'),
+  description: z
+    .string()
+    .trim()
+    .max(1000, 'La descripción del curso no puede superar los 1000 caracteres'),
   color: z
     .string()
     .trim()

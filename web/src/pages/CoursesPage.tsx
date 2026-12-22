@@ -81,6 +81,7 @@ export function CoursesPage() {
       code: toOptionalPayloadValue(values.code),
       professor: toOptionalPayloadValue(values.professor),
       period: toOptionalPayloadValue(values.period),
+      description: toOptionalPayloadValue(values.description),
       color: values.color.trim().toUpperCase(),
     };
 
@@ -254,6 +255,12 @@ export function CoursesPage() {
                   <p className="flex items-center gap-1.5 text-xs text-text-secondary">
                     <User className="w-3.5 h-3.5 shrink-0 text-text-muted" />
                     <span className="truncate">{course.professor}</span>
+                  </p>
+                )}
+
+                {course.description && (
+                  <p className="text-xs text-text-secondary line-clamp-3 whitespace-pre-line">
+                    {course.description}
                   </p>
                 )}
 
