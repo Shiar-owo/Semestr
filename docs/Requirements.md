@@ -399,6 +399,7 @@ com.semestr.backend.<module>
 | code | VARCHAR(30) | |
 | professor | VARCHAR(120) | |
 | period | VARCHAR(30) | Texto informativo (ej. `2026-II`, `Ciclo III`); se reemplazará por una relación en R2 |
+| description | TEXT | Opcional (nullable) |
 | color | VARCHAR(7) | Hex, ej. `#3B82F6` |
 | archived | BOOLEAN | Por defecto `false` |
 

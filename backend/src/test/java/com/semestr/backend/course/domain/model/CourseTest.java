@@ -27,6 +27,7 @@ class CourseTest {
                 "  MAT-201 ",
                 "  Dr. Juan Pérez  ",
                 " 2026-II ",
+                "  Cálculo multivariable  ",
                 "#3b82f6",
                 CREATED_AT
         );
@@ -37,6 +38,7 @@ class CourseTest {
         assertThat(created.code()).isEqualTo("MAT-201");
         assertThat(created.professor()).isEqualTo("Dr. Juan Pérez");
         assertThat(created.period()).isEqualTo("2026-II");
+        assertThat(created.description()).isEqualTo("Cálculo multivariable");
         assertThat(created.color()).isEqualTo("#3B82F6");
         assertThat(created.archived()).isFalse();
         assertThat(created.createdAt()).isEqualTo(CREATED_AT);
@@ -53,6 +55,7 @@ class CourseTest {
                 "   ",
                 null,
                 "",
+                "   ",
                 null,
                 CREATED_AT
         );
@@ -60,37 +63,41 @@ class CourseTest {
         assertThat(created.code()).isNull();
         assertThat(created.professor()).isNull();
         assertThat(created.period()).isNull();
+        assertThat(created.description()).isNull();
         assertThat(created.color()).isEqualTo(Course.DEFAULT_COLOR);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void rejectsBlankName(String invalidName) {
-        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, invalidName, null, null, null, null, CREATED_AT))
+        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, invalidName, null, null, null, null, null, CREATED_AT))
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage("El nombre del curso es obligatorio");
     }
 
     @Test
     void rejectsOverlongFields() {
-        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, "a".repeat(121), null, null, null, null, CREATED_AT))
+        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, "a".repeat(121), null, null, null, null, null, CREATED_AT))
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage("El nombre del curso no puede superar los 120 caracteres");
-        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, "Curso", "c".repeat(31), null, null, null, CREATED_AT))
+        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, "Curso", "c".repeat(31), null, null, null, null, CREATED_AT))
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage("El código del curso no puede superar los 30 caracteres");
-        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, "Curso", null, "p".repeat(121), null, null, CREATED_AT))
+        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, "Curso", null, "p".repeat(121), null, null, null, CREATED_AT))
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage("El nombre del profesor no puede superar los 120 caracteres");
-        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, "Curso", null, null, "x".repeat(31), null, CREATED_AT))
+        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, "Curso", null, null, "x".repeat(31), null, null, CREATED_AT))
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage("El período no puede superar los 30 caracteres");
+        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, "Curso", null, null, null, "d".repeat(1001), null, CREATED_AT))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("La descripción del curso no puede superar los 1000 caracteres");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"blue", "#FFF", "#12345G", "123456", "#1234567"})
     void rejectsInvalidHexColors(String invalidColor) {
-        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, "Curso", null, null, null, invalidColor, CREATED_AT))
+        assertThatThrownBy(() -> Course.create(COURSE_ID, USER_ID, "Curso", null, null, null, null, invalidColor, CREATED_AT))
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage("El color debe tener formato hexadecimal #RRGGBB");
     }
@@ -104,6 +111,7 @@ class CourseTest {
                 "MAT-102",
                 "Prof. García",
                 "2026-I",
+                "Espacios vectoriales y matrices",
                 "#2563EB",
                 CREATED_AT
         );
@@ -115,6 +123,7 @@ class CourseTest {
                 FieldPatch.absent(),
                 FieldPatch.of(null),
                 FieldPatch.of("   "),
+                FieldPatch.absent(),
                 FieldPatch.of("#059669")
         ), UPDATED_AT);
 
@@ -122,23 +131,36 @@ class CourseTest {
         assertThat(partial.code()).isEqualTo("MAT-102");
         assertThat(partial.professor()).isNull();
         assertThat(partial.period()).isNull();
+        assertThat(partial.description()).isEqualTo("Espacios vectoriales y matrices");
         assertThat(partial.color()).isEqualTo("#059669");
         assertThat(partial.createdAt()).isEqualTo(CREATED_AT);
         assertThat(partial.updatedAt()).isEqualTo(UPDATED_AT);
+
+        Course clearedDescription = partial.update(new UpdateCourseCommand(
+                COURSE_ID,
+                USER_ID,
+                null,
+                null,
+                null,
+                null,
+                FieldPatch.of(null),
+                null
+        ), UPDATED_AT);
+        assertThat(clearedDescription.description()).isNull();
     }
 
     @Test
     void rejectsNullOrBlankNameAndColorOnUpdate() {
-        Course course = Course.create(COURSE_ID, USER_ID, "Historia", null, null, null, "#2563EB", CREATED_AT);
+        Course course = Course.create(COURSE_ID, USER_ID, "Historia", null, null, null, null, "#2563EB", CREATED_AT);
 
         UpdateCourseCommand nullName = new UpdateCourseCommand(
-                COURSE_ID, USER_ID, FieldPatch.of(null), null, null, null, null
+                COURSE_ID, USER_ID, FieldPatch.of(null), null, null, null, null, null
         );
         UpdateCourseCommand blankColor = new UpdateCourseCommand(
-                COURSE_ID, USER_ID, null, null, null, null, FieldPatch.of("   ")
+                COURSE_ID, USER_ID, null, null, null, null, null, FieldPatch.of("   ")
         );
         UpdateCourseCommand nullColor = new UpdateCourseCommand(
-                COURSE_ID, USER_ID, null, null, null, null, FieldPatch.of(null)
+                COURSE_ID, USER_ID, null, null, null, null, null, FieldPatch.of(null)
         );
 
         assertThatThrownBy(() -> course.update(nullName, UPDATED_AT))
@@ -154,7 +176,7 @@ class CourseTest {
 
     @Test
     void softDeleteMarksDeletedAtAndUpdatedAt() {
-        Course course = Course.create(COURSE_ID, USER_ID, "Historia", null, null, null, null, CREATED_AT);
+        Course course = Course.create(COURSE_ID, USER_ID, "Historia", null, null, null, null, null, CREATED_AT);
 
         Course deleted = course.softDelete(UPDATED_AT);
 

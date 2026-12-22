@@ -56,6 +56,7 @@ class CoursePersistenceAdapter implements CourseRepository {
         entity.setCode(domain.code());
         entity.setProfessor(domain.professor());
         entity.setPeriod(domain.period());
+        entity.setDescription(domain.description());
         entity.setColor(domain.color());
         entity.setArchived(domain.archived());
         entity.setCreatedAt(domain.createdAt());
@@ -71,6 +72,7 @@ class CoursePersistenceAdapter implements CourseRepository {
                 entity.getCode(),
                 entity.getProfessor(),
                 entity.getPeriod(),
+                entity.getDescription(),
                 entity.getColor(),
                 entity.isArchived(),
                 entity.getCreatedAt(),

@@ -21,6 +21,9 @@ public record CourseResponse(
         @Schema(description = "Período informativo", nullable = true, example = "2026-II")
         String period,
 
+        @Schema(description = "Descripción opcional del curso", nullable = true, example = "Cálculo multivariable e integrales múltiples")
+        String description,
+
         @Schema(description = "Color hexadecimal #RRGGBB", example = "#2563EB")
         String color,
 
@@ -41,6 +44,7 @@ public record CourseResponse(
                 course.code(),
                 course.professor(),
                 course.period(),
+                course.description(),
                 course.color(),
                 course.archived(),
                 course.createdAt(),

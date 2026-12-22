@@ -52,6 +52,7 @@ class CourseIntegrationTests {
                       "code": "MAT-201",
                       "professor": "Dr. Juan Pérez",
                       "period": "2026-II",
+                      "description": "Cálculo multivariable e integrales múltiples",
                       "color": "#059669"
                     }
                     """);
@@ -64,6 +65,7 @@ class CourseIntegrationTests {
             assertThat(calc.get("code").asString()).isEqualTo("MAT-201");
             assertThat(calc.get("professor").asString()).isEqualTo("Dr. Juan Pérez");
             assertThat(calc.get("period").asString()).isEqualTo("2026-II");
+            assertThat(calc.get("description").asString()).isEqualTo("Cálculo multivariable e integrales múltiples");
             assertThat(calc.get("color").asString()).isEqualTo("#059669");
             assertThat(calc.get("archived").asBoolean()).isFalse();
 
@@ -101,13 +103,15 @@ class CourseIntegrationTests {
             assertThat(patched.get("code").asString()).isEqualTo("MAT-201");
             assertThat(patched.get("professor").asString()).isEqualTo("Dr. Juan Pérez");
             assertThat(patched.get("period").asString()).isEqualTo("2026-II");
+            assertThat(patched.get("description").asString()).isEqualTo("Cálculo multivariable e integrales múltiples");
 
             // Explicit nulls clear optional fields
             HttpResponse<String> patchClear = patchJson(client, "/api/v1/courses/" + calcId, session.accessToken(), """
                     {
                       "code": null,
                       "professor": null,
-                      "period": null
+                      "period": null,
+                      "description": null
                     }
                     """);
             assertThat(patchClear.statusCode()).isEqualTo(200);
@@ -115,6 +119,13 @@ class CourseIntegrationTests {
             assertThat(cleared.get("code").isNull()).isTrue();
             assertThat(cleared.get("professor").isNull()).isTrue();
             assertThat(cleared.get("period").isNull()).isTrue();
+            assertThat(cleared.get("description").isNull()).isTrue();
+            String persistedDescription = jdbcTemplate.queryForObject(
+                    "SELECT description FROM courses WHERE id = ?",
+                    String.class,
+                    calcId
+            );
+            assertThat(persistedDescription).isNull();
 
             // Soft delete
             HttpResponse<String> deleteRes = delete(client, "/api/v1/courses/" + calcId, session.accessToken());
@@ -185,6 +196,10 @@ class CourseIntegrationTests {
             assertThat(postJson(client, "/api/v1/courses", session.accessToken(), """
                     { "name": "Física", "code": "%s" }
                     """.formatted("X".repeat(31))).statusCode()).isEqualTo(400);
+
+            assertThat(postJson(client, "/api/v1/courses", session.accessToken(), """
+                    { "name": "Física", "description": "%s" }
+                    """.formatted("D".repeat(1001))).statusCode()).isEqualTo(400);
 
             HttpResponse<String> badPathId = get(client, "/api/v1/courses/not-a-uuid", session.accessToken());
             assertThat(badPathId.statusCode()).isEqualTo(400);

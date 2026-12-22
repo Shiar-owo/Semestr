@@ -30,6 +30,9 @@ public class CourseJpaEntity {
     @Column(name = "period", length = 30)
     private String period;
 
+    @Column(name = "description", columnDefinition = "TEXT")
+    private String description;
+
     @Column(name = "color", nullable = false, length = 7)
     private String color;
 
@@ -94,6 +97,14 @@ public class CourseJpaEntity {
 
     public void setPeriod(String period) {
         this.period = period;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     public String getColor() {
