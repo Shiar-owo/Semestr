@@ -25,16 +25,27 @@ class InMemoryLoginRateLimiterTest {
         String key = "127.0.0.1|user@universidad.edu.pe";
 
         assertThatCode(() -> limiter.checkAllowed(key)).doesNotThrowAnyException();
-        limiter.recordFailure(key);
-        limiter.recordFailure(key);
+        var first = limiter.recordFailure(key);
+        assertThat(first.remainingAttempts()).isEqualTo(2);
+        assertThat(first.retryAfterSeconds()).isZero();
+        var second = limiter.recordFailure(key);
+        assertThat(second.remainingAttempts()).isEqualTo(1);
+        assertThat(second.retryAfterSeconds()).isZero();
         assertThatCode(() -> limiter.checkAllowed(key)).doesNotThrowAnyException();
 
-        limiter.recordFailure(key);
+        var third = limiter.recordFailure(key);
+        assertThat(third.remainingAttempts()).isZero();
+        assertThat(third.retryAfterSeconds()).isEqualTo(60L);
         assertThatThrownBy(() -> limiter.checkAllowed(key))
-                .isInstanceOf(TooManyRequestsException.class);
+                .isInstanceOf(TooManyRequestsException.class)
+                .satisfies(ex -> {
+                    TooManyRequestsException rateEx = (TooManyRequestsException) ex;
+                    assertThat(rateEx.getRetryAfterSeconds()).isEqualTo(60L);
+                    assertThat(rateEx.getMessage()).contains("1 minuto");
+                });
 
         assertThat(output.getOut())
-                .containsPattern("auth_login_rate_limited attempts=3 windowSeconds=60 clientHash=[0-9a-f]{12}")
+                .containsPattern("auth_login_rate_limited attempts=3 windowSeconds=60 clientHash=[0-9a-f]{12} retryAfterSeconds=60")
                 .doesNotContain("127.0.0.1")
                 .doesNotContain("user@universidad.edu.pe");
 
