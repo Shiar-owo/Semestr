@@ -9,6 +9,7 @@ import type {
   ActivityStatus,
   ActivityType,
   ApiErrorResponse,
+  CourseActivityDeletionAction,
   EducationLevel,
 } from './types';
 
@@ -97,6 +98,7 @@ export interface UpdateCourseRequestDto {
   period?: string | null;
   description?: string | null;
   color?: string;
+  archived?: boolean;
 }
 
 export interface ActivityDto {
@@ -265,6 +267,9 @@ export interface paths {
       parameters: {
         path: {
           id: string;
+        };
+        query?: {
+          activityAction?: CourseActivityDeletionAction;
         };
       };
       responses: {

@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, CheckCircle2, Pencil, Plus, Trash2, User } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  BookOpen,
+  CheckCircle2,
+  Pencil,
+  Plus,
+  Trash2,
+  User,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CourseFormModal } from '@/features/courses/CourseFormModal';
 import type { CourseFormValues } from '@/features/courses/courseSchema';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { CourseDto } from '@/lib/api/schema';
+import type { CourseActivityDeletionAction } from '@/lib/api/types';
+
+type CourseTab = 'active' | 'archived';
 
 function sortCourses(items: CourseDto[]): CourseDto[] {
   return [...items].sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -17,10 +29,13 @@ function toOptionalPayloadValue(value: string): string | null {
 
 export function CoursesPage() {
   const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState<CourseTab>('active');
   const [courses, setCourses] = useState<CourseDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [togglingCourseId, setTogglingCourseId] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<CourseDto | null>(null);
@@ -28,34 +43,52 @@ export function CoursesPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [deletingCourse, setDeletingCourse] = useState<CourseDto | null>(null);
+  const [deleteActivityAction, setDeleteActivityAction] =
+    useState<CourseActivityDeletionAction>('UNLINK');
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const loadCourses = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const { data, error } = await apiClient.GET('/courses');
-      if (error || !data) {
-        setLoadError(parseApiError(error, t('pages.courses.loadError')));
-        return;
+  const loadCourses = useCallback(
+    async (tab: CourseTab) => {
+      setLoading(true);
+      setLoadError(null);
+      setActionError(null);
+      try {
+        const { data, error } = await apiClient.GET('/courses', {
+          params: { query: { archived: tab === 'archived' } },
+        });
+        if (error || !data) {
+          setLoadError(parseApiError(error, t('pages.courses.loadError')));
+          return;
+        }
+        setCourses(sortCourses(data));
+      } catch {
+        setLoadError(t('errors.network'));
+      } finally {
+        setLoading(false);
       }
-      setCourses(sortCourses(data));
-    } catch {
-      setLoadError(t('errors.network'));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
+    },
+    [t],
+  );
 
   useEffect(() => {
-    void loadCourses();
-  }, [loadCourses]);
+    void loadCourses(activeTab);
+  }, [activeTab, loadCourses]);
+
+  const handleTabChange = (nextTab: CourseTab) => {
+    if (nextTab === activeTab) {
+      return;
+    }
+    setStatusMessage(null);
+    setActionError(null);
+    setActiveTab(nextTab);
+  };
 
   const openCreateModal = () => {
     setEditingCourse(null);
     setFormError(null);
     setStatusMessage(null);
+    setActionError(null);
     setFormOpen(true);
   };
 
@@ -63,6 +96,7 @@ export function CoursesPage() {
     setEditingCourse(course);
     setFormError(null);
     setStatusMessage(null);
+    setActionError(null);
     setFormOpen(true);
   };
 
@@ -107,7 +141,11 @@ export function CoursesPage() {
           setFormError(parseApiError(error, t('errors.generic')));
           return;
         }
-        setCourses((prev) => sortCourses([...prev, data]));
+        if (activeTab === 'active') {
+          setCourses((prev) => sortCourses([...prev, data]));
+        } else {
+          setActiveTab('active');
+        }
         setStatusMessage(t('pages.courses.createdSuccess'));
       }
       closeFormModal();
@@ -118,10 +156,38 @@ export function CoursesPage() {
     }
   };
 
+  const handleToggleArchive = async (course: CourseDto) => {
+    const nextArchived = !course.archived;
+    setActionError(null);
+    setStatusMessage(null);
+    setTogglingCourseId(course.id);
+
+    try {
+      const { data, error } = await apiClient.PATCH('/courses/{id}', {
+        params: { path: { id: course.id } },
+        body: { archived: nextArchived },
+      });
+      if (error || !data) {
+        setActionError(parseApiError(error, t('errors.generic')));
+        return;
+      }
+      setCourses((prev) => prev.filter((item) => item.id !== course.id));
+      setStatusMessage(
+        nextArchived ? t('pages.courses.archivedSuccess') : t('pages.courses.restoredSuccess'),
+      );
+    } catch {
+      setActionError(t('errors.network'));
+    } finally {
+      setTogglingCourseId(null);
+    }
+  };
+
   const openDeleteModal = (course: CourseDto) => {
     setDeletingCourse(course);
+    setDeleteActivityAction('UNLINK');
     setDeleteError(null);
     setStatusMessage(null);
+    setActionError(null);
   };
 
   const closeDeleteModal = () => {
@@ -138,7 +204,10 @@ export function CoursesPage() {
 
     try {
       const { error } = await apiClient.DELETE('/courses/{id}', {
-        params: { path: { id: deletingCourse.id } },
+        params: {
+          path: { id: deletingCourse.id },
+          query: { activityAction: deleteActivityAction },
+        },
       });
       if (error) {
         setDeleteError(parseApiError(error, t('errors.generic')));
@@ -171,6 +240,32 @@ export function CoursesPage() {
         </button>
       </header>
 
+      <div
+        role="tablist"
+        aria-label={t('pages.courses.title')}
+        className="inline-flex rounded-xl bg-surface-subtle p-1 border border-border-subtle"
+      >
+        {(['active', 'archived'] as const).map((tab) => {
+          const isSelected = activeTab === tab;
+          return (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => handleTabChange(tab)}
+              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                isSelected
+                  ? 'bg-surface-card text-text-primary shadow-xs'
+                  : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              {t(`pages.courses.tabs.${tab}`)}
+            </button>
+          );
+        })}
+      </div>
+
       {statusMessage && (
         <div
           role="status"
@@ -178,6 +273,15 @@ export function CoursesPage() {
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{statusMessage}</span>
+        </div>
+      )}
+
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-xl bg-status-overdue-bg border border-status-overdue-border px-4 py-2.5 text-sm text-status-overdue"
+        >
+          {actionError}
         </div>
       )}
 
@@ -193,7 +297,7 @@ export function CoursesPage() {
           <p className="text-sm text-status-overdue">{loadError}</p>
           <button
             type="button"
-            onClick={() => void loadCourses()}
+            onClick={() => void loadCourses(activeTab)}
             className="rounded-xl border border-status-overdue-border bg-surface-card px-3.5 py-2 text-xs font-semibold text-status-overdue hover:bg-surface-subtle cursor-pointer"
           >
             {t('pages.courses.retry')}
@@ -202,20 +306,34 @@ export function CoursesPage() {
       ) : courses.length === 0 ? (
         <div className="rounded-2xl bg-surface-card border border-border-subtle p-10 text-center space-y-4">
           <div className="mx-auto w-12 h-12 rounded-2xl bg-brand-50 text-brand-text grid place-items-center">
-            <BookOpen className="w-6 h-6" />
+            {activeTab === 'archived' ? (
+              <Archive className="w-6 h-6" />
+            ) : (
+              <BookOpen className="w-6 h-6" />
+            )}
           </div>
           <div className="space-y-1">
-            <h2 className="text-base font-semibold">{t('pages.courses.emptyTitle')}</h2>
-            <p className="text-sm text-text-secondary">{t('pages.courses.emptySubtitle')}</p>
+            <h2 className="text-base font-semibold">
+              {activeTab === 'archived'
+                ? t('pages.courses.emptyArchivedTitle')
+                : t('pages.courses.emptyTitle')}
+            </h2>
+            <p className="text-sm text-text-secondary">
+              {activeTab === 'archived'
+                ? t('pages.courses.emptyArchivedSubtitle')
+                : t('pages.courses.emptySubtitle')}
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('pages.courses.emptyCta')}</span>
-          </button>
+          {activeTab === 'active' && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{t('pages.courses.emptyCta')}</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -248,6 +366,11 @@ export function CoursesPage() {
                         {course.period}
                       </span>
                     )}
+                    {course.archived && (
+                      <span className="inline-flex items-center rounded-lg bg-surface-subtle border border-border-subtle px-2 py-0.5 text-xs font-medium text-text-muted">
+                        {t('pages.courses.archivedBadge')}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -264,7 +387,30 @@ export function CoursesPage() {
                   </p>
                 )}
 
-                <div className="mt-auto pt-3 border-t border-border-subtle flex items-center justify-end gap-2">
+                <div className="mt-auto pt-3 border-t border-border-subtle flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={togglingCourseId === course.id}
+                    onClick={() => void handleToggleArchive(course)}
+                    aria-label={
+                      course.archived
+                        ? t('pages.courses.restoreCourseAria', { name: course.name })
+                        : t('pages.courses.archiveCourseAria', { name: course.name })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-subtle hover:text-text-primary disabled:opacity-60 cursor-pointer"
+                  >
+                    {course.archived ? (
+                      <>
+                        <ArchiveRestore className="w-3.5 h-3.5" />
+                        <span>{t('pages.courses.restore')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Archive className="w-3.5 h-3.5" />
+                        <span>{t('pages.courses.archive')}</span>
+                      </>
+                    )}
+                  </button>
                   <button
                     type="button"
                     onClick={() => openEditModal(course)}
@@ -318,6 +464,69 @@ export function CoursesPage() {
                 {t('pages.courses.deleteMessage', { name: deletingCourse.name })}
               </p>
             </div>
+
+            <fieldset className="space-y-2.5">
+              <legend
+                data-required="true"
+                className="text-sm font-medium text-text-primary after:content-['*'] after:text-status-overdue after:ml-0.5 after:font-semibold"
+              >
+                {t('pages.courses.deleteStrategyLegend')}
+              </legend>
+
+              <label
+                htmlFor="delete-strategy-unlink"
+                className={`flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors ${
+                  deleteActivityAction === 'UNLINK'
+                    ? 'border-brand-500 bg-brand-50'
+                    : 'border-border-subtle bg-surface-card hover:bg-surface-subtle'
+                }`}
+              >
+                <input
+                  id="delete-strategy-unlink"
+                  type="radio"
+                  name="activityAction"
+                  value="UNLINK"
+                  checked={deleteActivityAction === 'UNLINK'}
+                  onChange={() => setDeleteActivityAction('UNLINK')}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-text-primary">
+                    {t('pages.courses.deleteStrategyUnlink')}
+                  </span>
+                  <span className="block text-xs text-text-secondary mt-0.5">
+                    {t('pages.courses.deleteStrategyUnlinkHint')}
+                  </span>
+                </span>
+              </label>
+
+              <label
+                htmlFor="delete-strategy-delete"
+                className={`flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors ${
+                  deleteActivityAction === 'DELETE'
+                    ? 'border-status-overdue bg-status-overdue-bg'
+                    : 'border-border-subtle bg-surface-card hover:bg-surface-subtle'
+                }`}
+              >
+                <input
+                  id="delete-strategy-delete"
+                  type="radio"
+                  name="activityAction"
+                  value="DELETE"
+                  checked={deleteActivityAction === 'DELETE'}
+                  onChange={() => setDeleteActivityAction('DELETE')}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-text-primary">
+                    {t('pages.courses.deleteStrategyDelete')}
+                  </span>
+                  <span className="block text-xs text-text-secondary mt-0.5">
+                    {t('pages.courses.deleteStrategyDeleteHint')}
+                  </span>
+                </span>
+              </label>
+            </fieldset>
 
             {deleteError && (
               <div

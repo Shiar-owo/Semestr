@@ -4,6 +4,8 @@ export type ActivityPriority = 'BAJA' | 'MEDIA' | 'ALTA';
 
 export type ActivityStatus = 'PENDIENTE' | 'COMPLETADA';
 
+export type CourseActivityDeletionAction = 'UNLINK' | 'DELETE';
+
 export type EducationLevel =
   | 'UNIVERSIDAD'
   | 'INSTITUTO'
