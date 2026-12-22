@@ -9,6 +9,8 @@ public interface CourseRepository {
 
     List<Course> findAllActiveByUserId(UUID userId);
 
+    List<Course> findAllActiveByUserIdAndArchived(UUID userId, boolean archived);
+
     Optional<Course> findActiveByIdAndUserId(UUID courseId, UUID userId);
 
     boolean existsById(UUID courseId);

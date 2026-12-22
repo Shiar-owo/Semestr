@@ -26,6 +26,13 @@ class CoursePersistenceAdapter implements CourseRepository {
     }
 
     @Override
+    public List<Course> findAllActiveByUserIdAndArchived(UUID userId, boolean archived) {
+        return jpaRepository.findAllActiveByUserIdAndArchived(userId, archived).stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
     public Optional<Course> findActiveByIdAndUserId(UUID courseId, UUID userId) {
         return jpaRepository.findByIdAndUserIdAndDeletedAtIsNull(courseId, userId)
                 .map(this::toDomain);

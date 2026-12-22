@@ -1,5 +1,8 @@
 package com.semestr.backend.course.application;
 
+import com.semestr.backend.course.api.CourseActivityDeletionAction;
+import com.semestr.backend.course.api.CourseActivityPresencePort;
+import com.semestr.backend.course.api.CourseDeletedEvent;
 import com.semestr.backend.course.domain.model.Course;
 import com.semestr.backend.course.domain.model.CreateCourseCommand;
 import com.semestr.backend.course.domain.model.UpdateCourseCommand;
@@ -8,7 +11,9 @@ import com.semestr.backend.course.domain.port.in.DeleteCourseUseCase;
 import com.semestr.backend.course.domain.port.in.GetCourseUseCase;
 import com.semestr.backend.course.domain.port.in.ListCoursesUseCase;
 import com.semestr.backend.course.domain.port.in.UpdateCourseUseCase;
+import com.semestr.backend.course.domain.port.out.CourseEventPublisher;
 import com.semestr.backend.course.domain.port.out.CourseRepository;
+import com.semestr.backend.shared.domain.BusinessRuleViolationException;
 import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.shared.domain.ResourceNotFoundException;
 import java.time.Clock;
@@ -32,10 +37,19 @@ public class CourseService implements
     private static final String NOT_FOUND_MESSAGE = "No se encontró el curso";
 
     private final CourseRepository courseRepository;
+    private final CourseActivityPresencePort activityPresencePort;
+    private final CourseEventPublisher courseEventPublisher;
     private final Clock clock;
 
-    public CourseService(CourseRepository courseRepository, Clock clock) {
+    public CourseService(
+            CourseRepository courseRepository,
+            CourseActivityPresencePort activityPresencePort,
+            CourseEventPublisher courseEventPublisher,
+            Clock clock
+    ) {
         this.courseRepository = courseRepository;
+        this.activityPresencePort = activityPresencePort;
+        this.courseEventPublisher = courseEventPublisher;
         this.clock = clock;
     }
 
@@ -71,8 +85,11 @@ public class CourseService implements
 
     @Override
     @Transactional(readOnly = true)
-    public List<Course> listCourses(UUID userId) {
-        return courseRepository.findAllActiveByUserId(userId);
+    public List<Course> listCourses(UUID userId, Boolean archived) {
+        if (archived == null) {
+            return courseRepository.findAllActiveByUserId(userId);
+        }
+        return courseRepository.findAllActiveByUserIdAndArchived(userId, archived);
     }
 
     @Override
@@ -92,20 +109,41 @@ public class CourseService implements
         Course updated = current.update(command, Instant.now(clock));
         Course saved = courseRepository.save(updated);
         log.info(
-                "course_update_success userId={} courseId={} changedFields={}",
+                "course_update_success userId={} courseId={} changedFields={} archived={}",
                 saved.userId(),
                 saved.id(),
-                command.providedFieldNames()
+                command.providedFieldNames(),
+                saved.archived()
         );
         return saved;
     }
 
     @Override
     @Transactional
-    public void deleteCourse(UUID userId, UUID courseId) {
+    public void deleteCourse(UUID userId, UUID courseId, CourseActivityDeletionAction activityAction) {
         Course current = findOwnedCourseOrThrow(userId, courseId);
-        courseRepository.save(current.softDelete(Instant.now(clock)));
-        log.info("course_delete_success userId={} courseId={}", userId, courseId);
+        long activeActivities = activityPresencePort.countActiveActivitiesByCourseId(userId, courseId);
+        if (activeActivities > 0 && activityAction == null) {
+            throw new BusinessRuleViolationException(
+                    "Este curso tiene actividades asociadas. Indica si deseas eliminarlas (DELETE) o dejarlas sin curso (UNLINK)"
+            );
+        }
+
+        CourseActivityDeletionAction effectiveAction = activityAction != null
+                ? activityAction
+                : CourseActivityDeletionAction.UNLINK;
+        Instant now = Instant.now(clock);
+        courseRepository.save(current.softDelete(now));
+        courseEventPublisher.publishCourseDeleted(
+                new CourseDeletedEvent(courseId, userId, effectiveAction, now)
+        );
+        log.info(
+                "course_delete_success userId={} courseId={} activityAction={} activeActivities={}",
+                userId,
+                courseId,
+                effectiveAction,
+                activeActivities
+        );
     }
 
     private Course findOwnedCourseOrThrow(UUID userId, UUID courseId) {

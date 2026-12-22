@@ -212,6 +212,13 @@ class CourseIntegrationTests {
             assertThat(patchJson(client, "/api/v1/courses/" + courseId, session.accessToken(), """
                     { "name": null }
                     """).statusCode()).isEqualTo(400);
+
+            assertThat(patchJson(client, "/api/v1/courses/" + courseId, session.accessToken(), """
+                    { "archived": null }
+                    """).statusCode()).isEqualTo(400);
+
+            assertThat(delete(client, "/api/v1/courses/" + courseId + "?activityAction=INVALID", session.accessToken()).statusCode())
+                    .isEqualTo(400);
         }
     }
 

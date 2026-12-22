@@ -8,10 +8,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.semestr.backend.course.api.CourseActivityDeletionAction;
+import com.semestr.backend.course.api.CourseActivityPresencePort;
+import com.semestr.backend.course.api.CourseDeletedEvent;
 import com.semestr.backend.course.domain.model.Course;
 import com.semestr.backend.course.domain.model.CreateCourseCommand;
 import com.semestr.backend.course.domain.model.UpdateCourseCommand;
+import com.semestr.backend.course.domain.port.out.CourseEventPublisher;
 import com.semestr.backend.course.domain.port.out.CourseRepository;
+import com.semestr.backend.shared.domain.BusinessRuleViolationException;
 import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.shared.domain.FieldPatch;
 import com.semestr.backend.shared.domain.ResourceNotFoundException;
@@ -31,13 +36,17 @@ class CourseServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-22T16:00:00Z");
 
     private CourseRepository repository;
+    private CourseActivityPresencePort activityPresencePort;
+    private CourseEventPublisher eventPublisher;
     private CourseService service;
 
     @BeforeEach
     void setUp() {
         repository = mock(CourseRepository.class);
+        activityPresencePort = mock(CourseActivityPresencePort.class);
+        eventPublisher = mock(CourseEventPublisher.class);
         Clock fixedClock = Clock.fixed(NOW, ZoneOffset.UTC);
-        service = new CourseService(repository, fixedClock);
+        service = new CourseService(repository, activityPresencePort, eventPublisher, fixedClock);
     }
 
     private static Course sampleCourse(UUID courseId, UUID userId) {
@@ -93,12 +102,16 @@ class CourseServiceTest {
     }
 
     @Test
-    void listsActiveCoursesForUser() {
+    void listsActiveCoursesForUserWithOptionalArchivedFilter() {
         UUID userId = UUID.randomUUID();
         Course course = sampleCourse(UUID.randomUUID(), userId);
         when(repository.findAllActiveByUserId(userId)).thenReturn(List.of(course));
+        when(repository.findAllActiveByUserIdAndArchived(userId, false)).thenReturn(List.of(course));
+        when(repository.findAllActiveByUserIdAndArchived(userId, true)).thenReturn(List.of());
 
-        assertThat(service.listCourses(userId)).containsExactly(course);
+        assertThat(service.listCourses(userId, null)).containsExactly(course);
+        assertThat(service.listCourses(userId, false)).containsExactly(course);
+        assertThat(service.listCourses(userId, true)).isEmpty();
     }
 
     @Test
@@ -126,32 +139,58 @@ class CourseServiceTest {
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         Course unchanged = service.updateCourse(new UpdateCourseCommand(
-                courseId, userId, null, null, null, null, null, null
+                courseId, userId, null, null, null, null, null, null, null
         ));
         assertThat(unchanged).isEqualTo(current);
         verify(repository, never()).save(any());
 
         Course updated = service.updateCourse(new UpdateCourseCommand(
-                courseId, userId, FieldPatch.of("Cálculo III"), null, null, null, null, FieldPatch.of("#7C3AED")
+                courseId, userId, FieldPatch.of("Cálculo III"), null, null, null, null, FieldPatch.of("#7C3AED"), FieldPatch.of(true)
         ));
         assertThat(updated.name()).isEqualTo("Cálculo III");
         assertThat(updated.color()).isEqualTo("#7C3AED");
+        assertThat(updated.archived()).isTrue();
         assertThat(updated.updatedAt()).isEqualTo(NOW);
         verify(repository).save(any(Course.class));
     }
 
     @Test
-    void softDeletesOwnedCourse() {
+    void softDeletesCourseWithoutActivitiesDefaultingToUnlinkEvent() {
         UUID userId = UUID.randomUUID();
         UUID courseId = UUID.randomUUID();
         Course current = sampleCourse(courseId, userId);
         when(repository.findActiveByIdAndUserId(courseId, userId)).thenReturn(Optional.of(current));
+        when(activityPresencePort.countActiveActivitiesByCourseId(userId, courseId)).thenReturn(0L);
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.deleteCourse(userId, courseId);
+        service.deleteCourse(userId, courseId, null);
 
         ArgumentCaptor<Course> captor = ArgumentCaptor.forClass(Course.class);
         verify(repository).save(captor.capture());
         assertThat(captor.getValue().deletedAt()).isEqualTo(NOW);
+        verify(eventPublisher).publishCourseDeleted(
+                new CourseDeletedEvent(courseId, userId, CourseActivityDeletionAction.UNLINK, NOW)
+        );
+    }
+
+    @Test
+    void requiresActivityActionWhenDeletingCourseWithActiveActivities_CUR04() {
+        UUID userId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        Course current = sampleCourse(courseId, userId);
+        when(repository.findActiveByIdAndUserId(courseId, userId)).thenReturn(Optional.of(current));
+        when(activityPresencePort.countActiveActivitiesByCourseId(userId, courseId)).thenReturn(2L);
+
+        assertThatThrownBy(() -> service.deleteCourse(userId, courseId, null))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessageContaining("actividades asociadas");
+        verify(repository, never()).save(any());
+        verify(eventPublisher, never()).publishCourseDeleted(any());
+
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        service.deleteCourse(userId, courseId, CourseActivityDeletionAction.DELETE);
+        verify(eventPublisher).publishCourseDeleted(
+                new CourseDeletedEvent(courseId, userId, CourseActivityDeletionAction.DELETE, NOW)
+        );
     }
 }
