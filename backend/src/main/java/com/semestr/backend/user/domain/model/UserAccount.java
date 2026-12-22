@@ -1,8 +1,11 @@
 package com.semestr.backend.user.domain.model;
 
+import com.semestr.backend.shared.domain.BusinessRuleViolationException;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 public record UserAccount(
@@ -19,6 +22,11 @@ public record UserAccount(
 ) {
 
     public static final String DEFAULT_TIMEZONE = "America/Lima";
+    public static final int MAX_NAME_LENGTH = 100;
+    public static final int MAX_TIMEZONE_LENGTH = 50;
+    public static final int MAX_DEFAULT_REMINDER_MINUTES = 40320;
+
+    private static final Set<String> AVAILABLE_ZONE_IDS = ZoneId.getAvailableZoneIds();
 
     public static UserAccount register(
             UUID id,
@@ -46,6 +54,81 @@ public record UserAccount(
                 now,
                 null
         );
+    }
+
+    public UserAccount updateProfile(UpdateUserProfileCommand command, Instant now) {
+        Objects.requireNonNull(command, "command is required");
+        Objects.requireNonNull(now, "now is required");
+
+        String nextName = name;
+        if (command.name().provided()) {
+            nextName = validateName(command.name().value());
+        }
+
+        String nextTimezone = timezone;
+        if (command.timezone().provided()) {
+            nextTimezone = validateTimezone(command.timezone().value());
+        }
+
+        String nextEducationLevel = educationLevel;
+        if (command.educationLevel().provided()) {
+            String rawLevel = command.educationLevel().value();
+            nextEducationLevel = rawLevel == null ? null : EducationLevel.fromCode(rawLevel.trim()).name();
+        }
+
+        Integer nextDefaultReminderMinutes = defaultReminderMinutes;
+        if (command.defaultReminderMinutes().provided()) {
+            nextDefaultReminderMinutes = validateDefaultReminderMinutes(command.defaultReminderMinutes().value());
+        }
+
+        return new UserAccount(
+                id,
+                nextName,
+                email,
+                passwordHash,
+                nextTimezone,
+                nextEducationLevel,
+                nextDefaultReminderMinutes,
+                createdAt,
+                now,
+                deletedAt
+        );
+    }
+
+    public static String validateTimezone(String rawTimezone) {
+        if (rawTimezone == null || rawTimezone.isBlank()) {
+            throw new BusinessRuleViolationException("La zona horaria es obligatoria");
+        }
+        String trimmed = rawTimezone.trim();
+        if (trimmed.length() > MAX_TIMEZONE_LENGTH || !AVAILABLE_ZONE_IDS.contains(trimmed)) {
+            throw new BusinessRuleViolationException(
+                    "La zona horaria no es válida. Usa un identificador IANA, por ejemplo America/Lima"
+            );
+        }
+        return trimmed;
+    }
+
+    private static String validateName(String rawName) {
+        if (rawName == null || rawName.isBlank()) {
+            throw new BusinessRuleViolationException("El nombre es obligatorio");
+        }
+        String trimmed = rawName.trim();
+        if (trimmed.length() > MAX_NAME_LENGTH) {
+            throw new BusinessRuleViolationException("El nombre no puede superar los 100 caracteres");
+        }
+        return trimmed;
+    }
+
+    private static Integer validateDefaultReminderMinutes(Integer minutes) {
+        if (minutes == null) {
+            return null;
+        }
+        if (minutes < 0 || minutes > MAX_DEFAULT_REMINDER_MINUTES) {
+            throw new BusinessRuleViolationException(
+                    "La anticipación del recordatorio debe estar entre 0 y 40320 minutos"
+            );
+        }
+        return minutes;
     }
 
     public static String normalizeEmail(String email) {
