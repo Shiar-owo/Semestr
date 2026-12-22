@@ -60,6 +60,13 @@ export interface UserProfileDto {
   defaultReminderMinutes?: number | null;
 }
 
+export interface UpdateUserProfileRequestDto {
+  name?: string;
+  timezone?: string;
+  educationLevel?: EducationLevel | null;
+  defaultReminderMinutes?: number | null;
+}
+
 export interface CourseDto {
   id: string;
   name: string;
@@ -155,6 +162,20 @@ export interface paths {
       responses: {
         200: { content: { 'application/json': UserProfileDto } };
         401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    patch: {
+      requestBody: {
+        content: {
+          'application/json': UpdateUserProfileRequestDto;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': UserProfileDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
       };
     };
   };

@@ -34,7 +34,9 @@ class UserPersistenceAdapter implements UserAccountRepository {
 
     @Override
     public UserAccount save(UserAccount userAccount) {
-        UserJpaEntity entity = toEntity(userAccount);
+        UserJpaEntity entity = jpaRepository.findById(userAccount.id())
+                .orElseGet(UserJpaEntity::new);
+        copyDomainFields(userAccount, entity);
         try {
             UserJpaEntity saved = jpaRepository.saveAndFlush(entity);
             return toDomain(saved);
@@ -43,8 +45,7 @@ class UserPersistenceAdapter implements UserAccountRepository {
         }
     }
 
-    private UserJpaEntity toEntity(UserAccount domain) {
-        UserJpaEntity entity = new UserJpaEntity();
+    private void copyDomainFields(UserAccount domain, UserJpaEntity entity) {
         entity.setId(domain.id());
         entity.setName(domain.name());
         entity.setEmail(domain.email());
@@ -55,7 +56,6 @@ class UserPersistenceAdapter implements UserAccountRepository {
         entity.setCreatedAt(domain.createdAt());
         entity.setUpdatedAt(domain.updatedAt());
         entity.setDeletedAt(domain.deletedAt());
-        return entity;
     }
 
     private UserAccount toDomain(UserJpaEntity entity) {
