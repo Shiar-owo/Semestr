@@ -1,3 +1,6 @@
+server:
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:native}
+
 spring:
   docker:
     compose:
@@ -22,6 +25,7 @@ springdoc:
 
 app:
   security:
+    trusted-edge-headers-enabled: ${TRUSTED_EDGE_HEADERS_ENABLED:true}
     jwt:
       secret: ${JWT_SECRET}
 

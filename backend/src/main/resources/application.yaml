@@ -17,7 +17,7 @@ spring:
 
 server:
   port: ${PORT:8080}
-  forward-headers-strategy: framework
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
   error:
     include-stacktrace: never
     include-message: never
@@ -43,6 +43,8 @@ app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   security:
+    trusted-edge-headers-enabled: ${TRUSTED_EDGE_HEADERS_ENABLED:false}
+    audit-hash-secret: ${AUDIT_HASH_SECRET:${app.security.jwt.secret}}
     jwt:
       issuer: ${JWT_ISSUER:semestr-api}
       secret: ${JWT_SECRET:c2VtZXN0ci1kZXYtand0LXNlY3JldC1rZXktMjU2LWJpdHMtbWluaW11bS0wMTIzNDU2Nzg5}

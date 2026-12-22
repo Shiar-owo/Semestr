@@ -11,9 +11,12 @@ import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+@ExtendWith(OutputCaptureExtension.class)
 @Import({TestcontainersConfiguration.class, AuthSessionIntegrationTests.TestProtectedControllerConfig.class})
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class AuthSessionIntegrationTests {
@@ -166,7 +170,7 @@ class AuthSessionIntegrationTests {
     }
 
     @Test
-    void rateLimitsFailedLoginAttemptsWith429AndDocumentsEndpointsInOpenApi() throws Exception {
+    void rateLimitsFailedLoginAttemptsWith429AndDocumentsEndpointsInOpenApi(CapturedOutput output) throws Exception {
         String email = "valeria.ratelimit@universidad.edu.pe";
         registerUser("Valeria Rojas", email, "ClaveSegura123");
 
@@ -190,6 +194,31 @@ class AuthSessionIntegrationTests {
             assertThat(rateLimited.statusCode()).isEqualTo(429);
             assertThat(objectMapper.readTree(rateLimited.body()).get("error").asString())
                     .isEqualTo("TOO_MANY_REQUESTS");
+
+            HttpResponse<String> spoofedAttempt = client.send(
+                    HttpRequest.newBuilder(URI.create(url("/api/v1/auth/login")))
+                            .header("Content-Type", "application/json")
+                            .header("X-Forwarded-For", "198.51.100.77")
+                            .header("True-Client-IP", "198.51.100.88")
+                            .header("CF-Connecting-IP", "198.51.100.99")
+                            .POST(HttpRequest.BodyPublishers.ofString("""
+                                    {
+                                      "email": "%s",
+                                      "password": "ClaveSegura123"
+                                    }
+                                    """.formatted(email)))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertThat(spoofedAttempt.statusCode()).isEqualTo(429);
+            assertThat(objectMapper.readTree(spoofedAttempt.body()).get("error").asString())
+                    .isEqualTo("TOO_MANY_REQUESTS");
+
+            assertThat(output.getOut())
+                    .containsPattern("auth_login_failed reason=invalid_credentials clientHash=[0-9a-f]{12}")
+                    .containsPattern("auth_login_rate_limited attempts=5 windowSeconds=900 clientHash=[0-9a-f]{12}")
+                    .doesNotContain("valeria.ratelimit@universidad.edu.pe")
+                    .doesNotContain("198.51.100");
 
             HttpResponse<String> openApi = client.send(
                     HttpRequest.newBuilder(URI.create(url("/v3/api-docs"))).GET().build(),

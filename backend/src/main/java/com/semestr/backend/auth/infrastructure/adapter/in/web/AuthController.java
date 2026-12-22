@@ -11,6 +11,7 @@ import com.semestr.backend.auth.domain.port.in.LogoutUseCase;
 import com.semestr.backend.auth.domain.port.in.RefreshSessionUseCase;
 import com.semestr.backend.auth.domain.port.in.RegisterUserUseCase;
 import com.semestr.backend.shared.api.ApiErrorResponse;
+import com.semestr.backend.shared.infrastructure.web.ClientIpResolver;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -35,17 +36,20 @@ public class AuthController {
     private final LoginUseCase loginUseCase;
     private final RefreshSessionUseCase refreshSessionUseCase;
     private final LogoutUseCase logoutUseCase;
+    private final ClientIpResolver clientIpResolver;
 
     public AuthController(
             RegisterUserUseCase registerUserUseCase,
             LoginUseCase loginUseCase,
             RefreshSessionUseCase refreshSessionUseCase,
-            LogoutUseCase logoutUseCase
+            LogoutUseCase logoutUseCase,
+            ClientIpResolver clientIpResolver
     ) {
         this.registerUserUseCase = registerUserUseCase;
         this.loginUseCase = loginUseCase;
         this.refreshSessionUseCase = refreshSessionUseCase;
         this.logoutUseCase = logoutUseCase;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @PostMapping("/register")
@@ -117,7 +121,7 @@ public class AuthController {
         AuthSessionResult session = loginUseCase.login(new LoginCommand(
                 request.email(),
                 request.password(),
-                resolveClientKey(httpRequest)
+                clientIpResolver.resolve(httpRequest)
         ));
         return ResponseEntity.ok(toResponse(session));
     }
@@ -178,10 +182,5 @@ public class AuthController {
                         session.user().defaultReminderMinutes()
                 )
         );
-    }
-
-    private static String resolveClientKey(HttpServletRequest request) {
-        String remoteAddr = request.getRemoteAddr();
-        return (remoteAddr == null || remoteAddr.isBlank()) ? "unknown" : remoteAddr;
     }
 }
