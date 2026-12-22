@@ -12,6 +12,16 @@
     "profile": "Perfil",
     "newActivity": "Nueva actividad"
   },
+  "courseColors": {
+    "cobalt": "Azul cobalto",
+    "emerald": "Verde esmeralda",
+    "violet": "Violeta",
+    "amber": "Ámbar",
+    "magenta": "Magenta",
+    "cyan": "Cian",
+    "orange": "Naranja",
+    "slate": "Pizarra"
+  },
   "educationLevel": {
     "UNIVERSIDAD": "Universidad",
     "INSTITUTO": "Instituto",
@@ -74,7 +84,44 @@
     },
     "courses": {
       "title": "Cursos",
-      "subtitle": "Organiza tus asignaturas por color, profesor y período"
+      "subtitle": "Organiza tus asignaturas por color, profesor y período",
+      "loading": "Cargando tus cursos...",
+      "loadError": "No se pudieron cargar tus cursos. Inténtalo nuevamente.",
+      "retry": "Reintentar",
+      "newCourse": "Nuevo curso",
+      "emptyTitle": "Aún no tienes cursos",
+      "emptySubtitle": "Crea tu primera asignatura para organizar tus entregas y diferenciarlas por color.",
+      "emptyCta": "Crear mi primer curso",
+      "createTitle": "Nuevo curso",
+      "createSubtitle": "Agrega los datos de tu asignatura para identificarla en tu agenda.",
+      "editTitle": "Editar curso",
+      "editSubtitle": "Actualiza la información o el color de tu asignatura.",
+      "createAction": "Crear curso",
+      "saveChanges": "Guardar cambios",
+      "saving": "Guardando...",
+      "cancel": "Cancelar",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "editCourseAria": "Editar {{name}}",
+      "deleteCourseAria": "Eliminar {{name}}",
+      "deleteTitle": "Eliminar curso",
+      "deleteMessage": "¿Seguro que deseas eliminar \"{{name}}\"? Dejará de aparecer en tu lista de cursos.",
+      "confirmDelete": "Sí, eliminar",
+      "deleting": "Eliminando...",
+      "createdSuccess": "Curso creado correctamente.",
+      "updatedSuccess": "Curso actualizado correctamente.",
+      "deletedSuccess": "Curso eliminado correctamente.",
+      "form": {
+        "nameLabel": "Nombre del curso",
+        "namePlaceholder": "Ej. Cálculo II",
+        "codeLabel": "Código",
+        "codePlaceholder": "Ej. MAT-201",
+        "professorLabel": "Profesor",
+        "professorPlaceholder": "Ej. Dr. Juan Pérez",
+        "periodLabel": "Período informativo",
+        "periodPlaceholder": "Ej. 2026-II",
+        "colorLabel": "Color identificador"
+      }
     },
     "profile": {
       "title": "Perfil y ajustes",
