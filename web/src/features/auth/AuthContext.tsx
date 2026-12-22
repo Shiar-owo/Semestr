@@ -26,6 +26,7 @@ interface AuthContextValue {
   user: UserProfileDto | null;
   isAuthenticated: boolean;
   setSession: (session: AuthSessionResponseDto) => void;
+  updateUser: (user: UserProfileDto) => void;
   logout: () => Promise<void>;
 }
 
@@ -42,6 +43,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     writeStoredAuthSession(nextSession);
     setSessionState(nextSession);
   }, []);
+
+  const updateUser = useCallback(
+    (nextUser: UserProfileDto) => {
+      if (!sessionRef.current) {
+        return;
+      }
+      setSession({
+        ...sessionRef.current,
+        user: nextUser,
+      });
+    },
+    [setSession],
+  );
 
   const clearSession = useCallback(() => {
     sessionRef.current = null;
@@ -103,9 +117,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       isAuthenticated: Boolean(session?.accessToken),
       setSession,
+      updateUser,
       logout,
     }),
-    [logout, session, setSession],
+    [logout, session, setSession, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

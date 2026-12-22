@@ -9,7 +9,15 @@
     "agenda": "Agenda",
     "calendar": "Calendario",
     "courses": "Cursos",
+    "profile": "Perfil",
     "newActivity": "Nueva actividad"
+  },
+  "educationLevel": {
+    "UNIVERSIDAD": "Universidad",
+    "INSTITUTO": "Instituto",
+    "MAESTRIA": "Maestría",
+    "DOCTORADO": "Doctorado",
+    "OTRO": "Otro"
   },
   "status": {
     "PENDIENTE": "Pendiente",
@@ -67,6 +75,35 @@
     "courses": {
       "title": "Cursos",
       "subtitle": "Organiza tus asignaturas por color, profesor y período"
+    },
+    "profile": {
+      "title": "Perfil y ajustes",
+      "subtitle": "Configura tu nombre, zona horaria, nivel educativo y recordatorio por defecto",
+      "loading": "Cargando tu perfil...",
+      "loadError": "No se pudo cargar tu perfil. Inténtalo nuevamente.",
+      "nameLabel": "Nombre completo",
+      "emailLabel": "Correo electrónico",
+      "emailHint": "El correo no se puede modificar por ahora.",
+      "timezoneLabel": "Zona horaria",
+      "timezoneHint": "Tus fechas límite se evalúan en esta zona horaria.",
+      "useDeviceTimezone": "Usar la zona horaria de este dispositivo",
+      "educationLevelLabel": "Nivel educativo",
+      "educationLevelNone": "Prefiero no indicarlo",
+      "defaultReminderLabel": "Recordatorio por defecto",
+      "reminderNone": "Sin recordatorio",
+      "reminderOptions": {
+        "15": "15 minutos antes",
+        "30": "30 minutos antes",
+        "60": "1 hora antes",
+        "120": "2 horas antes",
+        "1440": "1 día antes",
+        "2880": "2 días antes",
+        "10080": "1 semana antes"
+      },
+      "reminderCustomMinutes": "{{count}} minutos antes",
+      "save": "Guardar cambios",
+      "saving": "Guardando...",
+      "success": "Perfil actualizado correctamente."
     }
   },
   "auth": {

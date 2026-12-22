@@ -1,4 +1,4 @@
-import { Calendar, CheckSquare, BookOpen, ListTodo, LogOut, Plus } from 'lucide-react';
+import { Calendar, CheckSquare, BookOpen, ListTodo, LogOut, Plus, UserRound } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: '/agenda', key: 'nav.agenda', icon: ListTodo, end: false },
   { to: '/calendar', key: 'nav.calendar', icon: Calendar, end: false },
   { to: '/courses', key: 'nav.courses', icon: BookOpen, end: false },
+  { to: '/profile', key: 'nav.profile', icon: UserRound, end: false },
 ] as const;
 
 export function AppShell() {
@@ -110,7 +111,7 @@ export function AppShell() {
       {/* Bottom Nav Móvil */}
       <nav
         aria-label="Navegación móvil"
-        className="lg:hidden fixed bottom-0 inset-x-0 bg-surface-card border-t border-border-subtle grid grid-cols-4 py-1.5"
+        className="lg:hidden fixed bottom-0 inset-x-0 bg-surface-card border-t border-border-subtle grid grid-cols-5 py-1.5"
       >
         {NAV_ITEMS.map(({ to, key, icon: Icon, end }) => (
           <NavLink

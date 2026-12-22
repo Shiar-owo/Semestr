@@ -5,6 +5,7 @@ import { TodayPage } from '@/pages/TodayPage';
 import { AgendaPage } from '@/pages/AgendaPage';
 import { CalendarPage } from '@/pages/CalendarPage';
 import { CoursesPage } from '@/pages/CoursesPage';
+import { ProfilePage } from '@/pages/ProfilePage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 
@@ -21,6 +22,7 @@ export const appRoutes = [
       { path: 'agenda', element: <AgendaPage /> },
       { path: 'calendar', element: <CalendarPage /> },
       { path: 'courses', element: <CoursesPage /> },
+      { path: 'profile', element: <ProfilePage /> },
     ],
   },
   {
