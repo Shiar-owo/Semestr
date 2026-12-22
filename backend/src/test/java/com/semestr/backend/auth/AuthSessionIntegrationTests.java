@@ -183,6 +183,17 @@ class AuthSessionIntegrationTests {
                         }
                         """.formatted(email, i));
                 assertThat(failed.statusCode()).isEqualTo(401);
+                if (i < 3) {
+                    assertThat(failed.headers().firstValue("X-RateLimit-Remaining")).isEmpty();
+                    assertThat(failed.headers().firstValue("Retry-After")).isEmpty();
+                } else if (i == 3) {
+                    assertThat(failed.headers().firstValue("X-RateLimit-Remaining")).contains("1");
+                    assertThat(objectMapper.readTree(failed.body()).get("message").asString())
+                            .contains("1 intento");
+                } else {
+                    assertThat(failed.headers().firstValue("X-RateLimit-Remaining")).contains("0");
+                    assertThat(failed.headers().firstValue("Retry-After")).isPresent();
+                }
             }
 
             HttpResponse<String> rateLimited = postJson(client, "/api/v1/auth/login", """
@@ -192,6 +203,9 @@ class AuthSessionIntegrationTests {
                     }
                     """.formatted(email));
             assertThat(rateLimited.statusCode()).isEqualTo(429);
+            assertThat(rateLimited.headers().firstValue("Retry-After"))
+                    .isPresent()
+                    .hasValueSatisfying(val -> assertThat(Long.parseLong(val)).isPositive());
             assertThat(objectMapper.readTree(rateLimited.body()).get("error").asString())
                     .isEqualTo("TOO_MANY_REQUESTS");
 

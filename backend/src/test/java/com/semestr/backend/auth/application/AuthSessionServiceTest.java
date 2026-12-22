@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import com.semestr.backend.auth.domain.model.AuthSessionResult;
 import com.semestr.backend.auth.domain.model.GeneratedAccessToken;
 import com.semestr.backend.auth.domain.model.LoginCommand;
+import com.semestr.backend.auth.domain.model.LoginRateLimitStatus;
 import com.semestr.backend.auth.domain.model.LogoutCommand;
 import com.semestr.backend.auth.domain.model.RefreshSessionCommand;
 import com.semestr.backend.auth.domain.model.RefreshTokenRecord;
@@ -133,16 +134,42 @@ class AuthSessionServiceTest {
         );
         when(userAccountPort.findActiveCredentialsByEmail("ana@universidad.edu.pe")).thenReturn(Optional.of(user));
         when(passwordHasher.matches("WrongPass", "$2a$10$hash")).thenReturn(false);
+        when(loginRateLimiter.recordFailure("10.0.0.1|ana@universidad.edu.pe"))
+                .thenReturn(new LoginRateLimitStatus(3, 0L))
+                .thenReturn(new LoginRateLimitStatus(1, 0L))
+                .thenReturn(new LoginRateLimitStatus(0, 900L));
 
         assertThatThrownBy(() -> service.login(new LoginCommand("ana@universidad.edu.pe", "WrongPass", "10.0.0.1")))
                 .isInstanceOf(UnauthorizedException.class)
-                .hasMessageContaining("incorrectos");
+                .satisfies(ex -> {
+                    UnauthorizedException unauthorized = (UnauthorizedException) ex;
+                    assertThat(unauthorized.getMessage()).isEqualTo("Correo o contraseña incorrectos");
+                    assertThat(unauthorized.getRemainingAttempts()).isNull();
+                    assertThat(unauthorized.getRetryAfterSeconds()).isNull();
+                });
 
-        verify(loginRateLimiter).recordFailure("10.0.0.1|ana@universidad.edu.pe");
-        verify(clientIdentifierHasher).hashClientKey("10.0.0.1");
+        assertThatThrownBy(() -> service.login(new LoginCommand("ana@universidad.edu.pe", "WrongPass", "10.0.0.1")))
+                .isInstanceOf(UnauthorizedException.class)
+                .satisfies(ex -> {
+                    UnauthorizedException unauthorized = (UnauthorizedException) ex;
+                    assertThat(unauthorized.getMessage()).contains("1 intento");
+                    assertThat(unauthorized.getRemainingAttempts()).isEqualTo(1);
+                    assertThat(unauthorized.getRetryAfterSeconds()).isNull();
+                });
+
+        assertThatThrownBy(() -> service.login(new LoginCommand("ana@universidad.edu.pe", "WrongPass", "10.0.0.1")))
+                .isInstanceOf(UnauthorizedException.class)
+                .satisfies(ex -> {
+                    UnauthorizedException unauthorized = (UnauthorizedException) ex;
+                    assertThat(unauthorized.getMessage()).contains("15 minutos");
+                    assertThat(unauthorized.getRemainingAttempts()).isZero();
+                    assertThat(unauthorized.getRetryAfterSeconds()).isEqualTo(900L);
+                });
+
+        verify(clientIdentifierHasher, org.mockito.Mockito.times(3)).hashClientKey("10.0.0.1");
         verify(refreshTokenRepository, never()).save(any());
         assertThat(output.getOut())
-                .contains("auth_login_failed reason=invalid_credentials clientHash=a1b2c3d4e5f6")
+                .contains("auth_login_failed reason=invalid_credentials clientHash=a1b2c3d4e5f6 remainingAttempts=3")
                 .doesNotContain("10.0.0.1")
                 .doesNotContain("ana@universidad.edu.pe");
     }

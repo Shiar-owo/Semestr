@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -13,14 +13,43 @@ interface LocationState {
   };
 }
 
+function formatCountdown(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function parsePositiveSeconds(headerValue: string | null): number {
+  if (!headerValue) {
+    return 0;
+  }
+  const parsed = Number.parseInt(headerValue.trim(), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
 export function LoginPage() {
   const { t } = useTranslation();
   const { setSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [showLastAttemptWarning, setShowLastAttemptWarning] = useState(false);
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
 
   const destination = (location.state as LocationState | null)?.from?.pathname || '/';
+  const isLocked = lockoutSeconds > 0;
+  const formattedLockout = formatCountdown(lockoutSeconds);
+
+  useEffect(() => {
+    if (lockoutSeconds <= 0) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setLockoutSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockoutSeconds]);
 
   const {
     register,
@@ -35,9 +64,14 @@ export function LoginPage() {
   });
 
   const onSubmit = async (values: LoginFormValues) => {
+    if (isLocked) {
+      return;
+    }
     setSubmitError(null);
+    setShowLastAttemptWarning(false);
+
     try {
-      const { data, error } = await apiClient.POST('/auth/login', {
+      const { data, error, response } = await apiClient.POST('/auth/login', {
         body: {
           email: values.email.trim(),
           password: values.password,
@@ -45,6 +79,24 @@ export function LoginPage() {
       });
 
       if (error || !data) {
+        const retryAfter = parsePositiveSeconds(response.headers.get('Retry-After'));
+        const remaining = response.headers.get('X-RateLimit-Remaining');
+
+        if (response.status === 429 || retryAfter > 0) {
+          setLockoutSeconds(retryAfter > 0 ? retryAfter : 60);
+          setSubmitError(
+            parseApiError(
+              error,
+              t('auth.login.lockoutCountdown', { time: formatCountdown(retryAfter || 60) }),
+            ),
+          );
+          return;
+        }
+
+        if (response.status === 401 && remaining === '1') {
+          setShowLastAttemptWarning(true);
+        }
+
         setSubmitError(parseApiError(error, t('errors.generic')));
         return;
       }
@@ -70,12 +122,30 @@ export function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          {submitError && (
+          {isLocked ? (
             <div
               role="alert"
               className="rounded-xl bg-status-overdue-bg border border-status-overdue-border px-3.5 py-2.5 text-sm text-status-overdue"
             >
-              {submitError}
+              {t('auth.login.lockoutCountdown', { time: formattedLockout })}
+            </div>
+          ) : (
+            submitError && (
+              <div
+                role="alert"
+                className="rounded-xl bg-status-overdue-bg border border-status-overdue-border px-3.5 py-2.5 text-sm text-status-overdue"
+              >
+                {submitError}
+              </div>
+            )
+          )}
+
+          {showLastAttemptWarning && !isLocked && (
+            <div
+              role="status"
+              className="rounded-xl bg-priority-high-bg border border-priority-high/30 px-3.5 py-2.5 text-xs font-medium text-priority-high"
+            >
+              {t('auth.login.lastAttemptWarning')}
             </div>
           )}
 
@@ -121,10 +191,14 @@ export function LoginPage() {
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isLocked}
             className="w-full rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer"
           >
-            {isSubmitting ? t('auth.login.submitting') : t('auth.login.submit')}
+            {isLocked
+              ? t('auth.login.submitBlocked', { time: formattedLockout })
+              : isSubmitting
+                ? t('auth.login.submitting')
+                : t('auth.login.submit')}
           </button>
 
           <p className="text-center text-xs text-text-secondary pt-2">

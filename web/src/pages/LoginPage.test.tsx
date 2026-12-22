@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appRoutes } from '@/app/router';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { apiClient } from '@/lib/api/client';
@@ -21,6 +21,10 @@ describe('LoginPage (AUT-02)', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('renders Spanish login form and validates required fields', async () => {
@@ -75,27 +79,33 @@ describe('LoginPage (AUT-02)', () => {
     expect(window.localStorage.getItem('semestr.auth.session')).toContain('jwt-token-123');
   });
 
-  it('displays 401 and 429 error messages from the backend', async () => {
+  it('displays last-attempt warning on 401 with X-RateLimit-Remaining: 1 and live countdown on 429', async () => {
     vi.spyOn(apiClient, 'POST')
       .mockResolvedValueOnce({
         error: {
           timestamp: '2026-12-21T17:00:00Z',
           status: 401,
           error: 'UNAUTHORIZED',
-          message: 'Correo o contraseña incorrectos',
+          message: 'Correo o contraseña incorrectos. Te queda 1 intento antes del bloqueo temporal',
           path: '/api/v1/auth/login',
         },
-        response: new Response(null, { status: 401 }),
+        response: new Response(null, {
+          status: 401,
+          headers: { 'X-RateLimit-Remaining': '1' },
+        }),
       } as never)
       .mockResolvedValueOnce({
         error: {
           timestamp: '2026-12-21T17:00:00Z',
           status: 429,
           error: 'TOO_MANY_REQUESTS',
-          message: 'Demasiados intentos fallidos de inicio de sesión. Inténtalo nuevamente más tarde',
+          message: 'Demasiados intentos fallidos de inicio de sesión. Inténtalo nuevamente en 2 minutos',
           path: '/api/v1/auth/login',
         },
-        response: new Response(null, { status: 429 }),
+        response: new Response(null, {
+          status: 429,
+          headers: { 'Retry-After': '90' },
+        }),
       } as never);
 
     const user = userEvent.setup();
@@ -105,13 +115,24 @@ describe('LoginPage (AUT-02)', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveIncorrecta');
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
-    expect(await screen.findByText('Correo o contraseña incorrectos')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Atención: te queda 1 intento antes del bloqueo temporal.'),
+    ).toBeInTheDocument();
 
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
+
     expect(
       await screen.findByText(
-        'Demasiados intentos fallidos de inicio de sesión. Inténtalo nuevamente más tarde',
+        'Demasiados intentos fallidos. Podrás volver a intentarlo en 01:30.',
       ),
     ).toBeInTheDocument();
+    const blockedButton = screen.getByRole('button', { name: 'Bloqueado (01:30)' });
+    expect(blockedButton).toBeDisabled();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByRole('button', { name: 'Bloqueado (01:29)' })).toBeDisabled();
   });
 });

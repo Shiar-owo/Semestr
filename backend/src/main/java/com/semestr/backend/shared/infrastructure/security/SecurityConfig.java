@@ -81,7 +81,7 @@ public class SecurityConfig {
                 "X-Request-Id",
                 "X-Semestr-Retry"
         ));
-        config.setExposedHeaders(List.of("X-Request-Id"));
+        config.setExposedHeaders(List.of("X-Request-Id", "Retry-After", "X-RateLimit-Remaining"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 

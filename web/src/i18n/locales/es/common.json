@@ -80,6 +80,9 @@
       "passwordPlaceholder": "Tu contraseña",
       "submit": "Iniciar sesión",
       "submitting": "Ingresando...",
+      "submitBlocked": "Bloqueado ({{time}})",
+      "lockoutCountdown": "Demasiados intentos fallidos. Podrás volver a intentarlo en {{time}}.",
+      "lastAttemptWarning": "Atención: te queda 1 intento antes del bloqueo temporal.",
       "noAccount": "¿Aún no tienes cuenta?",
       "goToRegister": "Crear cuenta"
     },
