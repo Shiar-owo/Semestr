@@ -75,6 +75,25 @@ export interface CourseDto {
   period?: string | null;
   color: string;
   archived: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateCourseRequestDto {
+  id?: string;
+  name: string;
+  code?: string | null;
+  professor?: string | null;
+  period?: string | null;
+  color?: string | null;
+}
+
+export interface UpdateCourseRequestDto {
+  name?: string;
+  code?: string | null;
+  professor?: string | null;
+  period?: string | null;
+  color?: string;
 }
 
 export interface ActivityDto {
@@ -191,6 +210,65 @@ export interface paths {
       responses: {
         200: { content: { 'application/json': CourseDto[] } };
         401: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    post: {
+      requestBody: {
+        content: {
+          'application/json': CreateCourseRequestDto;
+        };
+      };
+      responses: {
+        201: { content: { 'application/json': CourseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        409: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/courses/{id}': {
+    get: {
+      parameters: {
+        path: {
+          id: string;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': CourseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    patch: {
+      parameters: {
+        path: {
+          id: string;
+        };
+      };
+      requestBody: {
+        content: {
+          'application/json': UpdateCourseRequestDto;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': CourseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    delete: {
+      parameters: {
+        path: {
+          id: string;
+        };
+      };
+      responses: {
+        204: { content?: never };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
       };
     };
   };
