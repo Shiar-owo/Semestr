@@ -30,12 +30,16 @@ public record CreateCourseRequest(
         @Size(max = Course.MAX_PERIOD_LENGTH, message = "El período no puede superar los 30 caracteres")
         String period,
 
+        @Schema(description = "Descripción opcional del curso", nullable = true, example = "Cálculo multivariable e integrales múltiples")
+        @Size(max = Course.MAX_DESCRIPTION_LENGTH, message = "La descripción del curso no puede superar los 1000 caracteres")
+        String description,
+
         @Schema(description = "Color hexadecimal #RRGGBB (por defecto #2563EB)", nullable = true, example = "#2563EB")
         @Pattern(regexp = "^#[0-9A-Fa-f]{6}$", message = "El color debe tener formato hexadecimal #RRGGBB")
         String color
 ) {
 
     public CreateCourseCommand toCommand(UUID userId) {
-        return new CreateCourseCommand(id, userId, name, code, professor, period, color);
+        return new CreateCourseCommand(id, userId, name, code, professor, period, description, color);
     }
 }

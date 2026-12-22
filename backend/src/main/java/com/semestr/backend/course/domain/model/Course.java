@@ -14,6 +14,7 @@ public record Course(
         String code,
         String professor,
         String period,
+        String description,
         String color,
         boolean archived,
         Instant createdAt,
@@ -26,6 +27,7 @@ public record Course(
     public static final int MAX_CODE_LENGTH = 30;
     public static final int MAX_PROFESSOR_LENGTH = 120;
     public static final int MAX_PERIOD_LENGTH = 30;
+    public static final int MAX_DESCRIPTION_LENGTH = 1000;
 
     private static final Pattern HEX_COLOR_PATTERN = Pattern.compile("^#[0-9A-Fa-f]{6}$");
 
@@ -36,6 +38,7 @@ public record Course(
             String code,
             String professor,
             String period,
+            String description,
             String color,
             Instant now
     ) {
@@ -50,6 +53,7 @@ public record Course(
                 normalizeOptionalText(code, MAX_CODE_LENGTH, "El código del curso no puede superar los 30 caracteres"),
                 normalizeOptionalText(professor, MAX_PROFESSOR_LENGTH, "El nombre del profesor no puede superar los 120 caracteres"),
                 normalizeOptionalText(period, MAX_PERIOD_LENGTH, "El período no puede superar los 30 caracteres"),
+                normalizeOptionalText(description, MAX_DESCRIPTION_LENGTH, "La descripción del curso no puede superar los 1000 caracteres"),
                 normalizeColorOnCreate(color),
                 false,
                 now,
@@ -72,6 +76,9 @@ public record Course(
         String nextPeriod = command.period().provided()
                 ? normalizeOptionalText(command.period().value(), MAX_PERIOD_LENGTH, "El período no puede superar los 30 caracteres")
                 : period;
+        String nextDescription = command.description().provided()
+                ? normalizeOptionalText(command.description().value(), MAX_DESCRIPTION_LENGTH, "La descripción del curso no puede superar los 1000 caracteres")
+                : description;
         String nextColor = command.color().provided() ? validateColor(command.color().value()) : color;
 
         return new Course(
@@ -81,6 +88,7 @@ public record Course(
                 nextCode,
                 nextProfessor,
                 nextPeriod,
+                nextDescription,
                 nextColor,
                 archived,
                 createdAt,
@@ -98,6 +106,7 @@ public record Course(
                 code,
                 professor,
                 period,
+                description,
                 color,
                 archived,
                 createdAt,

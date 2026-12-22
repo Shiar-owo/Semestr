@@ -54,6 +54,7 @@ public class CourseService implements
                 command.code(),
                 command.professor(),
                 command.period(),
+                command.description(),
                 command.color(),
                 Instant.now(clock)
         );

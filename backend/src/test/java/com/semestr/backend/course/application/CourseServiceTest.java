@@ -41,7 +41,7 @@ class CourseServiceTest {
     }
 
     private static Course sampleCourse(UUID courseId, UUID userId) {
-        return Course.create(courseId, userId, "Cálculo II", "MAT-201", "Dr. Pérez", "2026-II", "#2563EB", CREATED_AT);
+        return Course.create(courseId, userId, "Cálculo II", "MAT-201", "Dr. Pérez", "2026-II", "Integrales múltiples", "#2563EB", CREATED_AT);
     }
 
     @Test
@@ -50,11 +50,12 @@ class CourseServiceTest {
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         Course created = service.createCourse(new CreateCourseCommand(
-                null, userId, "Física I", null, null, null, null
+                null, userId, "Física I", null, null, null, null, null
         ));
 
         assertThat(created.id()).isNotNull();
         assertThat(created.userId()).isEqualTo(userId);
+        assertThat(created.description()).isNull();
         assertThat(created.color()).isEqualTo(Course.DEFAULT_COLOR);
         assertThat(created.createdAt()).isEqualTo(NOW);
     }
@@ -67,10 +68,11 @@ class CourseServiceTest {
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         Course created = service.createCourse(new CreateCourseCommand(
-                courseId, userId, "Química", "QUI-101", null, "2026-II", "#059669"
+                courseId, userId, "Química", "QUI-101", null, "2026-II", "Química inorgánica", "#059669"
         ));
 
         assertThat(created.id()).isEqualTo(courseId);
+        assertThat(created.description()).isEqualTo("Química inorgánica");
         assertThat(created.color()).isEqualTo("#059669");
     }
 
@@ -81,7 +83,7 @@ class CourseServiceTest {
         when(repository.existsById(courseId)).thenReturn(true);
 
         CreateCourseCommand cmd = new CreateCourseCommand(
-                courseId, userId, "Duplicado", null, null, null, null
+                courseId, userId, "Duplicado", null, null, null, null, null
         );
 
         assertThatThrownBy(() -> service.createCourse(cmd))
@@ -124,13 +126,13 @@ class CourseServiceTest {
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         Course unchanged = service.updateCourse(new UpdateCourseCommand(
-                courseId, userId, null, null, null, null, null
+                courseId, userId, null, null, null, null, null, null
         ));
         assertThat(unchanged).isEqualTo(current);
         verify(repository, never()).save(any());
 
         Course updated = service.updateCourse(new UpdateCourseCommand(
-                courseId, userId, FieldPatch.of("Cálculo III"), null, null, null, FieldPatch.of("#7C3AED")
+                courseId, userId, FieldPatch.of("Cálculo III"), null, null, null, null, FieldPatch.of("#7C3AED")
         ));
         assertThat(updated.name()).isEqualTo("Cálculo III");
         assertThat(updated.color()).isEqualTo("#7C3AED");

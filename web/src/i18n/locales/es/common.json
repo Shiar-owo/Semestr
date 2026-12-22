@@ -132,6 +132,8 @@
         "professorPlaceholder": "Ej. Dr. Juan Pérez",
         "periodLabel": "Período informativo",
         "periodPlaceholder": "Ej. 2026-II",
+        "descriptionLabel": "Descripción",
+        "descriptionPlaceholder": "Notas sobre el curso o sílabo (opcional)",
         "colorLabel": "Color identificador"
       }
     },

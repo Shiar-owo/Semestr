@@ -31,6 +31,11 @@ public class UpdateCourseRequest {
     private String period;
     private boolean periodProvided;
 
+    @Schema(description = "Descripción opcional del curso (enviar null elimina el valor)", nullable = true, example = "Cálculo multivariable e integrales múltiples")
+    @Size(max = Course.MAX_DESCRIPTION_LENGTH, message = "La descripción del curso no puede superar los 1000 caracteres")
+    private String description;
+    private boolean descriptionProvided;
+
     @Schema(description = "Color hexadecimal #RRGGBB", example = "#059669", nullable = false)
     @Pattern(regexp = "^#[0-9A-Fa-f]{6}$", message = "El color debe tener formato hexadecimal #RRGGBB")
     private String color;
@@ -91,6 +96,19 @@ public class UpdateCourseRequest {
         return periodProvided;
     }
 
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+        this.descriptionProvided = true;
+    }
+
+    public boolean hasDescription() {
+        return descriptionProvided;
+    }
+
     public String getColor() {
         return color;
     }
@@ -112,6 +130,7 @@ public class UpdateCourseRequest {
                 codeProvided ? FieldPatch.of(code) : FieldPatch.absent(),
                 professorProvided ? FieldPatch.of(professor) : FieldPatch.absent(),
                 periodProvided ? FieldPatch.of(period) : FieldPatch.absent(),
+                descriptionProvided ? FieldPatch.of(description) : FieldPatch.absent(),
                 colorProvided ? FieldPatch.of(color) : FieldPatch.absent()
         );
     }

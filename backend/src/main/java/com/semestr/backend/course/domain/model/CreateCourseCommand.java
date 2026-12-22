@@ -10,6 +10,7 @@ public record CreateCourseCommand(
         String code,
         String professor,
         String period,
+        String description,
         String color
 ) {
 

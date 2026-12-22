@@ -24,6 +24,7 @@ function getDefaultValues(course: CourseDto | null): CourseFormValues {
       code: '',
       professor: '',
       period: '',
+      description: '',
       color: DEFAULT_COURSE_COLOR,
     };
   }
@@ -32,6 +33,7 @@ function getDefaultValues(course: CourseDto | null): CourseFormValues {
     code: course.code ?? '',
     professor: course.professor ?? '',
     period: course.period ?? '',
+    description: course.description ?? '',
     color: course.color || DEFAULT_COURSE_COLOR,
   };
 }
@@ -188,6 +190,25 @@ export function CourseFormModal({
             {errors.professor && (
               <p role="alert" className="mt-1 text-xs text-status-overdue">
                 {errors.professor.message}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <FormLabel htmlFor="course-description">
+              {t('pages.courses.form.descriptionLabel')}
+            </FormLabel>
+            <textarea
+              id="course-description"
+              rows={3}
+              placeholder={t('pages.courses.form.descriptionPlaceholder')}
+              aria-invalid={Boolean(errors.description)}
+              className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+              {...register('description')}
+            />
+            {errors.description && (
+              <p role="alert" className="mt-1 text-xs text-status-overdue">
+                {errors.description.message}
               </p>
             )}
           </div>

@@ -73,6 +73,7 @@ export interface CourseDto {
   code?: string | null;
   professor?: string | null;
   period?: string | null;
+  description?: string | null;
   color: string;
   archived: boolean;
   createdAt?: string;
@@ -85,6 +86,7 @@ export interface CreateCourseRequestDto {
   code?: string | null;
   professor?: string | null;
   period?: string | null;
+  description?: string | null;
   color?: string | null;
 }
 
@@ -93,6 +95,7 @@ export interface UpdateCourseRequestDto {
   code?: string | null;
   professor?: string | null;
   period?: string | null;
+  description?: string | null;
   color?: string;
 }
 

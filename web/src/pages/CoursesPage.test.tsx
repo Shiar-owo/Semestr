@@ -14,6 +14,7 @@ const SAMPLE_COURSES: CourseDto[] = [
     code: 'MAT-201',
     professor: 'Dr. Juan Pérez',
     period: '2026-II',
+    description: 'Cálculo multivariable e integrales múltiples',
     color: '#2563EB',
     archived: false,
   },
@@ -23,6 +24,7 @@ const SAMPLE_COURSES: CourseDto[] = [
     code: 'FIS-101',
     professor: null,
     period: '2026-II',
+    description: null,
     color: '#059669',
     archived: false,
   },
@@ -77,6 +79,7 @@ describe('CoursesPage (CUR-01, CUR-02)', () => {
     expect(await screen.findByText('Cálculo II')).toBeInTheDocument();
     expect(screen.getByText('MAT-201')).toBeInTheDocument();
     expect(screen.getByText('Dr. Juan Pérez')).toBeInTheDocument();
+    expect(screen.getByText('Cálculo multivariable e integrales múltiples')).toBeInTheDocument();
     expect(screen.getAllByText('2026-II')).toHaveLength(2);
     expect(screen.getByText('Física I')).toBeInTheDocument();
     unmount();
@@ -102,6 +105,7 @@ describe('CoursesPage (CUR-01, CUR-02)', () => {
       code: 'INF-204',
       professor: 'Mg. Rosa Díaz',
       period: '2026-II',
+      description: 'Árboles, grafos y complejidad',
       color: '#7C3AED',
       archived: false,
     };
@@ -121,6 +125,9 @@ describe('CoursesPage (CUR-01, CUR-02)', () => {
     await user.type(within(dialog).getByLabelText('Código'), 'INF-204');
     await user.type(within(dialog).getByLabelText('Período informativo'), '2026-II');
     await user.type(within(dialog).getByLabelText('Profesor'), 'Mg. Rosa Díaz');
+    const descriptionInput = within(dialog).getByLabelText('Descripción');
+    expect(descriptionInput.closest('div')?.querySelector('label')).not.toHaveAttribute('data-required');
+    await user.type(descriptionInput, 'Árboles, grafos y complejidad');
     await user.click(within(dialog).getByRole('button', { name: 'Violeta' }));
     await user.click(within(dialog).getByRole('button', { name: 'Crear curso' }));
 
@@ -131,6 +138,7 @@ describe('CoursesPage (CUR-01, CUR-02)', () => {
           code: 'INF-204',
           professor: 'Mg. Rosa Díaz',
           period: '2026-II',
+          description: 'Árboles, grafos y complejidad',
           color: '#7C3AED',
         },
       });
@@ -168,6 +176,7 @@ describe('CoursesPage (CUR-01, CUR-02)', () => {
       ...SAMPLE_COURSES[0],
       name: 'Cálculo Vectorial',
       code: null,
+      description: null,
     };
     const patchSpy = vi.spyOn(apiClient, 'PATCH').mockResolvedValue({
       data: updated,
@@ -183,9 +192,11 @@ describe('CoursesPage (CUR-01, CUR-02)', () => {
     const dialog = screen.getByRole('dialog');
     const nameInput = within(dialog).getByLabelText('Nombre del curso');
     const codeInput = within(dialog).getByLabelText('Código');
+    const descriptionInput = within(dialog).getByLabelText('Descripción');
     await user.clear(nameInput);
     await user.type(nameInput, 'Cálculo Vectorial');
     await user.clear(codeInput);
+    await user.clear(descriptionInput);
     await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }));
 
     await waitFor(() => {
@@ -196,6 +207,7 @@ describe('CoursesPage (CUR-01, CUR-02)', () => {
           code: null,
           professor: 'Dr. Juan Pérez',
           period: '2026-II',
+          description: null,
           color: '#2563EB',
         },
       });
