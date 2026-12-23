@@ -17,12 +17,14 @@ vi.mock('@/features/auth/AuthContext', () => ({
 }));
 
 const mockGet = vi.fn();
+const mockPost = vi.fn();
 const mockPatch = vi.fn();
 const mockDelete = vi.fn();
 
 vi.mock('@/lib/api/client', () => ({
   apiClient: {
     GET: (...args: unknown[]) => mockGet(...args),
+    POST: (...args: unknown[]) => mockPost(...args),
     PATCH: (...args: unknown[]) => mockPatch(...args),
     DELETE: (...args: unknown[]) => mockDelete(...args),
   },
@@ -183,5 +185,73 @@ describe('ActivityDetailPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Entrega final' })).toBeInTheDocument();
     expect(screen.getByText('Todo el día')).toBeInTheDocument();
+  });
+
+  it('completes and reopens an overdue activity updating the Atrasada badge', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        id: 'act-ov',
+        courseId: null,
+        title: 'Tarea vencida',
+        type: 'TAREA',
+        dueDate: '2026-12-01T15:00:00Z',
+        endDate: null,
+        allDay: false,
+        priority: 'ALTA',
+        status: 'EN_PROGRESO',
+        overdue: true,
+      },
+      response: { status: 200, ok: true },
+    });
+    mockPost.mockImplementation((path: string) => {
+      if (path === '/activities/{id}/complete') {
+        return Promise.resolve({
+          data: {
+            id: 'act-ov',
+            courseId: null,
+            title: 'Tarea vencida',
+            type: 'TAREA',
+            dueDate: '2026-12-01T15:00:00Z',
+            endDate: null,
+            allDay: false,
+            priority: 'ALTA',
+            status: 'COMPLETADA',
+            overdue: false,
+            completedAt: '2026-12-23T18:00:00Z',
+          },
+          response: { status: 200, ok: true },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          id: 'act-ov',
+          courseId: null,
+          title: 'Tarea vencida',
+          type: 'TAREA',
+          dueDate: '2026-12-01T15:00:00Z',
+          endDate: null,
+          allDay: false,
+          priority: 'ALTA',
+          status: 'PENDIENTE',
+          overdue: true,
+          completedAt: null,
+        },
+        response: { status: 200, ok: true },
+      });
+    });
+
+    const user = userEvent.setup();
+    renderDetail('act-ov');
+
+    expect(await screen.findByText('Atrasada')).toBeInTheDocument();
+    expect(screen.getByText('Pendiente')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Completar' }));
+    expect(await screen.findByText('Completada')).toBeInTheDocument();
+    expect(screen.queryByText('Atrasada')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Reabrir' }));
+    expect(await screen.findByText('Atrasada')).toBeInTheDocument();
+    expect(screen.getByText('Pendiente')).toBeInTheDocument();
   });
 });

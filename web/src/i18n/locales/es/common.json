@@ -19,6 +19,7 @@
   "nav": {
     "today": "Hoy",
     "agenda": "Agenda",
+    "completed": "Completadas",
     "calendar": "Calendario",
     "courses": "Cursos",
     "profile": "Perfil",
@@ -104,6 +105,16 @@
       "noCourse": "Sin curso",
       "noDescription": "Sin descripción adicional.",
       "allDayBadge": "Todo el día",
+      "overdueBadge": "Atrasada",
+      "completeAction": "Completar",
+      "reopenAction": "Reabrir",
+      "completeAria": "Completar {{title}}",
+      "reopenAria": "Reabrir {{title}}",
+      "completing": "Completando...",
+      "reopening": "Reabriendo...",
+      "completedSuccess": "Actividad marcada como completada.",
+      "reopenedSuccess": "Actividad reabierta correctamente.",
+      "viewCompleted": "Ver completadas",
       "detail": {
         "loading": "Cargando actividad...",
         "notFoundTitle": "Actividad no encontrada",
@@ -119,7 +130,8 @@
         "reminderDefault": "Usa el valor por defecto de tu perfil",
         "descriptionLabel": "Descripción",
         "createdAtLabel": "Creada",
-        "updatedAtLabel": "Última actualización"
+        "updatedAtLabel": "Última actualización",
+        "completedAtLabel": "Completada el"
       },
       "deleteTitle": "Eliminar actividad",
       "deleteMessage": "¿Seguro que deseas eliminar \"{{title}}\"? Esta acción quitará la actividad de tu agenda.",
@@ -156,6 +168,17 @@
         "endDateBeforeDueDate": "La fecha de fin debe ser igual o posterior a la fecha de entrega",
         "descriptionMax": "La descripción no puede superar los 5000 caracteres"
       }
+    },
+    "completed": {
+      "title": "Actividades completadas",
+      "subtitle": "Historial de entregas marcadas como completadas. Puedes reabrirlas en cualquier momento.",
+      "loading": "Cargando actividades completadas...",
+      "loadError": "No se pudieron cargar las actividades completadas.",
+      "emptyTitle": "Aún no tienes actividades completadas",
+      "emptySubtitle": "Cuando marques una entrega como completada aparecerá aquí.",
+      "completedAt": "Completada: {{date}}",
+      "reopenAria": "Reabrir {{title}}",
+      "reopenedSuccess": "Actividad reabierta correctamente."
     },
     "calendar": {
       "title": "Calendario",

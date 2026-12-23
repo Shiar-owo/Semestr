@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Pencil,
+  RotateCcw,
   Trash2,
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -22,6 +23,7 @@ import type { ActivityDto, CourseDto } from '@/lib/api/schema';
 import {
   DEFAULT_TIMEZONE,
   formatUtcInTimeZone,
+  isActivityOverdue,
   normalizeActivityStatus,
 } from '@/lib/date/utc';
 
@@ -47,6 +49,8 @@ export function ActivityDetailPage() {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isTogglingStatus, setIsTogglingStatus] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const loadCourse = useCallback(async (courseId: string | null | undefined) => {
     if (!courseId) {
@@ -146,6 +150,39 @@ export function ActivityDetailPage() {
     }
   };
 
+  const handleToggleStatus = async () => {
+    if (!activity) {
+      return;
+    }
+    const isCompleted = normalizeActivityStatus(activity.status) === 'COMPLETADA';
+    setActionError(null);
+    setStatusMessage(null);
+    setIsTogglingStatus(true);
+    try {
+      const result = isCompleted
+        ? await apiClient.POST('/activities/{id}/reopen', {
+            params: { path: { id: activity.id } },
+          })
+        : await apiClient.POST('/activities/{id}/complete', {
+            params: { path: { id: activity.id } },
+          });
+      if (result.error || !result.data) {
+        setActionError(parseApiError(result.error, t('errors.generic')));
+        return;
+      }
+      setActivity(result.data);
+      setStatusMessage(
+        isCompleted
+          ? t('pages.activities.reopenedSuccess')
+          : t('pages.activities.completedSuccess'),
+      );
+    } catch {
+      setActionError(t('errors.network'));
+    } finally {
+      setIsTogglingStatus(false);
+    }
+  };
+
   const renderReminderLabel = (minutes: number | null | undefined): string => {
     if (minutes === null || minutes === undefined) {
       return t('pages.activities.detail.reminderDefault');
@@ -209,6 +246,8 @@ export function ActivityDetailPage() {
   }
 
   const normalizedStatus = normalizeActivityStatus(activity.status);
+  const isCompleted = normalizedStatus === 'COMPLETADA';
+  const isOverdue = !isCompleted && (activity.overdue ?? isActivityOverdue(activity, new Date(), timeZone));
 
   return (
     <section className="space-y-4">
@@ -221,7 +260,32 @@ export function ActivityDetailPage() {
           <span>{t('pages.activities.backToAgenda')}</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isTogglingStatus}
+            onClick={() => void handleToggleStatus()}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer disabled:opacity-60 ${
+              isCompleted
+                ? 'border border-border-subtle bg-surface-card hover:bg-surface-subtle'
+                : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+            }`}
+          >
+            {isCompleted ? (
+              <RotateCcw className="w-4 h-4" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4" />
+            )}
+            <span>
+              {isTogglingStatus
+                ? isCompleted
+                  ? t('pages.activities.reopening')
+                  : t('pages.activities.completing')
+                : isCompleted
+                  ? t('pages.activities.reopenAction')
+                  : t('pages.activities.completeAction')}
+            </span>
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -248,6 +312,15 @@ export function ActivityDetailPage() {
         </div>
       </div>
 
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-xl bg-status-overdue-bg border border-status-overdue-border px-4 py-2.5 text-sm text-status-overdue"
+        >
+          {actionError}
+        </div>
+      )}
+
       {statusMessage && (
         <div
           role="status"
@@ -264,6 +337,11 @@ export function ActivityDetailPage() {
             <span className="inline-flex items-center rounded-full bg-surface-subtle border border-border-subtle px-2.5 py-0.5 text-xs font-semibold">
               {t(`status.${normalizedStatus}`)}
             </span>
+            {isOverdue && (
+              <span className="inline-flex items-center rounded-full bg-status-overdue-bg border border-status-overdue-border text-status-overdue px-2.5 py-0.5 text-xs font-semibold">
+                {t('pages.activities.overdueBadge')}
+              </span>
+            )}
             <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-text px-2.5 py-0.5 text-xs font-semibold">
               {t(`activityType.${activity.type}`)}
             </span>
@@ -326,6 +404,20 @@ export function ActivityDetailPage() {
               </dd>
             </div>
           </div>
+
+          {activity.completedAt && (
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" />
+              <div>
+                <dt className="text-xs font-semibold text-text-muted">
+                  {t('pages.activities.detail.completedAtLabel')}
+                </dt>
+                <dd className="text-sm font-medium mt-0.5">
+                  {formatUtcInTimeZone(activity.completedAt, timeZone)}
+                </dd>
+              </div>
+            </div>
+          )}
 
           {activity.endDate && (
             <div className="flex items-start gap-3">

@@ -3,13 +3,16 @@ package com.semestr.backend.activity.application;
 import com.semestr.backend.activity.domain.model.Activity;
 import com.semestr.backend.activity.domain.model.ActivityPage;
 import com.semestr.backend.activity.domain.model.ActivityPageView;
+import com.semestr.backend.activity.domain.model.ActivityStatus;
 import com.semestr.backend.activity.domain.model.ActivityView;
 import com.semestr.backend.activity.domain.model.CreateActivityCommand;
 import com.semestr.backend.activity.domain.model.UpdateActivityCommand;
+import com.semestr.backend.activity.domain.port.in.CompleteActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.CreateActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.DeleteActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.GetActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.ListActivitiesUseCase;
+import com.semestr.backend.activity.domain.port.in.ReopenActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.UpdateActivityUseCase;
 import com.semestr.backend.activity.domain.port.out.ActivityRepository;
 import com.semestr.backend.course.api.CourseOwnershipPort;
@@ -33,7 +36,9 @@ public class ActivityService implements
         GetActivityUseCase,
         ListActivitiesUseCase,
         UpdateActivityUseCase,
-        DeleteActivityUseCase {
+        DeleteActivityUseCase,
+        CompleteActivityUseCase,
+        ReopenActivityUseCase {
 
     private static final Logger log = LoggerFactory.getLogger(ActivityService.class);
     private static final String NOT_FOUND_MESSAGE = "No se encontró la actividad";
@@ -106,10 +111,10 @@ public class ActivityService implements
 
     @Override
     @Transactional(readOnly = true)
-    public ActivityPageView listActivities(UUID userId, int page, int size) {
+    public ActivityPageView listActivities(UUID userId, ActivityStatus status, int page, int size) {
         int safePage = Math.max(0, page);
         int safeSize = size <= 0 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
-        ActivityPage result = activityRepository.findAllActiveByUserId(userId, safePage, safeSize);
+        ActivityPage result = activityRepository.findAllActiveByUserId(userId, status, safePage, safeSize);
         Instant now = Instant.now(clock);
         ZoneId userZone = resolveUserZone(userId);
         List<ActivityView> views = result.content().stream()
@@ -157,6 +162,35 @@ public class ActivityService implements
         Instant now = Instant.now(clock);
         activityRepository.save(current.softDelete(now));
         log.info("activity_delete_success userId={} activityId={}", userId, activityId);
+    }
+
+    @Override
+    @Transactional
+    public ActivityView completeActivity(UUID userId, UUID activityId) {
+        Activity current = findOwnedActivityOrThrow(userId, activityId);
+        Instant now = Instant.now(clock);
+        ZoneId userZone = resolveUserZone(userId);
+        if (current.status() == ActivityStatus.COMPLETADA && current.completedAt() != null) {
+            return toView(current, now, userZone);
+        }
+        Activity saved = activityRepository.save(current.complete(now));
+        log.info("activity_complete_success userId={} activityId={}", userId, activityId);
+        return toView(saved, now, userZone);
+    }
+
+    @Override
+    @Transactional
+    public ActivityView reopenActivity(UUID userId, UUID activityId) {
+        Activity current = findOwnedActivityOrThrow(userId, activityId);
+        Instant now = Instant.now(clock);
+        ZoneId userZone = resolveUserZone(userId);
+        if (current.status() == ActivityStatus.PENDIENTE && current.completedAt() == null) {
+            return toView(current, now, userZone);
+        }
+        Activity saved = activityRepository.save(current.reopen(now));
+        ActivityView view = toView(saved, now, userZone);
+        log.info("activity_reopen_success userId={} activityId={} overdue={}", userId, activityId, view.overdue());
+        return view;
     }
 
     private Activity findOwnedActivityOrThrow(UUID userId, UUID activityId) {

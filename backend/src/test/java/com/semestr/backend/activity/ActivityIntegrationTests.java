@@ -293,6 +293,56 @@ class ActivityIntegrationTests {
         }
     }
 
+    @Test
+    void completesReopensAndFiltersByStatusPreservingDueDate_CA02_CA03_RN05_RN07() throws Exception {
+        AuthSession alice = registerAndLogin("Sofía Estados", uniqueEmail("status"), "ClaveSegura123");
+        AuthSession bob = registerAndLogin("Marco Ajeno", uniqueEmail("other"), "ClaveSegura123");
+        Instant pastDue = Instant.now().minusSeconds(7200).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+
+        try (var client = HttpClient.newHttpClient()) {
+            HttpResponse<String> createRes = postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Informe atrasado",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(pastDue));
+            assertThat(createRes.statusCode()).isEqualTo(201);
+            JsonNode created = objectMapper.readTree(createRes.body());
+            String id = created.get("id").asString();
+            assertThat(created.get("status").asString()).isEqualTo("PENDIENTE");
+            assertThat(created.get("overdue").asBoolean()).isTrue();
+
+            // Bob cannot complete or reopen Alice's activity (CA-04)
+            assertThat(postJson(client, "/api/v1/activities/" + id + "/complete", bob.accessToken(), "").statusCode())
+                    .isEqualTo(404);
+            assertThat(postJson(client, "/api/v1/activities/" + id + "/reopen", bob.accessToken(), "").statusCode())
+                    .isEqualTo(404);
+
+            // Alice completes activity (CA-02, RN-05)
+            HttpResponse<String> completeRes = postJson(client, "/api/v1/activities/" + id + "/complete", alice.accessToken(), "");
+            assertThat(completeRes.statusCode()).isEqualTo(200);
+            JsonNode completed = objectMapper.readTree(completeRes.body());
+            assertThat(completed.get("status").asString()).isEqualTo("COMPLETADA");
+            assertThat(completed.get("completedAt").isNull()).isFalse();
+            assertThat(completed.get("overdue").asBoolean()).isFalse();
+
+            // Status filter separates pending and completed
+            assertThat(objectMapper.readTree(get(client, "/api/v1/activities?status=PENDIENTE", alice.accessToken()).body())
+                    .get("totalElements").asLong()).isEqualTo(0);
+            assertThat(objectMapper.readTree(get(client, "/api/v1/activities?status=COMPLETADA", alice.accessToken()).body())
+                    .get("totalElements").asLong()).isEqualTo(1);
+
+            // Alice reopens overdue activity (RN-07) -> keeps dueDate and becomes overdue again
+            HttpResponse<String> reopenRes = postJson(client, "/api/v1/activities/" + id + "/reopen", alice.accessToken(), "");
+            assertThat(reopenRes.statusCode()).isEqualTo(200);
+            JsonNode reopened = objectMapper.readTree(reopenRes.body());
+            assertThat(reopened.get("status").asString()).isEqualTo("PENDIENTE");
+            assertThat(reopened.get("completedAt").isNull()).isTrue();
+            assertThat(Instant.parse(reopened.get("dueDate").asString())).isEqualTo(pastDue);
+            assertThat(reopened.get("overdue").asBoolean()).isTrue();
+        }
+    }
+
     private UUID createCourse(HttpClient client, String token, String name) throws Exception {
         HttpResponse<String> res = postJson(client, "/api/v1/courses", token, """
                 { "name": "%s" }

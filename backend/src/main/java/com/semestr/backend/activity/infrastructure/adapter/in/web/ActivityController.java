@@ -1,11 +1,14 @@
 package com.semestr.backend.activity.infrastructure.adapter.in.web;
 
 import com.semestr.backend.activity.domain.model.ActivityPageView;
+import com.semestr.backend.activity.domain.model.ActivityStatus;
 import com.semestr.backend.activity.domain.model.ActivityView;
+import com.semestr.backend.activity.domain.port.in.CompleteActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.CreateActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.DeleteActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.GetActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.ListActivitiesUseCase;
+import com.semestr.backend.activity.domain.port.in.ReopenActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.UpdateActivityUseCase;
 import com.semestr.backend.shared.api.ApiErrorResponse;
 import com.semestr.backend.shared.infrastructure.security.CurrentUserId;
@@ -41,19 +44,25 @@ public class ActivityController {
     private final ListActivitiesUseCase listActivitiesUseCase;
     private final UpdateActivityUseCase updateActivityUseCase;
     private final DeleteActivityUseCase deleteActivityUseCase;
+    private final CompleteActivityUseCase completeActivityUseCase;
+    private final ReopenActivityUseCase reopenActivityUseCase;
 
     public ActivityController(
             CreateActivityUseCase createActivityUseCase,
             GetActivityUseCase getActivityUseCase,
             ListActivitiesUseCase listActivitiesUseCase,
             UpdateActivityUseCase updateActivityUseCase,
-            DeleteActivityUseCase deleteActivityUseCase
+            DeleteActivityUseCase deleteActivityUseCase,
+            CompleteActivityUseCase completeActivityUseCase,
+            ReopenActivityUseCase reopenActivityUseCase
     ) {
         this.createActivityUseCase = createActivityUseCase;
         this.getActivityUseCase = getActivityUseCase;
         this.listActivitiesUseCase = listActivitiesUseCase;
         this.updateActivityUseCase = updateActivityUseCase;
         this.deleteActivityUseCase = deleteActivityUseCase;
+        this.completeActivityUseCase = completeActivityUseCase;
+        this.reopenActivityUseCase = reopenActivityUseCase;
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -76,12 +85,14 @@ public class ActivityController {
     })
     public ResponseEntity<PagedActivitiesResponse> listActivities(
             @CurrentUserId UUID userId,
+            @Parameter(description = "Filtrar por estado (PENDIENTE o COMPLETADA). Si se omite devuelve todas.")
+            @RequestParam(name = "status", required = false) ActivityStatus status,
             @Parameter(description = "Número de página (0-based)")
             @RequestParam(name = "page", defaultValue = "0") int page,
             @Parameter(description = "Tamaño de página (1-100)")
             @RequestParam(name = "size", defaultValue = "20") int size
     ) {
-        ActivityPageView result = listActivitiesUseCase.listActivities(userId, page, size);
+        ActivityPageView result = listActivitiesUseCase.listActivities(userId, status, page, size);
         return ResponseEntity.ok(PagedActivitiesResponse.from(result));
     }
 
@@ -221,5 +232,67 @@ public class ActivityController {
     ) {
         deleteActivityUseCase.deleteActivity(userId, id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(path = "/{id}/complete", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Marcar actividad como completada",
+            description = "Pasa la actividad a estado COMPLETADA y registra completedAt (RN-05). Operación idempotente."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Actividad completada"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Identificador inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autenticado o token inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Actividad no encontrada",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
+    public ResponseEntity<ActivityResponse> completeActivity(
+            @CurrentUserId UUID userId,
+            @PathVariable UUID id
+    ) {
+        ActivityView completed = completeActivityUseCase.completeActivity(userId, id);
+        return ResponseEntity.ok(ActivityResponse.from(completed));
+    }
+
+    @PostMapping(path = "/{id}/reopen", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Reabrir actividad completada",
+            description = "Vuelve la actividad a estado PENDIENTE y limpia completedAt sin alterar dueDate (RN-07). Si ya venció, overdue se recalcula como true."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Actividad reabierta"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Identificador inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autenticado o token inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Actividad no encontrada",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
+    public ResponseEntity<ActivityResponse> reopenActivity(
+            @CurrentUserId UUID userId,
+            @PathVariable UUID id
+    ) {
+        ActivityView reopened = reopenActivityUseCase.reopenActivity(userId, id);
+        return ResponseEntity.ok(ActivityResponse.from(reopened));
     }
 }

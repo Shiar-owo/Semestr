@@ -189,6 +189,56 @@ public record Activity(
         return deadline.isBefore(now);
     }
 
+    public Activity complete(Instant now) {
+        Objects.requireNonNull(now, "now is required");
+        if (status == ActivityStatus.COMPLETADA && completedAt != null) {
+            return this;
+        }
+        return new Activity(
+                id,
+                userId,
+                courseId,
+                title,
+                description,
+                type,
+                dueDate,
+                endDate,
+                allDay,
+                priority,
+                ActivityStatus.COMPLETADA,
+                now,
+                remindBeforeMinutes,
+                createdAt,
+                now,
+                deletedAt
+        );
+    }
+
+    public Activity reopen(Instant now) {
+        Objects.requireNonNull(now, "now is required");
+        if (status == ActivityStatus.PENDIENTE && completedAt == null) {
+            return this;
+        }
+        return new Activity(
+                id,
+                userId,
+                courseId,
+                title,
+                description,
+                type,
+                dueDate,
+                endDate,
+                allDay,
+                priority,
+                ActivityStatus.PENDIENTE,
+                null,
+                remindBeforeMinutes,
+                createdAt,
+                now,
+                deletedAt
+        );
+    }
+
     public Activity softDelete(Instant now) {
         Objects.requireNonNull(now, "now is required");
         return new Activity(
