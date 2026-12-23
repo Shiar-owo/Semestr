@@ -12,7 +12,10 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityFormModal } from '@/features/activities/ActivityFormModal';
 import type { ActivityFormValues } from '@/features/activities/activitySchema';
-import { dateTimeLocalToUtcIso } from '@/features/activities/dateTimeInput';
+import {
+  buildActivityPayload,
+  formatActivitySchedule,
+} from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto, CourseDto } from '@/lib/api/schema';
@@ -21,20 +24,6 @@ import {
   formatUtcInTimeZone,
   normalizeActivityStatus,
 } from '@/lib/date/utc';
-
-function toOptionalText(value: string): string | null {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
-
-function toOptionalMinutes(value: string): number | null {
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return null;
-  }
-  const parsed = Number.parseInt(trimmed, 10);
-  return Number.isNaN(parsed) ? null : parsed;
-}
 
 export function ActivityDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -118,15 +107,7 @@ export function ActivityDetailPage() {
     try {
       const { data, error } = await apiClient.PATCH('/activities/{id}', {
         params: { path: { id: activity.id } },
-        body: {
-          title: values.title.trim(),
-          dueDate: dateTimeLocalToUtcIso(values.dueDateLocal, timeZone),
-          courseId: toOptionalText(values.courseId),
-          type: values.type,
-          priority: values.priority,
-          remindBeforeMinutes: toOptionalMinutes(values.remindBeforeMinutes),
-          description: toOptionalText(values.description),
-        },
+        body: buildActivityPayload(values, timeZone),
       });
       if (error || !data) {
         setFormError(parseApiError(error, t('errors.generic')));
@@ -289,6 +270,11 @@ export function ActivityDetailPage() {
             <span className="inline-flex items-center rounded-full bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold text-text-secondary">
               {t(`priority.${activity.priority}`)}
             </span>
+            {activity.allDay && (
+              <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-text px-2.5 py-0.5 text-xs font-semibold">
+                {t('pages.activities.allDayBadge')}
+              </span>
+            )}
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight">{activity.title}</h1>
@@ -302,7 +288,7 @@ export function ActivityDetailPage() {
                 {t('pages.activities.detail.dueDateLabel')}
               </dt>
               <dd className="text-sm font-medium mt-0.5">
-                {formatUtcInTimeZone(activity.dueDate, timeZone)}
+                {formatActivitySchedule(activity, timeZone, t('pages.activities.allDayBadge'))}
               </dd>
             </div>
           </div>

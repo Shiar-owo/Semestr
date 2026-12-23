@@ -1,6 +1,6 @@
 package com.semestr.backend.activity.infrastructure.adapter.in.web;
 
-import com.semestr.backend.activity.domain.model.ActivityPage;
+import com.semestr.backend.activity.domain.model.ActivityPageView;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
@@ -18,7 +18,7 @@ public record PagedActivitiesResponse(
         int totalPages
 ) {
 
-    public static PagedActivitiesResponse from(ActivityPage page) {
+    public static PagedActivitiesResponse from(ActivityPageView page) {
         return new PagedActivitiesResponse(
                 page.content().stream().map(ActivityResponse::from).toList(),
                 page.page(),

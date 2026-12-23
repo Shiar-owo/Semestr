@@ -204,6 +204,95 @@ class ActivityIntegrationTests {
         }
     }
 
+    @Test
+    void enforcesEndDateValidationAndComputesOverdueForRangesAndAllDay_CA08_RN08() throws Exception {
+        AuthSession session = registerAndLogin("Diego Horarios", uniqueEmail("ca08"), "ClaveSegura123");
+        Instant now = Instant.now();
+
+        try (var client = HttpClient.newHttpClient()) {
+            // RN-08: POST with endDate < dueDate returns 400
+            HttpResponse<String> invalidCreate = postJson(client, "/api/v1/activities", session.accessToken(), """
+                    {
+                      "title": "Examen inválido",
+                      "type": "EXAMEN",
+                      "dueDate": "%s",
+                      "endDate": "%s"
+                    }
+                    """.formatted(now.plusSeconds(3600), now.plusSeconds(1800)));
+            assertThat(invalidCreate.statusCode()).isEqualTo(400);
+            assertThat(objectMapper.readTree(invalidCreate.body()).get("error").asString())
+                    .isEqualTo("BUSINESS_RULE_VIOLATION");
+
+            // CA-08: Exam started 30m ago and ending in 30m is NOT overdue
+            HttpResponse<String> ongoingExamRes = postJson(client, "/api/v1/activities", session.accessToken(), """
+                    {
+                      "title": "Examen en curso",
+                      "type": "EXAMEN",
+                      "dueDate": "%s",
+                      "endDate": "%s"
+                    }
+                    """.formatted(now.minusSeconds(1800), now.plusSeconds(1800)));
+            assertThat(ongoingExamRes.statusCode()).isEqualTo(201);
+            JsonNode ongoingExam = objectMapper.readTree(ongoingExamRes.body());
+            assertThat(ongoingExam.get("overdue").asBoolean()).isFalse();
+
+            // RN-08: PATCH setting endDate < dueDate returns 400
+            String examId = ongoingExam.get("id").asString();
+            HttpResponse<String> invalidPatch = patchJson(client, "/api/v1/activities/" + examId, session.accessToken(), """
+                    { "endDate": "%s" }
+                    """.formatted(now.minusSeconds(3600)));
+            assertThat(invalidPatch.statusCode()).isEqualTo(400);
+
+            // Exam ended 10m ago IS overdue
+            HttpResponse<String> endedExamRes = postJson(client, "/api/v1/activities", session.accessToken(), """
+                    {
+                      "title": "Examen finalizado",
+                      "type": "EXAMEN",
+                      "dueDate": "%s",
+                      "endDate": "%s"
+                    }
+                    """.formatted(now.minusSeconds(7200), now.minusSeconds(600)));
+            assertThat(endedExamRes.statusCode()).isEqualTo(201);
+            assertThat(objectMapper.readTree(endedExamRes.body()).get("overdue").asBoolean()).isTrue();
+
+            // CA-08: All-day activity for today in user timezone is NOT overdue
+            HttpResponse<String> allDayTodayRes = postJson(client, "/api/v1/activities", session.accessToken(), """
+                    {
+                      "title": "Entrega hoy todo el día",
+                      "allDay": true,
+                      "dueDate": "%s"
+                    }
+                    """.formatted(now));
+            assertThat(allDayTodayRes.statusCode()).isEqualTo(201);
+            JsonNode allDayToday = objectMapper.readTree(allDayTodayRes.body());
+            assertThat(allDayToday.get("allDay").asBoolean()).isTrue();
+            assertThat(allDayToday.get("overdue").asBoolean()).isFalse();
+
+            // CA-08: All-day activity from 2 days ago IS overdue
+            HttpResponse<String> allDayPastRes = postJson(client, "/api/v1/activities", session.accessToken(), """
+                    {
+                      "title": "Entrega vencida todo el día",
+                      "allDay": true,
+                      "dueDate": "%s"
+                    }
+                    """.formatted(now.minusSeconds(172800)));
+            assertThat(allDayPastRes.statusCode()).isEqualTo(201);
+            assertThat(objectMapper.readTree(allDayPastRes.body()).get("overdue").asBoolean()).isTrue();
+
+            // PATCH switching exam to allDay and clearing endDate
+            HttpResponse<String> switchAllDayRes = patchJson(client, "/api/v1/activities/" + examId, session.accessToken(), """
+                    {
+                      "allDay": true,
+                      "endDate": null
+                    }
+                    """);
+            assertThat(switchAllDayRes.statusCode()).isEqualTo(200);
+            JsonNode switched = objectMapper.readTree(switchAllDayRes.body());
+            assertThat(switched.get("allDay").asBoolean()).isTrue();
+            assertThat(switched.get("endDate").isNull()).isTrue();
+        }
+    }
+
     private UUID createCourse(HttpClient client, String token, String name) throws Exception {
         HttpResponse<String> res = postJson(client, "/api/v1/courses", token, """
                 { "name": "%s" }

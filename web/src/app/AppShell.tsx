@@ -4,7 +4,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityFormModal } from '@/features/activities/ActivityFormModal';
 import type { ActivityFormValues } from '@/features/activities/activitySchema';
-import { dateTimeLocalToUtcIso } from '@/features/activities/dateTimeInput';
+import { buildActivityPayload } from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
 import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { apiClient, parseApiError } from '@/lib/api/client';
@@ -37,21 +37,8 @@ export function AppShell() {
     setCreateError(null);
     setIsCreating(true);
     try {
-      const courseId = values.courseId.trim() || null;
-      const description = values.description.trim() || null;
-      const remindRaw = values.remindBeforeMinutes.trim();
-      const remindBeforeMinutes = remindRaw ? Number.parseInt(remindRaw, 10) : null;
-
       const { data, error } = await apiClient.POST('/activities', {
-        body: {
-          title: values.title.trim(),
-          dueDate: dateTimeLocalToUtcIso(values.dueDateLocal, timezone),
-          courseId,
-          type: values.type,
-          priority: values.priority,
-          remindBeforeMinutes,
-          description,
-        },
+        body: buildActivityPayload(values, timezone),
       });
       if (error || !data) {
         setCreateError(parseApiError(error, t('errors.generic')));

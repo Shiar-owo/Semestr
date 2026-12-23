@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.semestr.backend.shared.domain.BusinessRuleViolationException;
 import com.semestr.backend.shared.domain.FieldPatch;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -195,5 +197,89 @@ class ActivityTest {
         assertThat(deleted.deletedAt()).isEqualTo(deleteTime);
         assertThat(deleted.updatedAt()).isEqualTo(deleteTime);
         assertThat(deleted.createdAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void allDayOverdueRespectsUserTimezoneBoundary_CA08() {
+        ZoneId lima = ZoneId.of("America/Lima"); // UTC-5
+        // 2026-12-14 00:00 Lima == 2026-12-14T05:00:00Z
+        Activity allDayTask = Activity.create(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                null,
+                "Ensayo todo el día",
+                null,
+                ActivityType.TAREA,
+                Instant.parse("2026-12-14T05:00:00Z"),
+                null,
+                true,
+                ActivityPriority.MEDIA,
+                null,
+                NOW
+        );
+
+        // 2026-12-15T04:59:59Z es 2026-12-14 23:59:59 en America/Lima, pero ya 2026-12-15 en UTC.
+        Instant justBeforeLimaMidnight = Instant.parse("2026-12-15T04:59:59Z");
+        assertThat(allDayTask.isOverdue(justBeforeLimaMidnight, lima)).isFalse();
+        assertThat(allDayTask.isOverdue(justBeforeLimaMidnight, ZoneOffset.UTC)).isTrue();
+
+        // 2026-12-15T05:00:00Z es 2026-12-15 00:00:00 en America/Lima.
+        Instant atLimaMidnight = Instant.parse("2026-12-15T05:00:00Z");
+        assertThat(allDayTask.isOverdue(atLimaMidnight, lima)).isTrue();
+    }
+
+    @Test
+    void examWithEndDateUsesEndDateAsEffectiveDeadline_CA08_RN08() {
+        ZoneId lima = ZoneId.of("America/Lima");
+        // Examen de 10:00 a 12:00 Lima (15:00Z a 17:00Z)
+        Instant start = Instant.parse("2026-12-14T15:00:00Z");
+        Instant end = Instant.parse("2026-12-14T17:00:00Z");
+
+        Activity exam = Activity.create(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                null,
+                "Examen Parcial",
+                null,
+                ActivityType.EXAMEN,
+                start,
+                end,
+                false,
+                ActivityPriority.ALTA,
+                null,
+                NOW
+        );
+
+        assertThat(exam.effectiveDeadline()).isEqualTo(end);
+        assertThat(exam.isOverdue(Instant.parse("2026-12-14T16:00:00Z"), lima)).isFalse(); // 11:00 Lima
+        assertThat(exam.isOverdue(Instant.parse("2026-12-14T17:00:00Z"), lima)).isFalse(); // 12:00:00 Lima
+        assertThat(exam.isOverdue(Instant.parse("2026-12-14T17:00:01Z"), lima)).isTrue();  // 12:00:01 Lima
+    }
+
+    @Test
+    void createAllowsEndDateEqualToDueDate_RN08() {
+        Activity activity = Activity.create(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                null,
+                "Entrega puntual",
+                null,
+                ActivityType.TAREA,
+                DUE,
+                DUE,
+                false,
+                ActivityPriority.MEDIA,
+                null,
+                NOW
+        );
+        assertThat(activity.endDate()).isEqualTo(DUE);
+    }
+
+    @Test
+    void resolveZoneFallsBackToAmericaLimaWhenInvalid() {
+        assertThat(Activity.resolveZone(null)).isEqualTo(ZoneId.of("America/Lima"));
+        assertThat(Activity.resolveZone("  ")).isEqualTo(ZoneId.of("America/Lima"));
+        assertThat(Activity.resolveZone("Invalid/Zone")).isEqualTo(ZoneId.of("America/Lima"));
+        assertThat(Activity.resolveZone("UTC")).isEqualTo(ZoneId.of("UTC"));
     }
 }

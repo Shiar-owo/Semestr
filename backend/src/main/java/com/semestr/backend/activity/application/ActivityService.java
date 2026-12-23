@@ -2,6 +2,8 @@ package com.semestr.backend.activity.application;
 
 import com.semestr.backend.activity.domain.model.Activity;
 import com.semestr.backend.activity.domain.model.ActivityPage;
+import com.semestr.backend.activity.domain.model.ActivityPageView;
+import com.semestr.backend.activity.domain.model.ActivityView;
 import com.semestr.backend.activity.domain.model.CreateActivityCommand;
 import com.semestr.backend.activity.domain.model.UpdateActivityCommand;
 import com.semestr.backend.activity.domain.port.in.CreateActivityUseCase;
@@ -13,8 +15,12 @@ import com.semestr.backend.activity.domain.port.out.ActivityRepository;
 import com.semestr.backend.course.api.CourseOwnershipPort;
 import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.shared.domain.ResourceNotFoundException;
+import com.semestr.backend.user.api.UserAccountPort;
+import com.semestr.backend.user.api.UserCredentialsView;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,21 +43,24 @@ public class ActivityService implements
 
     private final ActivityRepository activityRepository;
     private final CourseOwnershipPort courseOwnershipPort;
+    private final UserAccountPort userAccountPort;
     private final Clock clock;
 
     public ActivityService(
             ActivityRepository activityRepository,
             CourseOwnershipPort courseOwnershipPort,
+            UserAccountPort userAccountPort,
             Clock clock
     ) {
         this.activityRepository = activityRepository;
         this.courseOwnershipPort = courseOwnershipPort;
+        this.userAccountPort = userAccountPort;
         this.clock = clock;
     }
 
     @Override
     @Transactional
-    public Activity createActivity(CreateActivityCommand command) {
+    public ActivityView createActivity(CreateActivityCommand command) {
         UUID activityId = command.id() != null ? command.id() : UUID.randomUUID();
         if (command.id() != null && activityRepository.existsById(activityId)) {
             throw new ConflictException("Ya existe una actividad con el identificador proporcionado");
@@ -59,6 +68,7 @@ public class ActivityService implements
 
         validateCourseOwnership(command.courseId(), command.userId());
 
+        Instant now = Instant.now(clock);
         Activity activity = Activity.create(
                 activityId,
                 command.userId(),
@@ -71,56 +81,73 @@ public class ActivityService implements
                 command.allDay(),
                 command.priority(),
                 command.remindBeforeMinutes(),
-                Instant.now(clock)
+                now
         );
         Activity saved = activityRepository.save(activity);
         log.info(
-                "activity_create_success userId={} activityId={} type={} priority={} hasCourse={}",
+                "activity_create_success userId={} activityId={} type={} priority={} hasCourse={} allDay={} hasEndDate={}",
                 saved.userId(),
                 saved.id(),
                 saved.type(),
                 saved.priority(),
-                saved.courseId() != null
+                saved.courseId() != null,
+                saved.allDay(),
+                saved.endDate() != null
         );
-        return saved;
+        return toView(saved, now, resolveUserZone(command.userId()));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Activity getActivity(UUID userId, UUID activityId) {
-        return findOwnedActivityOrThrow(userId, activityId);
+    public ActivityView getActivity(UUID userId, UUID activityId) {
+        Activity activity = findOwnedActivityOrThrow(userId, activityId);
+        return toView(activity, Instant.now(clock), resolveUserZone(userId));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public ActivityPage listActivities(UUID userId, int page, int size) {
+    public ActivityPageView listActivities(UUID userId, int page, int size) {
         int safePage = Math.max(0, page);
         int safeSize = size <= 0 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
-        return activityRepository.findAllActiveByUserId(userId, safePage, safeSize);
+        ActivityPage result = activityRepository.findAllActiveByUserId(userId, safePage, safeSize);
+        Instant now = Instant.now(clock);
+        ZoneId userZone = resolveUserZone(userId);
+        List<ActivityView> views = result.content().stream()
+                .map(activity -> toView(activity, now, userZone))
+                .toList();
+        return new ActivityPageView(
+                views,
+                result.page(),
+                result.size(),
+                result.totalElements(),
+                result.totalPages()
+        );
     }
 
     @Override
     @Transactional
-    public Activity updateActivity(UpdateActivityCommand command) {
+    public ActivityView updateActivity(UpdateActivityCommand command) {
         Activity current = findOwnedActivityOrThrow(command.userId(), command.activityId());
+        Instant now = Instant.now(clock);
         if (!command.hasChanges()) {
-            return current;
+            return toView(current, now, resolveUserZone(command.userId()));
         }
 
         if (command.courseId().provided() && command.courseId().value() != null) {
             validateCourseOwnership(command.courseId().value(), command.userId());
         }
 
-        Activity updated = current.update(command, Instant.now(clock));
+        Activity updated = current.update(command, now);
         Activity saved = activityRepository.save(updated);
         log.info(
-                "activity_update_success userId={} activityId={} changedFields={} status={}",
+                "activity_update_success userId={} activityId={} changedFields={} status={} allDay={}",
                 saved.userId(),
                 saved.id(),
                 command.providedFieldNames(),
-                saved.status()
+                saved.status(),
+                saved.allDay()
         );
-        return saved;
+        return toView(saved, now, resolveUserZone(command.userId()));
     }
 
     @Override
@@ -144,5 +171,16 @@ public class ActivityService implements
         if (!courseOwnershipPort.existsActiveByIdAndUserId(courseId, userId)) {
             throw new ResourceNotFoundException(COURSE_NOT_FOUND_MESSAGE);
         }
+    }
+
+    private ZoneId resolveUserZone(UUID userId) {
+        return userAccountPort.findActiveById(userId)
+                .map(UserCredentialsView::timezone)
+                .map(Activity::resolveZone)
+                .orElse(Activity.DEFAULT_TIMEZONE);
+    }
+
+    private static ActivityView toView(Activity activity, Instant now, ZoneId userZone) {
+        return new ActivityView(activity, activity.isOverdue(now, userZone));
     }
 }

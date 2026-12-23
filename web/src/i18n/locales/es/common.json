@@ -103,6 +103,7 @@
       "backToAgenda": "Volver a Agenda",
       "noCourse": "Sin curso",
       "noDescription": "Sin descripción adicional.",
+      "allDayBadge": "Todo el día",
       "detail": {
         "loading": "Cargando actividad...",
         "notFoundTitle": "Actividad no encontrada",
@@ -130,7 +131,12 @@
       "form": {
         "titleLabel": "Título",
         "titlePlaceholder": "Ej. Práctica calificada 2",
+        "allDayLabel": "Todo el día",
+        "allDayHint": "Sin hora exacta; vence al terminar el día en tu zona horaria.",
         "dueDateLabel": "Fecha y hora de entrega",
+        "dueDateOnlyLabel": "Fecha de entrega",
+        "endDateLabel": "Fecha y hora de fin (opcional)",
+        "endDateHint": "Útil para exámenes o exposiciones con horario definido (ej. 10:00–12:00).",
         "courseLabel": "Curso",
         "courseNone": "Sin curso asignado",
         "typeLabel": "Tipo",
@@ -146,6 +152,8 @@
         "titleMax": "El título no puede superar los 200 caracteres",
         "dueDateRequired": "La fecha de entrega es obligatoria",
         "dueDateInvalid": "Ingresa una fecha y hora válida",
+        "endDateInvalid": "Ingresa una fecha y hora de fin válida",
+        "endDateBeforeDueDate": "La fecha de fin debe ser igual o posterior a la fecha de entrega",
         "descriptionMax": "La descripción no puede superar los 5000 caracteres"
       }
     },

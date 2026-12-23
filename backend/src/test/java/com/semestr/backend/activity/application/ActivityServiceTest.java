@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import com.semestr.backend.activity.domain.model.Activity;
 import com.semestr.backend.activity.domain.model.ActivityPriority;
 import com.semestr.backend.activity.domain.model.ActivityType;
+import com.semestr.backend.activity.domain.model.ActivityView;
 import com.semestr.backend.activity.domain.model.CreateActivityCommand;
 import com.semestr.backend.activity.domain.model.UpdateActivityCommand;
 import com.semestr.backend.activity.domain.port.out.ActivityRepository;
@@ -18,6 +19,8 @@ import com.semestr.backend.course.api.CourseOwnershipPort;
 import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.shared.domain.FieldPatch;
 import com.semestr.backend.shared.domain.ResourceNotFoundException;
+import com.semestr.backend.user.api.UserAccountPort;
+import com.semestr.backend.user.api.UserCredentialsView;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -33,14 +36,16 @@ class ActivityServiceTest {
 
     private ActivityRepository activityRepository;
     private CourseOwnershipPort courseOwnershipPort;
+    private UserAccountPort userAccountPort;
     private ActivityService service;
 
     @BeforeEach
     void setUp() {
         activityRepository = mock(ActivityRepository.class);
         courseOwnershipPort = mock(CourseOwnershipPort.class);
+        userAccountPort = mock(UserAccountPort.class);
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        service = new ActivityService(activityRepository, courseOwnershipPort, clock);
+        service = new ActivityService(activityRepository, courseOwnershipPort, userAccountPort, clock);
     }
 
     @Test
@@ -89,10 +94,35 @@ class ActivityServiceTest {
                 FieldPatch.absent(), FieldPatch.absent(), FieldPatch.absent()
         );
 
-        Activity result = service.updateActivity(empty);
+        ActivityView result = service.updateActivity(empty);
 
-        assertThat(result).isSameAs(existing);
+        assertThat(result.activity()).isSameAs(existing);
+        assertThat(result.overdue()).isFalse();
         verify(activityRepository, never()).save(any());
+    }
+
+    @Test
+    void getActivityComputesOverdueUsingUserProfileTimezone() {
+        // NOW = 2026-12-23T18:00:00Z -> 2026-12-23 13:00 Lima.
+        // Actividad allDay del 2026-12-22 23:00 Lima (2026-12-23T04:00:00Z).
+        UUID userId = UUID.randomUUID();
+        Activity allDay = Activity.create(
+                UUID.randomUUID(), userId, null, "Entrega ayer Lima", null, ActivityType.TAREA,
+                Instant.parse("2026-12-23T04:00:00Z"), null, true, ActivityPriority.MEDIA, null, NOW
+        );
+        when(activityRepository.findActiveByIdAndUserId(allDay.id(), userId)).thenReturn(Optional.of(allDay));
+
+        // En America/Lima es del 22 dic -> vencida el 23 dic
+        when(userAccountPort.findActiveById(userId)).thenReturn(Optional.of(
+                new UserCredentialsView(userId, "Lucía", "l@u.edu", "hash", "America/Lima", null, null)
+        ));
+        assertThat(service.getActivity(userId, allDay.id()).overdue()).isTrue();
+
+        // En UTC ya era 23 dic -> todavía dentro del día 23 dic
+        when(userAccountPort.findActiveById(userId)).thenReturn(Optional.of(
+                new UserCredentialsView(userId, "Lucía", "l@u.edu", "hash", "UTC", null, null)
+        ));
+        assertThat(service.getActivity(userId, allDay.id()).overdue()).isFalse();
     }
 
     @Test
