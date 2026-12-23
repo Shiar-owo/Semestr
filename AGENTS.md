@@ -64,6 +64,15 @@ docs/      # Requirements, architecture notes, and MCP setup
 
 ## Project Management (Jira) & CI/CD (GitHub Actions)
 
+- **Git Flow, PR & Merge Policy (Mandatory):**
+  - **Per story / task / fix (never commit directly to `develop` or `main`):**
+    1. Always create a new branch from an up-to-date `develop` (`feat/SMTR-XX-short-slug`, `fix/SMTR-XX-...`, `chore/...`, `docs/...`).
+    2. Push the branch to GitHub (`git push -u origin <branch>`).
+    3. Open a Pull Request targeting **`develop`** with the Jira key and matching `Requirements.md` IDs in the title and description (`gh pr create --base develop ...`).
+    4. Wait until all GitHub Actions CI checks pass (`gh pr checks --watch`). Fix any failure on the same branch before merging.
+    5. Merge the PR into `develop` (`gh pr merge --squash`), switch back to `develop`, and pull (`git checkout develop && git pull --ff-only origin develop`) before starting the next branch.
+  - **At the end of every sprint:**
+    - Open a Pull Request from **`develop` → `main`** summarizing all stories/tasks completed in the sprint, wait for CI checks to pass, and merge into `main`.
 - **Jira traceability:** Reference the Jira issue key (e.g., `SMTR-25`) in branch names (`feat/SMTR-25-short-slug`, `fix/SMTR-25-...`), Conventional Commits (`feat(activity): support all-day deadlines [SMTR-32]`), and PR titles/descriptions alongside the matching `Requirements.md` ID (`AUT-xx`, `CUR-xx`, `ACT-xx`).
 - **Jira workspace reference (do not re-discover via MCP):**
   - **MCP Server:** `atlassian-jira` · **Project:** `SMTR` (`Semestr`, Jira Cloud team-managed) · **Board:** `SMTR board` (`board_id: "103"`, type `simple`, sprints enabled).
