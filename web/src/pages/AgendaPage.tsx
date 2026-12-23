@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, ChevronRight, Plus } from 'lucide-react';
+import { CalendarClock, CheckCircle2, ChevronRight, Plus, RotateCcw } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityFormModal } from '@/features/activities/ActivityFormModal';
@@ -13,7 +13,11 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto } from '@/lib/api/schema';
 import type { ActivityPriority, ActivityStatus, ActivityType } from '@/lib/api/types';
-import { DEFAULT_TIMEZONE, normalizeActivityStatus } from '@/lib/date/utc';
+import {
+  DEFAULT_TIMEZONE,
+  isActivityOverdue,
+  normalizeActivityStatus,
+} from '@/lib/date/utc';
 
 const ACTIVITY_TYPES: ActivityType[] = ['TAREA', 'EXAMEN', 'PROYECTO', 'EXPOSICION', 'OTRO'];
 const ACTIVITY_PRIORITIES: ActivityPriority[] = ['ALTA', 'MEDIA', 'BAJA'];
@@ -33,6 +37,8 @@ export function AgendaPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const loadActivities = useCallback(async () => {
     setLoading(true);
@@ -77,6 +83,32 @@ export function AgendaPage() {
     }
   };
 
+  const handleToggleActivityStatus = async (item: ActivityDto) => {
+    const isCompleted = normalizeActivityStatus(item.status) === 'COMPLETADA';
+    setActionError(null);
+    setTogglingId(item.id);
+    try {
+      const result = isCompleted
+        ? await apiClient.POST('/activities/{id}/reopen', {
+            params: { path: { id: item.id } },
+          })
+        : await apiClient.POST('/activities/{id}/complete', {
+            params: { path: { id: item.id } },
+          });
+      if (result.error || !result.data) {
+        setActionError(parseApiError(result.error, t('errors.generic')));
+        return;
+      }
+      setActivities((prev) =>
+        prev.map((current) => (current.id === result.data.id ? result.data : current)),
+      );
+    } catch {
+      setActionError(t('errors.network'));
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -84,18 +116,36 @@ export function AgendaPage() {
           <h1 className="text-2xl font-bold tracking-tight">{t('pages.agenda.title')}</h1>
           <p className="text-sm text-text-secondary mt-1">{t('pages.agenda.subtitle')}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setCreateError(null);
-            setCreateOpen(true);
-          }}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{t('nav.newActivity')}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/completed"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3.5 py-2 text-sm font-semibold"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>{t('pages.activities.viewCompleted')}</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setCreateError(null);
+              setCreateOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('nav.newActivity')}</span>
+          </button>
+        </div>
       </div>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-xl bg-status-overdue-bg border border-status-overdue-border px-4 py-2.5 text-sm text-status-overdue"
+        >
+          {actionError}
+        </div>
+      )}
 
       <div className="rounded-2xl bg-surface-card border border-border-subtle p-4 flex flex-wrap items-center gap-2.5">
         <input
@@ -197,14 +247,49 @@ export function AgendaPage() {
         <ul className="space-y-2.5">
           {activities.map((item) => {
             const status = normalizeActivityStatus(item.status);
+            const isCompleted = status === 'COMPLETADA';
+            const isOverdue = !isCompleted && (item.overdue ?? isActivityOverdue(item, new Date(), timeZone));
+            const isToggling = togglingId === item.id;
             return (
-              <li key={item.id}>
+              <li
+                key={item.id}
+                className={`flex items-center gap-3 rounded-2xl bg-surface-card border p-4 transition-colors ${
+                  isOverdue ? 'border-status-overdue-border' : 'border-border-subtle'
+                }`}
+              >
+                <button
+                  type="button"
+                  disabled={isToggling}
+                  aria-label={
+                    isCompleted
+                      ? t('pages.activities.reopenAria', { title: item.title })
+                      : t('pages.activities.completeAria', { title: item.title })
+                  }
+                  onClick={() => void handleToggleActivityStatus(item)}
+                  className={`shrink-0 rounded-lg p-1.5 cursor-pointer disabled:opacity-60 transition-colors ${
+                    isCompleted
+                      ? 'text-emerald-600 hover:bg-surface-subtle'
+                      : 'text-text-muted hover:text-emerald-600 hover:bg-surface-subtle'
+                  }`}
+                >
+                  {isCompleted ? (
+                    <RotateCcw className="w-4 h-4" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4" />
+                  )}
+                </button>
                 <Link
                   to={`/activities/${item.id}`}
-                  className="flex items-center justify-between gap-4 rounded-2xl bg-surface-card border border-border-subtle p-4 hover:bg-surface-subtle transition-colors"
+                  className="flex-1 min-w-0 flex items-center justify-between gap-4 hover:opacity-85 transition-opacity"
                 >
                   <div className="min-w-0 space-y-1">
-                    <div className="font-semibold text-sm truncate">{item.title}</div>
+                    <div
+                      className={`font-semibold text-sm truncate ${
+                        isCompleted ? 'line-through text-text-muted' : ''
+                      }`}
+                    >
+                      {item.title}
+                    </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
                       <span className="inline-flex items-center gap-1">
                         <CalendarClock className="w-3.5 h-3.5" />
@@ -212,6 +297,11 @@ export function AgendaPage() {
                           {formatActivitySchedule(item, timeZone, t('pages.activities.allDayBadge'))}
                         </span>
                       </span>
+                      {isOverdue && (
+                        <span className="rounded-full bg-status-overdue-bg border border-status-overdue-border text-status-overdue px-2 py-0.5 font-semibold">
+                          {t('pages.activities.overdueBadge')}
+                        </span>
+                      )}
                       {item.allDay && (
                         <span className="rounded-full bg-brand-50 text-brand-text px-2 py-0.5 font-medium">
                           {t('pages.activities.allDayBadge')}

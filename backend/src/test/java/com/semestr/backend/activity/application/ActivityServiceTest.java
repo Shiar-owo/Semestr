@@ -147,4 +147,30 @@ class ActivityServiceTest {
         assertThatThrownBy(() -> service.getActivity(userId, activityId))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    void completeAndReopenActivityHandleIdempotencyAndOverdue() {
+        UUID userId = UUID.randomUUID();
+        Instant pastDue = NOW.minusSeconds(3600);
+        Activity pending = Activity.create(
+                UUID.randomUUID(), userId, null, "Pendiente vencida", null, ActivityType.TAREA,
+                pastDue, null, false, ActivityPriority.ALTA, null, pastDue.minusSeconds(600)
+        );
+        when(activityRepository.findActiveByIdAndUserId(pending.id(), userId)).thenReturn(Optional.of(pending));
+        when(activityRepository.save(any(Activity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userAccountPort.findActiveById(userId)).thenReturn(Optional.of(
+                new UserCredentialsView(userId, "Lucía", "l@u.edu", "hash", "America/Lima", null, null)
+        ));
+
+        ActivityView completedView = service.completeActivity(userId, pending.id());
+        assertThat(completedView.activity().completedAt()).isEqualTo(NOW);
+        assertThat(completedView.overdue()).isFalse();
+
+        when(activityRepository.findActiveByIdAndUserId(pending.id(), userId))
+                .thenReturn(Optional.of(completedView.activity()));
+        ActivityView reopenedView = service.reopenActivity(userId, pending.id());
+        assertThat(reopenedView.activity().completedAt()).isNull();
+        assertThat(reopenedView.activity().dueDate()).isEqualTo(pastDue);
+        assertThat(reopenedView.overdue()).isTrue();
+    }
 }

@@ -16,6 +16,12 @@ interface SpringDataActivityRepository extends JpaRepository<ActivityJpaEntity, 
 
     Page<ActivityJpaEntity> findAllByUserIdAndDeletedAtIsNull(UUID userId, Pageable pageable);
 
+    Page<ActivityJpaEntity> findAllByUserIdAndStatusAndDeletedAtIsNull(
+            UUID userId,
+            String status,
+            Pageable pageable
+    );
+
     long countByUserIdAndCourseIdAndDeletedAtIsNull(UUID userId, UUID courseId);
 
     @Modifying

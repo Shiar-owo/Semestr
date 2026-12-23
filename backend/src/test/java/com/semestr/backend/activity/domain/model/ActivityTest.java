@@ -282,4 +282,29 @@ class ActivityTest {
         assertThat(Activity.resolveZone("Invalid/Zone")).isEqualTo(ZoneId.of("America/Lima"));
         assertThat(Activity.resolveZone("UTC")).isEqualTo(ZoneId.of("UTC"));
     }
+
+    @Test
+    void completeAndReopenPreserveDueDateAndToggleOverdue_RN05_RN07() {
+        ZoneId lima = ZoneId.of("America/Lima");
+        Instant pastDue = Instant.parse("2026-12-10T15:00:00Z");
+        Activity overdueTask = Activity.create(
+                UUID.randomUUID(), UUID.randomUUID(), null, "Vencida", null,
+                ActivityType.TAREA, pastDue, null, false, ActivityPriority.ALTA, null, pastDue.minusSeconds(3600)
+        );
+        assertThat(overdueTask.isOverdue(NOW, lima)).isTrue();
+
+        Activity completed = overdueTask.complete(NOW);
+        assertThat(completed.status()).isEqualTo(ActivityStatus.COMPLETADA);
+        assertThat(completed.completedAt()).isEqualTo(NOW);
+        assertThat(completed.isOverdue(NOW, lima)).isFalse();
+        assertThat(completed.complete(NOW.plusSeconds(60))).isSameAs(completed);
+
+        Instant reopenAt = NOW.plusSeconds(120);
+        Activity reopened = completed.reopen(reopenAt);
+        assertThat(reopened.status()).isEqualTo(ActivityStatus.PENDIENTE);
+        assertThat(reopened.completedAt()).isNull();
+        assertThat(reopened.dueDate()).isEqualTo(pastDue);
+        assertThat(reopened.isOverdue(reopenAt, lima)).isTrue();
+        assertThat(reopened.reopen(reopenAt.plusSeconds(60))).isSameAs(reopened);
+    }
 }

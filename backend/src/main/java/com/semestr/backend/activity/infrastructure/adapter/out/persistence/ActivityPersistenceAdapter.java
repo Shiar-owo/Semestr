@@ -25,6 +25,10 @@ class ActivityPersistenceAdapter implements ActivityRepository, CourseActivityCa
             Sort.Order.asc("dueDate"),
             Sort.Order.asc("createdAt")
     );
+    private static final Sort COMPLETED_SORT = Sort.by(
+            Sort.Order.desc("completedAt"),
+            Sort.Order.desc("updatedAt")
+    );
 
     private final SpringDataActivityRepository jpaRepository;
 
@@ -57,11 +61,21 @@ class ActivityPersistenceAdapter implements ActivityRepository, CourseActivityCa
     }
 
     @Override
-    public ActivityPage findAllActiveByUserId(UUID userId, int page, int size) {
-        Page<ActivityJpaEntity> result = jpaRepository.findAllByUserIdAndDeletedAtIsNull(
-                userId,
-                PageRequest.of(page, size, DEFAULT_SORT)
-        );
+    public ActivityPage findAllActiveByUserId(UUID userId, ActivityStatus status, int page, int size) {
+        Page<ActivityJpaEntity> result;
+        if (status == null) {
+            result = jpaRepository.findAllByUserIdAndDeletedAtIsNull(
+                    userId,
+                    PageRequest.of(page, size, DEFAULT_SORT)
+            );
+        } else {
+            Sort sort = status == ActivityStatus.COMPLETADA ? COMPLETED_SORT : DEFAULT_SORT;
+            result = jpaRepository.findAllByUserIdAndStatusAndDeletedAtIsNull(
+                    userId,
+                    status.name(),
+                    PageRequest.of(page, size, sort)
+            );
+        }
         return new ActivityPage(
                 result.getContent().stream().map(this::toDomain).toList(),
                 result.getNumber(),
