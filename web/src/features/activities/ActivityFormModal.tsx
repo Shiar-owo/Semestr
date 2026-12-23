@@ -1,0 +1,328 @@
+import { useEffect, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { X } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
+import { apiClient } from '@/lib/api/client';
+import type { ActivityDto, CourseDto } from '@/lib/api/schema';
+import type { ActivityPriority, ActivityType } from '@/lib/api/types';
+import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
+import { activitySchema, type ActivityFormValues } from './activitySchema';
+import { getDefaultDueDateLocal, utcIsoToDateTimeLocal } from './dateTimeInput';
+
+const ACTIVITY_TYPES: ActivityType[] = ['TAREA', 'EXAMEN', 'PROYECTO', 'EXPOSICION', 'OTRO'];
+const ACTIVITY_PRIORITIES: ActivityPriority[] = ['ALTA', 'MEDIA', 'BAJA'];
+const REMINDER_OPTIONS = [15, 30, 60, 120, 1440, 2880, 10080] as const;
+
+interface ActivityFormModalProps {
+  open: boolean;
+  activity: ActivityDto | null;
+  timeZone?: string;
+  submitError: string | null;
+  isSubmitting: boolean;
+  onClose: () => void;
+  onSubmit: (values: ActivityFormValues) => Promise<void>;
+}
+
+function getDefaultValues(
+  activity: ActivityDto | null,
+  timeZone: string,
+): ActivityFormValues {
+  if (!activity) {
+    return {
+      title: '',
+      dueDateLocal: getDefaultDueDateLocal(timeZone),
+      courseId: '',
+      type: 'TAREA',
+      priority: 'MEDIA',
+      remindBeforeMinutes: '',
+      description: '',
+    };
+  }
+
+  return {
+    title: activity.title,
+    dueDateLocal: utcIsoToDateTimeLocal(activity.dueDate, timeZone),
+    courseId: activity.courseId ?? '',
+    type: activity.type,
+    priority: activity.priority,
+    remindBeforeMinutes:
+      activity.remindBeforeMinutes !== null && activity.remindBeforeMinutes !== undefined
+        ? String(activity.remindBeforeMinutes)
+        : '',
+    description: activity.description ?? '',
+  };
+}
+
+export function ActivityFormModal({
+  open,
+  activity,
+  timeZone = DEFAULT_TIMEZONE,
+  submitError,
+  isSubmitting,
+  onClose,
+  onSubmit,
+}: ActivityFormModalProps) {
+  const { t } = useTranslation();
+  const isEditing = Boolean(activity);
+  const [courses, setCourses] = useState<CourseDto[]>([]);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<ActivityFormValues>({
+    resolver: zodResolver(activitySchema),
+    defaultValues: getDefaultValues(activity, timeZone),
+  });
+
+  useEffect(() => {
+    if (open) {
+      reset(getDefaultValues(activity, timeZone));
+    }
+  }, [activity, open, reset, timeZone]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { data } = await apiClient.GET('/courses', {
+          params: { query: { archived: false } },
+        });
+        if (!cancelled && data) {
+          setCourses([...data].sort((a, b) => a.name.localeCompare(b.name, 'es')));
+        }
+      } catch {
+        // Silencioso: el curso es opcional y el usuario puede guardar sin él.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, isSubmitting, onClose]);
+
+  if (!open) {
+    return null;
+  }
+
+  const titleId = isEditing ? 'edit-activity-modal-title' : 'create-activity-modal-title';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+      role="presentation"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-surface-card border border-border-subtle p-6 shadow-xl"
+      >
+        <div className="flex items-start justify-between gap-4 mb-5">
+          <div>
+            <h2 id={titleId} className="text-lg font-bold tracking-tight">
+              {isEditing ? t('pages.activities.editTitle') : t('pages.activities.createTitle')}
+            </h2>
+            <p className="text-xs text-text-secondary mt-0.5">
+              {isEditing
+                ? t('pages.activities.editSubtitle')
+                : t('pages.activities.createSubtitle')}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('pages.activities.cancel')}
+            className="rounded-lg p-1.5 text-text-muted hover:bg-surface-subtle hover:text-text-primary cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+          <RequiredFieldsNote />
+          {submitError && (
+            <div
+              role="alert"
+              className="rounded-xl bg-status-overdue-bg border border-status-overdue-border px-3.5 py-2.5 text-sm text-status-overdue"
+            >
+              {submitError}
+            </div>
+          )}
+
+          <div>
+            <FormLabel htmlFor="activity-title" required>
+              {t('pages.activities.form.titleLabel')}
+            </FormLabel>
+            <input
+              id="activity-title"
+              type="text"
+              required
+              placeholder={t('pages.activities.form.titlePlaceholder')}
+              aria-invalid={Boolean(errors.title)}
+              className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              {...register('title')}
+            />
+            {errors.title && (
+              <p role="alert" className="mt-1 text-xs text-status-overdue">
+                {errors.title.message}
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <FormLabel htmlFor="activity-due-date" required>
+                {t('pages.activities.form.dueDateLabel')}
+              </FormLabel>
+              <input
+                id="activity-due-date"
+                type="datetime-local"
+                required
+                aria-invalid={Boolean(errors.dueDateLocal)}
+                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                {...register('dueDateLocal')}
+              />
+              {errors.dueDateLocal && (
+                <p role="alert" className="mt-1 text-xs text-status-overdue">
+                  {errors.dueDateLocal.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <FormLabel htmlFor="activity-course">
+                {t('pages.activities.form.courseLabel')}
+              </FormLabel>
+              <select
+                id="activity-course"
+                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                {...register('courseId')}
+              >
+                <option value="">{t('pages.activities.form.courseNone')}</option>
+                {courses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <FormLabel htmlFor="activity-type">
+                {t('pages.activities.form.typeLabel')}
+              </FormLabel>
+              <select
+                id="activity-type"
+                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                {...register('type')}
+              >
+                {ACTIVITY_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {t(`activityType.${type}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <FormLabel htmlFor="activity-priority">
+                {t('pages.activities.form.priorityLabel')}
+              </FormLabel>
+              <select
+                id="activity-priority"
+                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                {...register('priority')}
+              >
+                {ACTIVITY_PRIORITIES.map((priority) => (
+                  <option key={priority} value={priority}>
+                    {t(`priority.${priority}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <FormLabel htmlFor="activity-reminder">
+              {t('pages.activities.form.reminderLabel')}
+            </FormLabel>
+            <select
+              id="activity-reminder"
+              className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              {...register('remindBeforeMinutes')}
+            >
+              <option value="">{t('pages.activities.form.reminderUseDefault')}</option>
+              {REMINDER_OPTIONS.map((minutes) => (
+                <option key={minutes} value={String(minutes)}>
+                  {t(`pages.profile.reminderOptions.${minutes}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <FormLabel htmlFor="activity-description">
+              {t('pages.activities.form.descriptionLabel')}
+            </FormLabel>
+            <textarea
+              id="activity-description"
+              rows={3}
+              placeholder={t('pages.activities.form.descriptionPlaceholder')}
+              aria-invalid={Boolean(errors.description)}
+              className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+              {...register('description')}
+            />
+            {errors.description && (
+              <p role="alert" className="mt-1 text-xs text-status-overdue">
+                {errors.description.message}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-border-subtle">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="rounded-xl border border-border-subtle px-4 py-2 text-sm font-semibold text-text-secondary hover:bg-surface-subtle cursor-pointer"
+            >
+              {t('pages.activities.cancel')}
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white px-4 py-2 text-sm font-semibold transition-colors cursor-pointer"
+            >
+              {isSubmitting
+                ? t('pages.activities.saving')
+                : isEditing
+                  ? t('pages.activities.saveChanges')
+                  : t('pages.activities.createAction')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

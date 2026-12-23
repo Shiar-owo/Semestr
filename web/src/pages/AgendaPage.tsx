@@ -1,6 +1,16 @@
+import { useCallback, useEffect, useState } from 'react';
+import { CalendarClock, ChevronRight, Plus } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { ActivityFormModal } from '@/features/activities/ActivityFormModal';
+import type { ActivityFormValues } from '@/features/activities/activitySchema';
+import { dateTimeLocalToUtcIso } from '@/features/activities/dateTimeInput';
 import { useAgendaFilters } from '@/features/agenda/useAgendaFilters';
+import { useAuth } from '@/features/auth/AuthContext';
+import { apiClient, parseApiError } from '@/lib/api/client';
+import type { ActivityDto } from '@/lib/api/schema';
 import type { ActivityPriority, ActivityStatus, ActivityType } from '@/lib/api/types';
+import { DEFAULT_TIMEZONE, formatUtcInTimeZone, normalizeActivityStatus } from '@/lib/date/utc';
 
 const ACTIVITY_TYPES: ActivityType[] = ['TAREA', 'EXAMEN', 'PROYECTO', 'EXPOSICION', 'OTRO'];
 const ACTIVITY_PRIORITIES: ActivityPriority[] = ['ALTA', 'MEDIA', 'BAJA'];
@@ -8,13 +18,89 @@ const ACTIVITY_STATUSES: ActivityStatus[] = ['PENDIENTE', 'COMPLETADA'];
 
 export function AgendaPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const { filters, setFilter, resetFilters, activeFilterCount } = useAgendaFilters();
+  const timeZone = user?.timezone || DEFAULT_TIMEZONE;
+
+  const [activities, setActivities] = useState<ActivityDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+
+  const loadActivities = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const { data, error } = await apiClient.GET('/activities', {
+        params: { query: { page: 0, size: 50 } },
+      });
+      if (error || !data) {
+        setLoadError(parseApiError(error, t('pages.agenda.loadError')));
+        return;
+      }
+      setActivities(data.content);
+    } catch {
+      setLoadError(t('errors.network'));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => {
+    void loadActivities();
+  }, [loadActivities]);
+
+  const handleCreateActivity = async (values: ActivityFormValues) => {
+    setCreateError(null);
+    setIsCreating(true);
+    try {
+      const remindRaw = values.remindBeforeMinutes.trim();
+      const { data, error } = await apiClient.POST('/activities', {
+        body: {
+          title: values.title.trim(),
+          dueDate: dateTimeLocalToUtcIso(values.dueDateLocal, timeZone),
+          courseId: values.courseId.trim() || null,
+          type: values.type,
+          priority: values.priority,
+          remindBeforeMinutes: remindRaw ? Number.parseInt(remindRaw, 10) : null,
+          description: values.description.trim() || null,
+        },
+      });
+      if (error || !data) {
+        setCreateError(parseApiError(error, t('errors.generic')));
+        return;
+      }
+      setCreateOpen(false);
+      navigate(`/activities/${data.id}`);
+    } catch {
+      setCreateError(t('errors.network'));
+    } finally {
+      setIsCreating(false);
+    }
+  };
 
   return (
     <section className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t('pages.agenda.title')}</h1>
-        <p className="text-sm text-text-secondary mt-1">{t('pages.agenda.subtitle')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">{t('pages.agenda.title')}</h1>
+          <p className="text-sm text-text-secondary mt-1">{t('pages.agenda.subtitle')}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setCreateError(null);
+            setCreateOpen(true);
+          }}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>{t('nav.newActivity')}</span>
+        </button>
       </div>
 
       <div className="rounded-2xl bg-surface-card border border-border-subtle p-4 flex flex-wrap items-center gap-2.5">
@@ -80,9 +166,84 @@ export function AgendaPage() {
         )}
       </div>
 
-      <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 text-sm text-text-muted">
-        {t('pages.agenda.evolutionHint')}
-      </div>
+      {loading && (
+        <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 text-sm text-text-muted">
+          {t('pages.agenda.loading')}
+        </div>
+      )}
+
+      {!loading && loadError && (
+        <div
+          role="alert"
+          className="rounded-2xl bg-status-overdue-bg border border-status-overdue-border p-5 text-sm text-status-overdue"
+        >
+          {loadError}
+        </div>
+      )}
+
+      {!loading && !loadError && activities.length === 0 && (
+        <div className="rounded-2xl bg-surface-card border border-border-subtle p-8 text-center space-y-3">
+          <h2 className="text-base font-bold">{t('pages.agenda.emptyTitle')}</h2>
+          <p className="text-sm text-text-secondary">{t('pages.agenda.emptySubtitle')}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setCreateError(null);
+              setCreateOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 text-sm font-semibold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('pages.agenda.emptyCta')}</span>
+          </button>
+        </div>
+      )}
+
+      {!loading && !loadError && activities.length > 0 && (
+        <ul className="space-y-2.5">
+          {activities.map((item) => {
+            const status = normalizeActivityStatus(item.status);
+            return (
+              <li key={item.id}>
+                <Link
+                  to={`/activities/${item.id}`}
+                  className="flex items-center justify-between gap-4 rounded-2xl bg-surface-card border border-border-subtle p-4 hover:bg-surface-subtle transition-colors"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="font-semibold text-sm truncate">{item.title}</div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                      <span className="inline-flex items-center gap-1">
+                        <CalendarClock className="w-3.5 h-3.5" />
+                        <span>{formatUtcInTimeZone(item.dueDate, timeZone)}</span>
+                      </span>
+                      <span className="rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 font-medium">
+                        {t(`activityType.${item.type}`)}
+                      </span>
+                      <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-medium">
+                        {t(`priority.${item.priority}`)}
+                      </span>
+                      <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-medium">
+                        {t(`status.${status}`)}
+                      </span>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <ActivityFormModal
+        open={createOpen}
+        activity={null}
+        timeZone={timeZone}
+        submitError={createError}
+        isSubmitting={isCreating}
+        onClose={() => setCreateOpen(false)}
+        onSubmit={handleCreateActivity}
+      />
     </section>
   );
 }

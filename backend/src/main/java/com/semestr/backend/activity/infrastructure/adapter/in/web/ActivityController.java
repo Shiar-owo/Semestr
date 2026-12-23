@@ -1,0 +1,225 @@
+package com.semestr.backend.activity.infrastructure.adapter.in.web;
+
+import com.semestr.backend.activity.domain.model.Activity;
+import com.semestr.backend.activity.domain.model.ActivityPage;
+import com.semestr.backend.activity.domain.port.in.CreateActivityUseCase;
+import com.semestr.backend.activity.domain.port.in.DeleteActivityUseCase;
+import com.semestr.backend.activity.domain.port.in.GetActivityUseCase;
+import com.semestr.backend.activity.domain.port.in.ListActivitiesUseCase;
+import com.semestr.backend.activity.domain.port.in.UpdateActivityUseCase;
+import com.semestr.backend.shared.api.ApiErrorResponse;
+import com.semestr.backend.shared.infrastructure.security.CurrentUserId;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.UUID;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/activities")
+@Tag(name = "Actividades", description = "Gestión de actividades académicas propias del estudiante")
+public class ActivityController {
+
+    private final CreateActivityUseCase createActivityUseCase;
+    private final GetActivityUseCase getActivityUseCase;
+    private final ListActivitiesUseCase listActivitiesUseCase;
+    private final UpdateActivityUseCase updateActivityUseCase;
+    private final DeleteActivityUseCase deleteActivityUseCase;
+
+    public ActivityController(
+            CreateActivityUseCase createActivityUseCase,
+            GetActivityUseCase getActivityUseCase,
+            ListActivitiesUseCase listActivitiesUseCase,
+            UpdateActivityUseCase updateActivityUseCase,
+            DeleteActivityUseCase deleteActivityUseCase
+    ) {
+        this.createActivityUseCase = createActivityUseCase;
+        this.getActivityUseCase = getActivityUseCase;
+        this.listActivitiesUseCase = listActivitiesUseCase;
+        this.updateActivityUseCase = updateActivityUseCase;
+        this.deleteActivityUseCase = deleteActivityUseCase;
+    }
+
+    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Listar actividades propias",
+            description = "Devuelve una página de las actividades activas del usuario autenticado."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de actividades obtenida correctamente"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Parámetros de paginación inválidos",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autenticado o token inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
+    public ResponseEntity<PagedActivitiesResponse> listActivities(
+            @CurrentUserId UUID userId,
+            @Parameter(description = "Número de página (0-based)")
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @Parameter(description = "Tamaño de página (1-100)")
+            @RequestParam(name = "size", defaultValue = "20") int size
+    ) {
+        ActivityPage result = listActivitiesUseCase.listActivities(userId, page, size);
+        return ResponseEntity.ok(PagedActivitiesResponse.from(result));
+    }
+
+    @PostMapping(
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    @Operation(
+            summary = "Crear una actividad",
+            description = "Crea una actividad académica asociada al usuario autenticado. Permite UUID opcional generado por el cliente."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Actividad creada correctamente"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos inválidos",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autenticado o token inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "El curso asociado no existe o no pertenece al usuario",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "El identificador de la actividad ya existe",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
+    public ResponseEntity<ActivityResponse> createActivity(
+            @CurrentUserId UUID userId,
+            @Valid @RequestBody CreateActivityRequest request
+    ) {
+        Activity created = createActivityUseCase.createActivity(request.toCommand(userId));
+        URI location = URI.create("/api/v1/activities/" + created.id());
+        return ResponseEntity.created(location).body(ActivityResponse.from(created));
+    }
+
+    @GetMapping(path = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Obtener detalle de una actividad",
+            description = "Devuelve la actividad solicitada si pertenece al usuario autenticado."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Actividad encontrada"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Identificador inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autenticado o token inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Actividad no encontrada",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
+    public ResponseEntity<ActivityResponse> getActivity(
+            @CurrentUserId UUID userId,
+            @PathVariable UUID id
+    ) {
+        Activity activity = getActivityUseCase.getActivity(userId, id);
+        return ResponseEntity.ok(ActivityResponse.from(activity));
+    }
+
+    @PatchMapping(
+            path = "/{id}",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    @Operation(
+            summary = "Actualizar una actividad",
+            description = "Actualiza parcialmente los campos proporcionados. Enviar null en courseId, description, endDate o remindBeforeMinutes limpia el valor."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Actividad actualizada correctamente"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos o identificador inválidos",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autenticado o token inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Actividad o curso asociado no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
+    public ResponseEntity<ActivityResponse> updateActivity(
+            @CurrentUserId UUID userId,
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateActivityRequest request
+    ) {
+        Activity updated = updateActivityUseCase.updateActivity(request.toCommand(id, userId));
+        return ResponseEntity.ok(ActivityResponse.from(updated));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(
+            summary = "Eliminar una actividad",
+            description = "Elimina lógicamente (soft delete) la actividad si pertenece al usuario autenticado."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Actividad eliminada correctamente"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Identificador inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autenticado o token inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Actividad no encontrada",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
+    public ResponseEntity<Void> deleteActivity(
+            @CurrentUserId UUID userId,
+            @PathVariable UUID id
+    ) {
+        deleteActivityUseCase.deleteActivity(userId, id);
+        return ResponseEntity.noContent().build();
+    }
+}

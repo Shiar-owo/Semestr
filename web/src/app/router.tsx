@@ -3,6 +3,7 @@ import { RequireAuth } from '@/features/auth/RequireAuth';
 import { AppShell } from './AppShell';
 import { TodayPage } from '@/pages/TodayPage';
 import { AgendaPage } from '@/pages/AgendaPage';
+import { ActivityDetailPage } from '@/pages/ActivityDetailPage';
 import { CalendarPage } from '@/pages/CalendarPage';
 import { CoursesPage } from '@/pages/CoursesPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -20,6 +21,7 @@ export const appRoutes = [
     children: [
       { index: true, element: <TodayPage /> },
       { path: 'agenda', element: <AgendaPage /> },
+      { path: 'activities/:id', element: <ActivityDetailPage /> },
       { path: 'calendar', element: <CalendarPage /> },
       { path: 'courses', element: <CoursesPage /> },
       { path: 'profile', element: <ProfilePage /> },
