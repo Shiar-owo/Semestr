@@ -320,6 +320,7 @@ export interface paths {
           from?: string;
           to?: string;
           q?: string;
+          include_archived_courses?: boolean;
           page?: number;
           size?: number;
           sort?: string;

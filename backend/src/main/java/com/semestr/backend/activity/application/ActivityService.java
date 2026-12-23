@@ -1,8 +1,10 @@
 package com.semestr.backend.activity.application;
 
 import com.semestr.backend.activity.domain.model.Activity;
+import com.semestr.backend.activity.domain.model.ActivityFilterQuery;
 import com.semestr.backend.activity.domain.model.ActivityPage;
 import com.semestr.backend.activity.domain.model.ActivityPageView;
+import com.semestr.backend.activity.domain.model.ActivitySearchCriteria;
 import com.semestr.backend.activity.domain.model.ActivityStatus;
 import com.semestr.backend.activity.domain.model.ActivityView;
 import com.semestr.backend.activity.domain.model.CreateActivityCommand;
@@ -16,6 +18,7 @@ import com.semestr.backend.activity.domain.port.in.ReopenActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.UpdateActivityUseCase;
 import com.semestr.backend.activity.domain.port.out.ActivityRepository;
 import com.semestr.backend.course.api.CourseOwnershipPort;
+import com.semestr.backend.shared.domain.BusinessRuleViolationException;
 import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.shared.domain.ResourceNotFoundException;
 import com.semestr.backend.user.api.UserAccountPort;
@@ -24,6 +27,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +50,15 @@ public class ActivityService implements
     private static final String COURSE_NOT_FOUND_MESSAGE = "No se encontró el curso asociado";
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int MAX_PAGE_SIZE = 100;
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "dueDate",
+            "endDate",
+            "createdAt",
+            "updatedAt",
+            "completedAt",
+            "title",
+            "priority"
+    );
 
     private final ActivityRepository activityRepository;
     private final CourseOwnershipPort courseOwnershipPort;
@@ -111,12 +125,38 @@ public class ActivityService implements
 
     @Override
     @Transactional(readOnly = true)
-    public ActivityPageView listActivities(UUID userId, ActivityStatus status, int page, int size) {
-        int safePage = Math.max(0, page);
-        int safeSize = size <= 0 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
-        ActivityPage result = activityRepository.findAllActiveByUserId(userId, status, safePage, safeSize);
+    public ActivityPageView listActivities(UUID userId, ActivityFilterQuery query) {
+        query.validate();
+        int safePage = Math.max(0, query.page());
+        int safeSize = query.size() <= 0 ? DEFAULT_PAGE_SIZE : Math.min(query.size(), MAX_PAGE_SIZE);
         Instant now = Instant.now(clock);
         ZoneId userZone = resolveUserZone(userId);
+        Instant startOfTodayUtc = now.atZone(userZone).toLocalDate().atStartOfDay(userZone).toInstant();
+        String queryText = normalizeQueryText(query.q());
+        Set<UUID> excludedCourseIds = Boolean.FALSE.equals(query.includeArchivedCourses())
+                ? courseOwnershipPort.findArchivedCourseIdsByUserId(userId)
+                : Set.of();
+
+        ParsedSort sort = parseSort(query.sort(), query.status());
+        ActivitySearchCriteria criteria = new ActivitySearchCriteria(
+                query.status(),
+                query.overdue(),
+                query.courseId(),
+                query.type(),
+                query.priority(),
+                query.from(),
+                query.to(),
+                queryText,
+                excludedCourseIds,
+                now,
+                startOfTodayUtc,
+                safePage,
+                safeSize,
+                sort.field(),
+                sort.ascending()
+        );
+
+        ActivityPage result = activityRepository.findAllActiveByCriteria(userId, criteria);
         List<ActivityView> views = result.content().stream()
                 .map(activity -> toView(activity, now, userZone))
                 .toList();
@@ -216,5 +256,41 @@ public class ActivityService implements
 
     private static ActivityView toView(Activity activity, Instant now, ZoneId userZone) {
         return new ActivityView(activity, activity.isOverdue(now, userZone));
+    }
+
+    private static String normalizeQueryText(String rawQuery) {
+        if (rawQuery == null || rawQuery.isBlank()) {
+            return null;
+        }
+        return rawQuery.trim();
+    }
+
+    private static ParsedSort parseSort(String rawSort, ActivityStatus status) {
+        if (rawSort == null || rawSort.isBlank()) {
+            if (status == ActivityStatus.COMPLETADA) {
+                return new ParsedSort("completedAt", false);
+            }
+            return new ParsedSort("dueDate", true);
+        }
+        String[] parts = rawSort.trim().split(",");
+        String field = parts[0].trim();
+        if (!ALLOWED_SORT_FIELDS.contains(field)) {
+            throw new BusinessRuleViolationException("Parámetro de ordenamiento inválido");
+        }
+        boolean ascending = true;
+        if (parts.length == 2) {
+            String dir = parts[1].trim().toLowerCase(Locale.ROOT);
+            if ("desc".equals(dir)) {
+                ascending = false;
+            } else if (!"asc".equals(dir)) {
+                throw new BusinessRuleViolationException("Parámetro de ordenamiento inválido");
+            }
+        } else if (parts.length > 2) {
+            throw new BusinessRuleViolationException("Parámetro de ordenamiento inválido");
+        }
+        return new ParsedSort(field, ascending);
+    }
+
+    private record ParsedSort(String field, boolean ascending) {
     }
 }

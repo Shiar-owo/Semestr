@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, CheckCircle2, ChevronRight, Plus, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  CalendarClock,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Plus,
+  RotateCcw,
+} from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityFormModal } from '@/features/activities/ActivityFormModal';
@@ -8,10 +16,11 @@ import {
   buildActivityPayload,
   formatActivitySchedule,
 } from '@/features/activities/dateTimeInput';
+import { groupAgendaActivities } from '@/features/agenda/groupActivities';
 import { useAgendaFilters } from '@/features/agenda/useAgendaFilters';
 import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
-import type { ActivityDto } from '@/lib/api/schema';
+import type { ActivityDto, CourseDto } from '@/lib/api/schema';
 import type { ActivityPriority, ActivityStatus, ActivityType } from '@/lib/api/types';
 import {
   DEFAULT_TIMEZONE,
@@ -27,12 +36,17 @@ export function AgendaPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { filters, setFilter, resetFilters, activeFilterCount } = useAgendaFilters();
+  const { filters, setFilter, resetFilters, activeFilterCount, toQueryParams } =
+    useAgendaFilters();
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
 
   const [activities, setActivities] = useState<ActivityDto[]>([]);
+  const [courses, setCourses] = useState<CourseDto[]>([]);
+  const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [searchInput, setSearchInput] = useState(filters.q ?? '');
+  const [completedExpanded, setCompletedExpanded] = useState(filters.status === 'COMPLETADA');
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -40,28 +54,93 @@ export function AgendaPage() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const courseMap = useMemo(() => {
+    const map = new Map<string, CourseDto>();
+    for (const course of courses) {
+      map.set(course.id, course);
+    }
+    return map;
+  }, [courses]);
+
+  // Mantener input sincronizado cuando se limpian filtros o cambia la URL
+  useEffect(() => {
+    setSearchInput(filters.q ?? '');
+  }, [filters.q]);
+
+  // Debounce de búsqueda q hacia la capa encapsulada de filtros (§8)
+  useEffect(() => {
+    const current = filters.q ?? '';
+    if (searchInput === current) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setFilter('q', searchInput.trim() || undefined);
+      setFilter('page', undefined);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [filters.q, searchInput, setFilter]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await apiClient.GET('/courses', {
+          params: { query: { archived: false } },
+        });
+        if (!cancelled && result?.data) {
+          setCourses([...result.data].sort((a, b) => a.name.localeCompare(b.name, 'es')));
+        }
+      } catch {
+        // Silencioso: el listado de actividades funciona incluso sin selector de cursos.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const loadActivities = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const { data, error } = await apiClient.GET('/activities', {
-        params: { query: { page: 0, size: 50 } },
+      const apiQuery = toQueryParams();
+      const result = await apiClient.GET('/activities', {
+        params: {
+          query: {
+            ...apiQuery,
+            page: filters.page ?? 0,
+            size: filters.size ?? 50,
+            include_archived_courses: filters.courseId ? undefined : false,
+          },
+        },
       });
-      if (error || !data) {
-        setLoadError(parseApiError(error, t('pages.agenda.loadError')));
+      if (!result || result.error || !result.data) {
+        setLoadError(parseApiError(result?.error, t('pages.agenda.loadError')));
         return;
       }
-      setActivities(data.content);
+      setActivities(result.data.content);
+      setTotalPages(result.data.totalPages);
     } catch {
       setLoadError(t('errors.network'));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [filters.courseId, filters.page, filters.size, t, toQueryParams]);
 
   useEffect(() => {
     void loadActivities();
   }, [loadActivities]);
+
+  useEffect(() => {
+    if (filters.status === 'COMPLETADA') {
+      setCompletedExpanded(true);
+    }
+  }, [filters.status]);
+
+  const grouped = useMemo(
+    () => groupAgendaActivities(activities, timeZone),
+    [activities, timeZone],
+  );
 
   const handleCreateActivity = async (values: ActivityFormValues) => {
     setCreateError(null);
@@ -109,6 +188,95 @@ export function AgendaPage() {
     }
   };
 
+  const renderActivityCard = (item: ActivityDto) => {
+    const status = normalizeActivityStatus(item.status);
+    const isCompleted = status === 'COMPLETADA';
+    const isOverdue = !isCompleted && (item.overdue ?? isActivityOverdue(item, new Date(), timeZone));
+    const isToggling = togglingId === item.id;
+    const course = item.courseId ? courseMap.get(item.courseId) : undefined;
+
+    return (
+      <li
+        key={item.id}
+        className={`flex items-center gap-3 rounded-2xl bg-surface-card border p-4 transition-colors ${
+          isOverdue ? 'border-status-overdue-border' : 'border-border-subtle'
+        }`}
+      >
+        <button
+          type="button"
+          disabled={isToggling}
+          aria-label={
+            isCompleted
+              ? t('pages.activities.reopenAria', { title: item.title })
+              : t('pages.activities.completeAria', { title: item.title })
+          }
+          onClick={() => void handleToggleActivityStatus(item)}
+          className={`shrink-0 rounded-lg p-1.5 cursor-pointer disabled:opacity-60 transition-colors ${
+            isCompleted
+              ? 'text-emerald-600 hover:bg-surface-subtle'
+              : 'text-text-muted hover:text-emerald-600 hover:bg-surface-subtle'
+          }`}
+        >
+          {isCompleted ? (
+            <RotateCcw className="w-4 h-4" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4" />
+          )}
+        </button>
+        <Link
+          to={`/activities/${item.id}`}
+          className="flex-1 min-w-0 flex items-center justify-between gap-4 hover:opacity-85 transition-opacity"
+        >
+          <div className="min-w-0 space-y-1">
+            <div
+              className={`font-semibold text-sm truncate ${
+                isCompleted ? 'line-through text-text-muted' : ''
+              }`}
+            >
+              {item.title}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+              <span className="inline-flex items-center gap-1">
+                <CalendarClock className="w-3.5 h-3.5" />
+                <span>
+                  {formatActivitySchedule(item, timeZone, t('pages.activities.allDayBadge'))}
+                </span>
+              </span>
+              {course && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 font-medium text-text-secondary">
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: course.color }}
+                  />
+                  <span>{course.name}</span>
+                </span>
+              )}
+              {isOverdue && (
+                <span className="rounded-full bg-status-overdue-bg border border-status-overdue-border text-status-overdue px-2 py-0.5 font-semibold">
+                  {t('pages.activities.overdueBadge')}
+                </span>
+              )}
+              {item.allDay && (
+                <span className="rounded-full bg-brand-50 text-brand-text px-2 py-0.5 font-medium">
+                  {t('pages.activities.allDayBadge')}
+                </span>
+              )}
+              <span className="rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 font-medium">
+                {t(`activityType.${item.type}`)}
+              </span>
+              <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-medium">
+                {t(`priority.${item.priority}`)}
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
+        </Link>
+      </li>
+    );
+  };
+
+  const currentPage = filters.page ?? 0;
+
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -138,29 +306,41 @@ export function AgendaPage() {
         </div>
       </div>
 
-      {actionError && (
-        <div
-          role="alert"
-          className="rounded-xl bg-status-overdue-bg border border-status-overdue-border px-4 py-2.5 text-sm text-status-overdue"
-        >
-          {actionError}
-        </div>
-      )}
-
+      {/* Barra de filtros encapsulada (§8) */}
       <div className="rounded-2xl bg-surface-card border border-border-subtle p-4 flex flex-wrap items-center gap-2.5">
         <input
           type="search"
           aria-label={t('filters.searchPlaceholder')}
           placeholder={t('filters.searchPlaceholder')}
-          value={filters.q ?? ''}
-          onChange={(e) => setFilter('q', e.target.value || undefined)}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
           className="flex-1 min-w-52 rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-sm"
         />
 
         <select
+          aria-label={t('filters.course')}
+          value={filters.courseId ?? ''}
+          onChange={(e) => {
+            setFilter('courseId', e.target.value || undefined);
+            setFilter('page', undefined);
+          }}
+          className="rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-sm"
+        >
+          <option value="">{t('filters.allCourses')}</option>
+          {courses.map((course) => (
+            <option key={course.id} value={course.id}>
+              {course.name}
+            </option>
+          ))}
+        </select>
+
+        <select
           aria-label={t('filters.status')}
           value={filters.status ?? ''}
-          onChange={(e) => setFilter('status', (e.target.value as ActivityStatus) || undefined)}
+          onChange={(e) => {
+            setFilter('status', (e.target.value as ActivityStatus) || undefined);
+            setFilter('page', undefined);
+          }}
           className="rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-sm"
         >
           <option value="">{t('filters.allStatuses')}</option>
@@ -174,7 +354,10 @@ export function AgendaPage() {
         <select
           aria-label={t('filters.type')}
           value={filters.type ?? ''}
-          onChange={(e) => setFilter('type', (e.target.value as ActivityType) || undefined)}
+          onChange={(e) => {
+            setFilter('type', (e.target.value as ActivityType) || undefined);
+            setFilter('page', undefined);
+          }}
           className="rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-sm"
         >
           <option value="">{t('filters.allTypes')}</option>
@@ -188,7 +371,10 @@ export function AgendaPage() {
         <select
           aria-label={t('filters.priority')}
           value={filters.priority ?? ''}
-          onChange={(e) => setFilter('priority', (e.target.value as ActivityPriority) || undefined)}
+          onChange={(e) => {
+            setFilter('priority', (e.target.value as ActivityPriority) || undefined);
+            setFilter('page', undefined);
+          }}
           className="rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-sm"
         >
           <option value="">{t('filters.allPriorities')}</option>
@@ -199,16 +385,44 @@ export function AgendaPage() {
           ))}
         </select>
 
+        <button
+          type="button"
+          aria-pressed={filters.overdue === true}
+          onClick={() => {
+            setFilter('overdue', filters.overdue === true ? undefined : true);
+            setFilter('page', undefined);
+          }}
+          className={`rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer transition-colors ${
+            filters.overdue === true
+              ? 'border-status-overdue-border bg-status-overdue-bg text-status-overdue'
+              : 'border-border-subtle bg-surface-subtle text-text-secondary hover:text-text-primary'
+          }`}
+        >
+          {t('filters.overdueOnly')}
+        </button>
+
         {activeFilterCount > 0 && (
           <button
             type="button"
-            onClick={resetFilters}
+            onClick={() => {
+              setSearchInput('');
+              resetFilters();
+            }}
             className="rounded-lg border border-border-subtle px-3 py-2 text-xs font-semibold text-text-secondary hover:bg-surface-subtle cursor-pointer"
           >
             {t('filters.clear')} ({t('filters.activeCount', { count: activeFilterCount })})
           </button>
         )}
       </div>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-xl bg-status-overdue-bg border border-status-overdue-border px-4 py-2.5 text-sm text-status-overdue"
+        >
+          {actionError}
+        </div>
+      )}
 
       {loading && (
         <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 text-sm text-text-muted">
@@ -227,103 +441,131 @@ export function AgendaPage() {
 
       {!loading && !loadError && activities.length === 0 && (
         <div className="rounded-2xl bg-surface-card border border-border-subtle p-8 text-center space-y-3">
-          <h2 className="text-base font-bold">{t('pages.agenda.emptyTitle')}</h2>
-          <p className="text-sm text-text-secondary">{t('pages.agenda.emptySubtitle')}</p>
-          <button
-            type="button"
-            onClick={() => {
-              setCreateError(null);
-              setCreateOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 text-sm font-semibold cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('pages.agenda.emptyCta')}</span>
-          </button>
+          {activeFilterCount > 0 ? (
+            <>
+              <h2 className="text-base font-bold">{t('pages.agenda.emptyFilteredTitle')}</h2>
+              <p className="text-sm text-text-secondary">
+                {t('pages.agenda.emptyFilteredSubtitle')}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput('');
+                  resetFilters();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle px-4 py-2 text-sm font-semibold hover:bg-surface-subtle cursor-pointer"
+              >
+                {t('filters.clear')}
+              </button>
+            </>
+          ) : (
+            <>
+              <h2 className="text-base font-bold">{t('pages.agenda.emptyTitle')}</h2>
+              <p className="text-sm text-text-secondary">{t('pages.agenda.emptySubtitle')}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateError(null);
+                  setCreateOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 text-sm font-semibold cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{t('pages.agenda.emptyCta')}</span>
+              </button>
+            </>
+          )}
         </div>
       )}
 
       {!loading && !loadError && activities.length > 0 && (
-        <ul className="space-y-2.5">
-          {activities.map((item) => {
-            const status = normalizeActivityStatus(item.status);
-            const isCompleted = status === 'COMPLETADA';
-            const isOverdue = !isCompleted && (item.overdue ?? isActivityOverdue(item, new Date(), timeZone));
-            const isToggling = togglingId === item.id;
-            return (
-              <li
-                key={item.id}
-                className={`flex items-center gap-3 rounded-2xl bg-surface-card border p-4 transition-colors ${
-                  isOverdue ? 'border-status-overdue-border' : 'border-border-subtle'
-                }`}
+        <div className="space-y-6">
+          {grouped.overdue.length > 0 && (
+            <section aria-label={t('pages.agenda.groups.overdue')} className="space-y-2.5">
+              <h2 className="text-sm font-bold text-status-overdue flex items-center gap-2">
+                <span>{t('pages.agenda.groups.overdue')}</span>
+                <span className="rounded-full bg-status-overdue-bg border border-status-overdue-border px-2 py-0.5 text-xs">
+                  {grouped.overdue.length}
+                </span>
+              </h2>
+              <ul className="space-y-2.5">{grouped.overdue.map(renderActivityCard)}</ul>
+            </section>
+          )}
+
+          {grouped.today.length > 0 && (
+            <section aria-label={t('pages.agenda.groups.today')} className="space-y-2.5">
+              <h2 className="text-sm font-bold text-brand-text flex items-center gap-2">
+                <span>{t('pages.agenda.groups.today')}</span>
+                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs">
+                  {grouped.today.length}
+                </span>
+              </h2>
+              <ul className="space-y-2.5">{grouped.today.map(renderActivityCard)}</ul>
+            </section>
+          )}
+
+          {grouped.upcoming.length > 0 && (
+            <section aria-label={t('pages.agenda.groups.upcoming')} className="space-y-2.5">
+              <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
+                <span>{t('pages.agenda.groups.upcoming')}</span>
+                <span className="rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 text-xs text-text-secondary">
+                  {grouped.upcoming.length}
+                </span>
+              </h2>
+              <ul className="space-y-2.5">{grouped.upcoming.map(renderActivityCard)}</ul>
+            </section>
+          )}
+
+          {grouped.completed.length > 0 && (
+            <section aria-label={t('pages.agenda.groups.completed')} className="space-y-2.5">
+              <button
+                type="button"
+                aria-expanded={completedExpanded}
+                onClick={() => setCompletedExpanded((prev) => !prev)}
+                className="inline-flex items-center gap-2 text-sm font-bold text-text-secondary hover:text-text-primary cursor-pointer"
               >
+                {completedExpanded ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+                <span>{t('pages.agenda.groups.completed')}</span>
+                <span className="rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 text-xs">
+                  {grouped.completed.length}
+                </span>
+              </button>
+              {completedExpanded && (
+                <ul className="space-y-2.5">{grouped.completed.map(renderActivityCard)}</ul>
+              )}
+            </section>
+          )}
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between pt-2 border-t border-border-subtle">
+              <span className="text-xs text-text-muted">
+                {t('pages.agenda.pagination', { page: currentPage + 1, total: totalPages })}
+              </span>
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  disabled={isToggling}
-                  aria-label={
-                    isCompleted
-                      ? t('pages.activities.reopenAria', { title: item.title })
-                      : t('pages.activities.completeAria', { title: item.title })
-                  }
-                  onClick={() => void handleToggleActivityStatus(item)}
-                  className={`shrink-0 rounded-lg p-1.5 cursor-pointer disabled:opacity-60 transition-colors ${
-                    isCompleted
-                      ? 'text-emerald-600 hover:bg-surface-subtle'
-                      : 'text-text-muted hover:text-emerald-600 hover:bg-surface-subtle'
-                  }`}
+                  disabled={currentPage <= 0}
+                  onClick={() => setFilter('page', currentPage - 1)}
+                  className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer"
                 >
-                  {isCompleted ? (
-                    <RotateCcw className="w-4 h-4" />
-                  ) : (
-                    <CheckCircle2 className="w-4 h-4" />
-                  )}
+                  {t('pages.agenda.prevPage')}
                 </button>
-                <Link
-                  to={`/activities/${item.id}`}
-                  className="flex-1 min-w-0 flex items-center justify-between gap-4 hover:opacity-85 transition-opacity"
+                <button
+                  type="button"
+                  disabled={currentPage + 1 >= totalPages}
+                  onClick={() => setFilter('page', currentPage + 1)}
+                  className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer"
                 >
-                  <div className="min-w-0 space-y-1">
-                    <div
-                      className={`font-semibold text-sm truncate ${
-                        isCompleted ? 'line-through text-text-muted' : ''
-                      }`}
-                    >
-                      {item.title}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-                      <span className="inline-flex items-center gap-1">
-                        <CalendarClock className="w-3.5 h-3.5" />
-                        <span>
-                          {formatActivitySchedule(item, timeZone, t('pages.activities.allDayBadge'))}
-                        </span>
-                      </span>
-                      {isOverdue && (
-                        <span className="rounded-full bg-status-overdue-bg border border-status-overdue-border text-status-overdue px-2 py-0.5 font-semibold">
-                          {t('pages.activities.overdueBadge')}
-                        </span>
-                      )}
-                      {item.allDay && (
-                        <span className="rounded-full bg-brand-50 text-brand-text px-2 py-0.5 font-medium">
-                          {t('pages.activities.allDayBadge')}
-                        </span>
-                      )}
-                      <span className="rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 font-medium">
-                        {t(`activityType.${item.type}`)}
-                      </span>
-                      <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-medium">
-                        {t(`priority.${item.priority}`)}
-                      </span>
-                      <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-medium">
-                        {t(`status.${status}`)}
-                      </span>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                  {t('pages.agenda.nextPage')}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       <ActivityFormModal

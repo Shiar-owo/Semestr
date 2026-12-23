@@ -88,6 +88,19 @@
       "emptyTitle": "Aún no tienes actividades",
       "emptySubtitle": "Crea tu primera tarea, examen o entrega para empezar a organizar tu semestre.",
       "emptyCta": "Crear mi primera actividad",
+      "emptyFilteredTitle": "Sin resultados para estos filtros",
+      "emptyFilteredSubtitle": "Prueba limpiando los filtros o ajustando tu búsqueda.",
+      "showCompleted": "Mostrar completadas",
+      "hideCompleted": "Ocultar completadas",
+      "pagination": "Página {{page}} de {{total}}",
+      "prevPage": "Anterior",
+      "nextPage": "Siguiente",
+      "groups": {
+        "overdue": "Atrasadas",
+        "today": "Hoy",
+        "upcoming": "Próximas",
+        "completed": "Completadas"
+      },
       "evolutionHint": "Capa de filtros encapsulada lista para período, programa y contexto (R2–R6)."
     },
     "activities": {
