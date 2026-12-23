@@ -343,6 +343,113 @@ class ActivityIntegrationTests {
         }
     }
 
+    @Test
+    void supportsCombinableFiltersSearchPaginationSortAndArchivedCourseExclusion_VIS01_VIS05_VIS06() throws Exception {
+        AuthSession alice = registerAndLogin("Elena Filtros", uniqueEmail("filter"), "ClaveSegura123");
+        AuthSession bob = registerAndLogin("Omar Aislado", uniqueEmail("isolated"), "ClaveSegura123");
+        Instant now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+
+        try (var client = HttpClient.newHttpClient()) {
+            UUID activeCourse = createCourse(client, alice.accessToken(), "Cálculo Vectorial");
+            UUID archivedCourse = createCourse(client, alice.accessToken(), "Química Antiguo");
+
+            // Activities for Alice
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Práctica 100%% derivadas",
+                      "description": "Resolver integrales de línea",
+                      "courseId": "%s",
+                      "type": "TAREA",
+                      "priority": "ALTA",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(activeCourse, now.plusSeconds(86400)));
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Examen vencido",
+                      "description": "Tema de matrices",
+                      "courseId": "%s",
+                      "type": "EXAMEN",
+                      "priority": "ALTA",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(activeCourse, now.minusSeconds(86400)));
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Tarea curso archivado",
+                      "courseId": "%s",
+                      "type": "TAREA",
+                      "priority": "BAJA",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(archivedCourse, now.plusSeconds(172800)));
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Trámite personal sin curso",
+                      "type": "OTRO",
+                      "priority": "MEDIA",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(now.plusSeconds(259200)));
+
+            // Activity for Bob (must never leak in Alice's search)
+            postJson(client, "/api/v1/activities", bob.accessToken(), """
+                    {
+                      "title": "Integrales de Bob",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(now.plusSeconds(86400)));
+
+            // Archive Alice's second course (CA-06)
+            assertThat(patchJson(client, "/api/v1/courses/" + archivedCourse, alice.accessToken(), """
+                    { "archived": true }
+                    """).statusCode()).isEqualTo(200);
+
+            // Default unfiltered returns all 4 of Alice's activities (§8)
+            assertThat(objectMapper.readTree(get(client, "/api/v1/activities", alice.accessToken()).body())
+                    .get("totalElements").asLong()).isEqualTo(4);
+
+            // include_archived_courses=false excludes archived course but keeps active + no-course
+            assertThat(objectMapper.readTree(get(client, "/api/v1/activities?include_archived_courses=false", alice.accessToken()).body())
+                    .get("totalElements").asLong()).isEqualTo(3);
+
+            // Combinable filters: course_id + type + priority
+            JsonNode combined = objectMapper.readTree(get(
+                    client,
+                    "/api/v1/activities?course_id=" + activeCourse + "&type=TAREA&priority=ALTA",
+                    alice.accessToken()
+            ).body());
+            assertThat(combined.get("totalElements").asLong()).isEqualTo(1);
+            assertThat(combined.get("content").get(0).get("title").asString()).contains("derivadas");
+
+            // Search q in description (case-insensitive) excludes Bob
+            JsonNode searchDesc = objectMapper.readTree(get(client, "/api/v1/activities?q=INTEGRALES", alice.accessToken()).body());
+            assertThat(searchDesc.get("totalElements").asLong()).isEqualTo(1);
+
+            // Literal '%' search must not act as wildcard matching all rows
+            JsonNode literalPercent = objectMapper.readTree(get(client, "/api/v1/activities?q=%25", alice.accessToken()).body());
+            assertThat(literalPercent.get("totalElements").asLong()).isEqualTo(1);
+
+            // Overdue filter
+            assertThat(objectMapper.readTree(get(client, "/api/v1/activities?overdue=true", alice.accessToken()).body())
+                    .get("totalElements").asLong()).isEqualTo(1);
+            assertThat(objectMapper.readTree(get(client, "/api/v1/activities?overdue=false", alice.accessToken()).body())
+                    .get("totalElements").asLong()).isEqualTo(3);
+
+            // Pagination + sort
+            JsonNode paged = objectMapper.readTree(get(client, "/api/v1/activities?page=0&size=2&sort=dueDate,desc", alice.accessToken()).body());
+            assertThat(paged.get("size").asInt()).isEqualTo(2);
+            assertThat(paged.get("totalPages").asInt()).isEqualTo(2);
+            assertThat(paged.get("content").get(0).get("title").asString()).isEqualTo("Trámite personal sin curso");
+
+            // Validation errors for invalid range and sort
+            assertThat(get(client, "/api/v1/activities?from=" + now.plusSeconds(3600) + "&to=" + now, alice.accessToken()).statusCode())
+                    .isEqualTo(400);
+            assertThat(get(client, "/api/v1/activities?sort=invalidField,asc", alice.accessToken()).statusCode())
+                    .isEqualTo(400);
+        }
+    }
+
     private UUID createCourse(HttpClient client, String token, String name) throws Exception {
         HttpResponse<String> res = postJson(client, "/api/v1/courses", token, """
                 { "name": "%s" }

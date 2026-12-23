@@ -1,7 +1,10 @@
 package com.semestr.backend.activity.infrastructure.adapter.in.web;
 
+import com.semestr.backend.activity.domain.model.ActivityFilterQuery;
 import com.semestr.backend.activity.domain.model.ActivityPageView;
+import com.semestr.backend.activity.domain.model.ActivityPriority;
 import com.semestr.backend.activity.domain.model.ActivityStatus;
+import com.semestr.backend.activity.domain.model.ActivityType;
 import com.semestr.backend.activity.domain.model.ActivityView;
 import com.semestr.backend.activity.domain.port.in.CompleteActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.CreateActivityUseCase;
@@ -21,6 +24,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -68,13 +72,13 @@ public class ActivityController {
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Listar actividades propias",
-            description = "Devuelve una página de las actividades activas del usuario autenticado."
+            description = "Devuelve una página de las actividades activas del usuario autenticado. Todos los filtros son opcionales y, si se omiten, no restringen resultados (§8)."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Página de actividades obtenida correctamente"),
             @ApiResponse(
                     responseCode = "400",
-                    description = "Parámetros de paginación inválidos",
+                    description = "Parámetros de filtro, ordenamiento o paginación inválidos",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
             ),
             @ApiResponse(
@@ -87,12 +91,44 @@ public class ActivityController {
             @CurrentUserId UUID userId,
             @Parameter(description = "Filtrar por estado (PENDIENTE o COMPLETADA). Si se omite devuelve todas.")
             @RequestParam(name = "status", required = false) ActivityStatus status,
+            @Parameter(description = "Filtrar por estado calculado de atraso (true/false)")
+            @RequestParam(name = "overdue", required = false) Boolean overdue,
+            @Parameter(description = "Filtrar por UUID de curso")
+            @RequestParam(name = "course_id", required = false) UUID courseId,
+            @Parameter(description = "Filtrar por tipo de actividad")
+            @RequestParam(name = "type", required = false) ActivityType type,
+            @Parameter(description = "Filtrar por prioridad")
+            @RequestParam(name = "priority", required = false) ActivityPriority priority,
+            @Parameter(description = "Inicio del rango UTC (ISO-8601)")
+            @RequestParam(name = "from", required = false) Instant from,
+            @Parameter(description = "Fin del rango UTC (ISO-8601)")
+            @RequestParam(name = "to", required = false) Instant to,
+            @Parameter(description = "Búsqueda case-insensitive en título y descripción")
+            @RequestParam(name = "q", required = false) String q,
+            @Parameter(description = "Incluir actividades de cursos archivados. Si se omite devuelve todas (§8); false excluye cursos archivados (CA-06).")
+            @RequestParam(name = "include_archived_courses", required = false) Boolean includeArchivedCourses,
             @Parameter(description = "Número de página (0-based)")
             @RequestParam(name = "page", defaultValue = "0") int page,
             @Parameter(description = "Tamaño de página (1-100)")
-            @RequestParam(name = "size", defaultValue = "20") int size
+            @RequestParam(name = "size", defaultValue = "20") int size,
+            @Parameter(description = "Ordenamiento permitido: dueDate, endDate, createdAt, updatedAt, completedAt, title, priority (ej. dueDate,desc)")
+            @RequestParam(name = "sort", required = false) String sort
     ) {
-        ActivityPageView result = listActivitiesUseCase.listActivities(userId, status, page, size);
+        ActivityFilterQuery query = new ActivityFilterQuery(
+                status,
+                overdue,
+                courseId,
+                type,
+                priority,
+                from,
+                to,
+                q,
+                includeArchivedCourses,
+                page,
+                size,
+                sort
+        );
+        ActivityPageView result = listActivitiesUseCase.listActivities(userId, query);
         return ResponseEntity.ok(PagedActivitiesResponse.from(result));
     }
 

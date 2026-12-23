@@ -20,7 +20,9 @@ import com.semestr.backend.shared.domain.ResourceNotFoundException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -152,6 +154,14 @@ public class CourseService implements
     @Transactional(readOnly = true)
     public boolean existsActiveByIdAndUserId(UUID courseId, UUID userId) {
         return courseRepository.findActiveByIdAndUserId(courseId, userId).isPresent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> findArchivedCourseIdsByUserId(UUID userId) {
+        return courseRepository.findAllActiveByUserIdAndArchived(userId, true).stream()
+                .map(Course::id)
+                .collect(Collectors.toSet());
     }
 
     private Course findOwnedCourseOrThrow(UUID userId, UUID courseId) {

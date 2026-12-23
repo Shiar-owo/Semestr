@@ -3,24 +3,17 @@ package com.semestr.backend.activity.infrastructure.adapter.out.persistence;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-interface SpringDataActivityRepository extends JpaRepository<ActivityJpaEntity, UUID> {
+interface SpringDataActivityRepository extends
+        JpaRepository<ActivityJpaEntity, UUID>,
+        JpaSpecificationExecutor<ActivityJpaEntity> {
 
     Optional<ActivityJpaEntity> findByIdAndUserIdAndDeletedAtIsNull(UUID id, UUID userId);
-
-    Page<ActivityJpaEntity> findAllByUserIdAndDeletedAtIsNull(UUID userId, Pageable pageable);
-
-    Page<ActivityJpaEntity> findAllByUserIdAndStatusAndDeletedAtIsNull(
-            UUID userId,
-            String status,
-            Pageable pageable
-    );
 
     long countByUserIdAndCourseIdAndDeletedAtIsNull(UUID userId, UUID courseId);
 

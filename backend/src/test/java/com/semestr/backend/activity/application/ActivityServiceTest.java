@@ -9,13 +9,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.semestr.backend.activity.domain.model.Activity;
+import com.semestr.backend.activity.domain.model.ActivityFilterQuery;
+import com.semestr.backend.activity.domain.model.ActivityPage;
 import com.semestr.backend.activity.domain.model.ActivityPriority;
+import com.semestr.backend.activity.domain.model.ActivitySearchCriteria;
 import com.semestr.backend.activity.domain.model.ActivityType;
 import com.semestr.backend.activity.domain.model.ActivityView;
 import com.semestr.backend.activity.domain.model.CreateActivityCommand;
 import com.semestr.backend.activity.domain.model.UpdateActivityCommand;
 import com.semestr.backend.activity.domain.port.out.ActivityRepository;
 import com.semestr.backend.course.api.CourseOwnershipPort;
+import com.semestr.backend.shared.domain.BusinessRuleViolationException;
 import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.shared.domain.FieldPatch;
 import com.semestr.backend.shared.domain.ResourceNotFoundException;
@@ -24,7 +28,9 @@ import com.semestr.backend.user.api.UserCredentialsView;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -172,5 +178,40 @@ class ActivityServiceTest {
         assertThat(reopenedView.activity().completedAt()).isNull();
         assertThat(reopenedView.activity().dueDate()).isEqualTo(pastDue);
         assertThat(reopenedView.overdue()).isTrue();
+    }
+
+    @Test
+    void listActivitiesValidatesDateRangeAndSortAndExcludesArchivedCoursesWhenRequested() {
+        UUID userId = UUID.randomUUID();
+        UUID archivedCourseId = UUID.randomUUID();
+
+        ActivityFilterQuery invalidRange = new ActivityFilterQuery(
+                null, null, null, null, null,
+                NOW.plusSeconds(3600), NOW, null, null, 0, 20, null
+        );
+        assertThatThrownBy(() -> service.listActivities(userId, invalidRange))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessageContaining("to");
+
+        ActivityFilterQuery invalidSort = new ActivityFilterQuery(
+                null, null, null, null, null,
+                null, null, null, null, 0, 20, "sqlInjection,asc"
+        );
+        assertThatThrownBy(() -> service.listActivities(userId, invalidSort))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessageContaining("ordenamiento");
+
+        when(courseOwnershipPort.findArchivedCourseIdsByUserId(userId)).thenReturn(Set.of(archivedCourseId));
+        when(activityRepository.findAllActiveByCriteria(any(UUID.class), any(ActivitySearchCriteria.class)))
+                .thenReturn(new ActivityPage(List.of(), 0, 20, 0, 0));
+
+        ActivityFilterQuery excludeArchived = new ActivityFilterQuery(
+                null, null, null, null, null,
+                null, null, "  cálculo  ", false, 0, 20, "dueDate,desc"
+        );
+        service.listActivities(userId, excludeArchived);
+
+        verify(courseOwnershipPort).findArchivedCourseIdsByUserId(userId);
+        verify(activityRepository).findAllActiveByCriteria(any(UUID.class), any(ActivitySearchCriteria.class));
     }
 }
