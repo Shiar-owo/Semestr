@@ -3,6 +3,7 @@ package com.semestr.backend.course.application;
 import com.semestr.backend.course.api.CourseActivityDeletionAction;
 import com.semestr.backend.course.api.CourseActivityPresencePort;
 import com.semestr.backend.course.api.CourseDeletedEvent;
+import com.semestr.backend.course.api.CourseOwnershipPort;
 import com.semestr.backend.course.domain.model.Course;
 import com.semestr.backend.course.domain.model.CreateCourseCommand;
 import com.semestr.backend.course.domain.model.UpdateCourseCommand;
@@ -31,7 +32,8 @@ public class CourseService implements
         ListCoursesUseCase,
         GetCourseUseCase,
         UpdateCourseUseCase,
-        DeleteCourseUseCase {
+        DeleteCourseUseCase,
+        CourseOwnershipPort {
 
     private static final Logger log = LoggerFactory.getLogger(CourseService.class);
     private static final String NOT_FOUND_MESSAGE = "No se encontró el curso";
@@ -144,6 +146,12 @@ public class CourseService implements
                 effectiveAction,
                 activeActivities
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsActiveByIdAndUserId(UUID courseId, UUID userId) {
+        return courseRepository.findActiveByIdAndUserId(courseId, userId).isPresent();
     }
 
     private Course findOwnedCourseOrThrow(UUID userId, UUID courseId) {

@@ -114,6 +114,33 @@ export interface ActivityDto {
   status: ActivityStatus | string;
   completedAt?: string | null;
   remindBeforeMinutes?: number | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateActivityRequestDto {
+  id?: string;
+  courseId?: string | null;
+  title: string;
+  description?: string | null;
+  type?: ActivityType;
+  dueDate: string;
+  endDate?: string | null;
+  allDay?: boolean;
+  priority?: ActivityPriority;
+  remindBeforeMinutes?: number | null;
+}
+
+export interface UpdateActivityRequestDto {
+  courseId?: string | null;
+  title?: string;
+  description?: string | null;
+  type?: ActivityType;
+  dueDate?: string;
+  endDate?: string | null;
+  allDay?: boolean;
+  priority?: ActivityPriority;
+  remindBeforeMinutes?: number | null;
 }
 
 export interface PagedActivitiesDto {
@@ -305,6 +332,66 @@ export interface paths {
         200: { content: { 'application/json': PagedActivitiesDto } };
         400: { content: { 'application/json': ApiErrorResponse } };
         401: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    post: {
+      requestBody: {
+        content: {
+          'application/json': CreateActivityRequestDto;
+        };
+      };
+      responses: {
+        201: { content: { 'application/json': ActivityDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
+        409: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/activities/{id}': {
+    get: {
+      parameters: {
+        path: {
+          id: string;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': ActivityDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    patch: {
+      parameters: {
+        path: {
+          id: string;
+        };
+      };
+      requestBody: {
+        content: {
+          'application/json': UpdateActivityRequestDto;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': ActivityDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    delete: {
+      parameters: {
+        path: {
+          id: string;
+        };
+      };
+      responses: {
+        204: { content?: never };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
       };
     };
   };

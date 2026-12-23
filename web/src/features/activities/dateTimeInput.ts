@@ -1,0 +1,110 @@
+import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
+
+interface DateParts {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+}
+
+function getZonedDateParts(date: Date, timeZone: string): DateParts {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+
+  const parts = formatter.formatToParts(date);
+  const read = (type: Intl.DateTimeFormatPartTypes): number => {
+    const raw = parts.find((p) => p.type === type)?.value ?? '0';
+    return Number.parseInt(raw, 10);
+  };
+
+  return {
+    year: read('year'),
+    month: read('month'),
+    day: read('day'),
+    hour: read('hour') === 24 ? 0 : read('hour'),
+    minute: read('minute'),
+    second: read('second'),
+  };
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+/**
+ * Convierte un timestamp ISO UTC a un valor YYYY-MM-DDTHH:mm en la zona horaria del usuario.
+ */
+export function utcIsoToDateTimeLocal(
+  isoUtc: string,
+  timeZone: string = DEFAULT_TIMEZONE,
+): string {
+  const date = new Date(isoUtc);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const parts = getZonedDateParts(date, timeZone);
+  return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}T${pad(parts.hour)}:${pad(parts.minute)}`;
+}
+
+/**
+ * Convierte un valor de <input type="datetime-local"> (YYYY-MM-DDTHH:mm)
+ * interpretado en la zona horaria del usuario a ISO UTC (`...Z`).
+ */
+export function dateTimeLocalToUtcIso(
+  localValue: string,
+  timeZone: string = DEFAULT_TIMEZONE,
+): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(localValue.trim());
+  if (!match) {
+    throw new RangeError(`Fecha y hora local inválida: ${localValue}`);
+  }
+
+  const year = Number.parseInt(match[1], 10);
+  const month = Number.parseInt(match[2], 10);
+  const day = Number.parseInt(match[3], 10);
+  const hour = Number.parseInt(match[4], 10);
+  const minute = Number.parseInt(match[5], 10);
+
+  const utcGuessMs = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+  let candidateMs = utcGuessMs;
+
+  // Dos iteraciones resuelven cambios de horario de verano (DST).
+  for (let i = 0; i < 2; i += 1) {
+    const parts = getZonedDateParts(new Date(candidateMs), timeZone);
+    const asUtcMs = Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      parts.second,
+      0,
+    );
+    const offsetMs = asUtcMs - candidateMs;
+    candidateMs = utcGuessMs - offsetMs;
+  }
+
+  return new Date(candidateMs).toISOString();
+}
+
+/**
+ * Sugiere la fecha por defecto para una nueva actividad: hoy a las 23:59
+ * en la zona horaria del usuario.
+ */
+export function getDefaultDueDateLocal(
+  timeZone: string = DEFAULT_TIMEZONE,
+  now: Date = new Date(),
+): string {
+  const parts = getZonedDateParts(now, timeZone);
+  return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}T23:59`;
+}

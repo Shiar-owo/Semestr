@@ -1,8 +1,13 @@
+import { useState } from 'react';
 import { Calendar, CheckSquare, BookOpen, ListTodo, LogOut, Plus, UserRound } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { ActivityFormModal } from '@/features/activities/ActivityFormModal';
+import type { ActivityFormValues } from '@/features/activities/activitySchema';
+import { dateTimeLocalToUtcIso } from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
 import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
+import { apiClient, parseApiError } from '@/lib/api/client';
 import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
 
 const NAV_ITEMS = [
@@ -19,10 +24,46 @@ export function AppShell() {
   const navigate = useNavigate();
 
   const timezone = user?.timezone || DEFAULT_TIMEZONE;
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
 
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
+  };
+
+  const handleCreateActivity = async (values: ActivityFormValues) => {
+    setCreateError(null);
+    setIsCreating(true);
+    try {
+      const courseId = values.courseId.trim() || null;
+      const description = values.description.trim() || null;
+      const remindRaw = values.remindBeforeMinutes.trim();
+      const remindBeforeMinutes = remindRaw ? Number.parseInt(remindRaw, 10) : null;
+
+      const { data, error } = await apiClient.POST('/activities', {
+        body: {
+          title: values.title.trim(),
+          dueDate: dateTimeLocalToUtcIso(values.dueDateLocal, timezone),
+          courseId,
+          type: values.type,
+          priority: values.priority,
+          remindBeforeMinutes,
+          description,
+        },
+      });
+      if (error || !data) {
+        setCreateError(parseApiError(error, t('errors.generic')));
+        return;
+      }
+      setCreateOpen(false);
+      navigate(`/activities/${data.id}`);
+    } catch {
+      setCreateError(t('errors.network'));
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   return (
@@ -97,6 +138,10 @@ export function AppShell() {
             </button>
             <button
               type="button"
+              onClick={() => {
+                setCreateError(null);
+                setCreateOpen(true);
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -131,6 +176,16 @@ export function AppShell() {
           </NavLink>
         ))}
       </nav>
+
+      <ActivityFormModal
+        open={createOpen}
+        activity={null}
+        timeZone={timezone}
+        submitError={createError}
+        isSubmitting={isCreating}
+        onClose={() => setCreateOpen(false)}
+        onSubmit={handleCreateActivity}
+      />
     </div>
   );
 }
