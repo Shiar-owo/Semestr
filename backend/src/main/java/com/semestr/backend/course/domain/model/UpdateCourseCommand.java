@@ -14,7 +14,8 @@ public record UpdateCourseCommand(
         FieldPatch<String> professor,
         FieldPatch<String> period,
         FieldPatch<String> description,
-        FieldPatch<String> color
+        FieldPatch<String> color,
+        FieldPatch<Boolean> archived
 ) {
 
     public UpdateCourseCommand {
@@ -26,10 +27,11 @@ public record UpdateCourseCommand(
         period = period == null ? FieldPatch.absent() : period;
         description = description == null ? FieldPatch.absent() : description;
         color = color == null ? FieldPatch.absent() : color;
+        archived = archived == null ? FieldPatch.absent() : archived;
     }
 
     public List<String> providedFieldNames() {
-        List<String> fields = new ArrayList<>(6);
+        List<String> fields = new ArrayList<>(7);
         if (name.provided()) {
             fields.add("name");
         }
@@ -48,6 +50,9 @@ public record UpdateCourseCommand(
         if (color.provided()) {
             fields.add("color");
         }
+        if (archived.provided()) {
+            fields.add("archived");
+        }
         return List.copyOf(fields);
     }
 
@@ -57,6 +62,7 @@ public record UpdateCourseCommand(
                 || professor.provided()
                 || period.provided()
                 || description.provided()
-                || color.provided();
+                || color.provided()
+                || archived.provided();
     }
 }

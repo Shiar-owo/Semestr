@@ -124,7 +124,8 @@ class CourseTest {
                 FieldPatch.of(null),
                 FieldPatch.of("   "),
                 FieldPatch.absent(),
-                FieldPatch.of("#059669")
+                FieldPatch.of("#059669"),
+                FieldPatch.absent()
         ), UPDATED_AT);
 
         assertThat(partial.name()).isEqualTo("Álgebra Avanzada");
@@ -133,6 +134,7 @@ class CourseTest {
         assertThat(partial.period()).isNull();
         assertThat(partial.description()).isEqualTo("Espacios vectoriales y matrices");
         assertThat(partial.color()).isEqualTo("#059669");
+        assertThat(partial.archived()).isFalse();
         assertThat(partial.createdAt()).isEqualTo(CREATED_AT);
         assertThat(partial.updatedAt()).isEqualTo(UPDATED_AT);
 
@@ -144,23 +146,41 @@ class CourseTest {
                 null,
                 null,
                 FieldPatch.of(null),
-                null
+                null,
+                FieldPatch.of(true)
         ), UPDATED_AT);
         assertThat(clearedDescription.description()).isNull();
+        assertThat(clearedDescription.archived()).isTrue();
+
+        Course restored = clearedDescription.update(new UpdateCourseCommand(
+                COURSE_ID,
+                USER_ID,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                FieldPatch.of(false)
+        ), UPDATED_AT);
+        assertThat(restored.archived()).isFalse();
     }
 
     @Test
-    void rejectsNullOrBlankNameAndColorOnUpdate() {
+    void rejectsNullOrBlankNameAndColorAndArchivedOnUpdate() {
         Course course = Course.create(COURSE_ID, USER_ID, "Historia", null, null, null, null, "#2563EB", CREATED_AT);
 
         UpdateCourseCommand nullName = new UpdateCourseCommand(
-                COURSE_ID, USER_ID, FieldPatch.of(null), null, null, null, null, null
+                COURSE_ID, USER_ID, FieldPatch.of(null), null, null, null, null, null, null
         );
         UpdateCourseCommand blankColor = new UpdateCourseCommand(
-                COURSE_ID, USER_ID, null, null, null, null, null, FieldPatch.of("   ")
+                COURSE_ID, USER_ID, null, null, null, null, null, FieldPatch.of("   "), null
         );
         UpdateCourseCommand nullColor = new UpdateCourseCommand(
-                COURSE_ID, USER_ID, null, null, null, null, null, FieldPatch.of(null)
+                COURSE_ID, USER_ID, null, null, null, null, null, FieldPatch.of(null), null
+        );
+        UpdateCourseCommand nullArchived = new UpdateCourseCommand(
+                COURSE_ID, USER_ID, null, null, null, null, null, null, FieldPatch.of(null)
         );
 
         assertThatThrownBy(() -> course.update(nullName, UPDATED_AT))
@@ -172,6 +192,9 @@ class CourseTest {
         assertThatThrownBy(() -> course.update(nullColor, UPDATED_AT))
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessage("El color debe tener formato hexadecimal #RRGGBB");
+        assertThatThrownBy(() -> course.update(nullArchived, UPDATED_AT))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("El estado archivado no puede ser nulo");
     }
 
     @Test

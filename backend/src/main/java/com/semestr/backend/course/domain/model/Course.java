@@ -80,6 +80,13 @@ public record Course(
                 ? normalizeOptionalText(command.description().value(), MAX_DESCRIPTION_LENGTH, "La descripción del curso no puede superar los 1000 caracteres")
                 : description;
         String nextColor = command.color().provided() ? validateColor(command.color().value()) : color;
+        boolean nextArchived = archived;
+        if (command.archived().provided()) {
+            if (command.archived().value() == null) {
+                throw new BusinessRuleViolationException("El estado archivado no puede ser nulo");
+            }
+            nextArchived = command.archived().value();
+        }
 
         return new Course(
                 id,
@@ -90,7 +97,7 @@ public record Course(
                 nextPeriod,
                 nextDescription,
                 nextColor,
-                archived,
+                nextArchived,
                 createdAt,
                 now,
                 deletedAt

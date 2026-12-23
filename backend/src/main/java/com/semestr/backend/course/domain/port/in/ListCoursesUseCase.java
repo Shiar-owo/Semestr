@@ -6,5 +6,5 @@ import java.util.UUID;
 
 public interface ListCoursesUseCase {
 
-    List<Course> listCourses(UUID userId);
+    List<Course> listCourses(UUID userId, Boolean archived);
 }

@@ -239,12 +239,100 @@ describe('CoursesPage (CUR-01, CUR-02)', () => {
 
     await waitFor(() => {
       expect(deleteSpy).toHaveBeenCalledWith('/courses/{id}', {
-        params: { path: { id: SAMPLE_COURSES[1].id } },
+        params: {
+          path: { id: SAMPLE_COURSES[1].id },
+          query: { activityAction: 'UNLINK' },
+        },
       });
     });
 
     expect(await screen.findByRole('status')).toHaveTextContent('Curso eliminado correctamente.');
     expect(screen.queryByText('Física I')).not.toBeInTheDocument();
+  });
+
+  it('deletes a course with DELETE activity strategy when selected (CUR-04)', async () => {
+    vi.spyOn(apiClient, 'GET').mockResolvedValue({
+      data: SAMPLE_COURSES,
+      response: new Response(null, { status: 200 }),
+    } as never);
+    const deleteSpy = vi.spyOn(apiClient, 'DELETE').mockResolvedValue({
+      response: new Response(null, { status: 204 }),
+    } as never);
+
+    const user = userEvent.setup();
+    renderCoursesPage();
+
+    await screen.findByText('Cálculo II');
+    await user.click(screen.getByRole('button', { name: 'Eliminar Cálculo II' }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('radio', { name: /Eliminar también sus actividades/i }));
+    await user.click(within(dialog).getByRole('button', { name: 'Sí, eliminar' }));
+
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith('/courses/{id}', {
+        params: {
+          path: { id: SAMPLE_COURSES[0].id },
+          query: { activityAction: 'DELETE' },
+        },
+      });
+    });
+  });
+
+  it('archives an active course and restores an archived course via tabs (CA-06)', async () => {
+    const archivedCourse: CourseDto = {
+      ...SAMPLE_COURSES[0],
+      archived: true,
+    };
+
+    const getSpy = vi.spyOn(apiClient, 'GET').mockImplementation((async (_path: unknown, options: unknown) => {
+      const archived = (options as { params?: { query?: { archived?: boolean } } } | undefined)
+        ?.params?.query?.archived;
+      return {
+        data: archived ? [archivedCourse] : SAMPLE_COURSES,
+        response: new Response(null, { status: 200 }),
+      };
+    }) as never);
+
+    const patchSpy = vi.spyOn(apiClient, 'PATCH').mockImplementation((async (_path: unknown, options: unknown) => {
+      const archived = (options as { body?: { archived?: boolean } }).body?.archived;
+      return {
+        data: { ...SAMPLE_COURSES[0], archived: Boolean(archived) },
+        response: new Response(null, { status: 200 }),
+      };
+    }) as never);
+
+    const user = userEvent.setup();
+    renderCoursesPage();
+
+    await screen.findByText('Cálculo II');
+    expect(getSpy).toHaveBeenCalledWith('/courses', { params: { query: { archived: false } } });
+
+    await user.click(screen.getByRole('button', { name: 'Archivar Cálculo II' }));
+    await waitFor(() => {
+      expect(patchSpy).toHaveBeenCalledWith('/courses/{id}', {
+        params: { path: { id: SAMPLE_COURSES[0].id } },
+        body: { archived: true },
+      });
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Curso archivado. Sus actividades se conservan intactas.',
+    );
+    expect(screen.queryByText('Cálculo II')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Archivados' }));
+    expect(await screen.findByText('Cálculo II')).toBeInTheDocument();
+    expect(getSpy).toHaveBeenCalledWith('/courses', { params: { query: { archived: true } } });
+
+    await user.click(screen.getByRole('button', { name: 'Restaurar Cálculo II' }));
+    await waitFor(() => {
+      expect(patchSpy).toHaveBeenCalledWith('/courses/{id}', {
+        params: { path: { id: SAMPLE_COURSES[0].id } },
+        body: { archived: false },
+      });
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent('Curso restaurado correctamente.');
+    expect(screen.getByText('No tienes cursos archivados')).toBeInTheDocument();
   });
 
   it('shows server error alert when loading courses fails', async () => {

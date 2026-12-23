@@ -41,6 +41,10 @@ public class UpdateCourseRequest {
     private String color;
     private boolean colorProvided;
 
+    @Schema(description = "Indica si el curso está archivado (true archiva, false restaura)", nullable = false)
+    private Boolean archived;
+    private boolean archivedProvided;
+
     public UpdateCourseRequest() {
     }
 
@@ -122,6 +126,19 @@ public class UpdateCourseRequest {
         return colorProvided;
     }
 
+    public Boolean getArchived() {
+        return archived;
+    }
+
+    public void setArchived(Boolean archived) {
+        this.archived = archived;
+        this.archivedProvided = true;
+    }
+
+    public boolean hasArchived() {
+        return archivedProvided;
+    }
+
     public UpdateCourseCommand toCommand(UUID courseId, UUID userId) {
         return new UpdateCourseCommand(
                 courseId,
@@ -131,7 +148,8 @@ public class UpdateCourseRequest {
                 professorProvided ? FieldPatch.of(professor) : FieldPatch.absent(),
                 periodProvided ? FieldPatch.of(period) : FieldPatch.absent(),
                 descriptionProvided ? FieldPatch.of(description) : FieldPatch.absent(),
-                colorProvided ? FieldPatch.of(color) : FieldPatch.absent()
+                colorProvided ? FieldPatch.of(color) : FieldPatch.absent(),
+                archivedProvided ? FieldPatch.of(archived) : FieldPatch.absent()
         );
     }
 }

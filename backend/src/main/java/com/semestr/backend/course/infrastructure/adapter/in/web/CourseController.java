@@ -1,5 +1,6 @@
 package com.semestr.backend.course.infrastructure.adapter.in.web;
 
+import com.semestr.backend.course.api.CourseActivityDeletionAction;
 import com.semestr.backend.course.domain.model.Course;
 import com.semestr.backend.course.domain.port.in.CreateCourseUseCase;
 import com.semestr.backend.course.domain.port.in.DeleteCourseUseCase;
@@ -9,6 +10,7 @@ import com.semestr.backend.course.domain.port.in.UpdateCourseUseCase;
 import com.semestr.backend.shared.api.ApiErrorResponse;
 import com.semestr.backend.shared.infrastructure.security.CurrentUserId;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -57,18 +60,27 @@ public class CourseController {
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Listar cursos propios",
-            description = "Devuelve todos los cursos activos del usuario autenticado."
+            description = "Devuelve los cursos activos del usuario autenticado. Permite filtrar opcionalmente por ?archived=true/false."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de cursos obtenida correctamente"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Parámetro archived inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            ),
             @ApiResponse(
                     responseCode = "401",
                     description = "No autenticado o token inválido",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
             )
     })
-    public ResponseEntity<List<CourseResponse>> listCourses(@CurrentUserId UUID userId) {
-        List<CourseResponse> courses = listCoursesUseCase.listCourses(userId).stream()
+    public ResponseEntity<List<CourseResponse>> listCourses(
+            @CurrentUserId UUID userId,
+            @Parameter(description = "Filtrar por cursos archivados (true/false). Si se omite devuelve todos.")
+            @RequestParam(name = "archived", required = false) Boolean archived
+    ) {
+        List<CourseResponse> courses = listCoursesUseCase.listCourses(userId, archived).stream()
                 .map(CourseResponse::from)
                 .toList();
         return ResponseEntity.ok(courses);
@@ -179,13 +191,13 @@ public class CourseController {
     @DeleteMapping("/{id}")
     @Operation(
             summary = "Eliminar un curso",
-            description = "Elimina lógicamente (soft delete) el curso si pertenece al usuario autenticado."
+            description = "Elimina lógicamente (soft delete) el curso y publica un evento para desvincular (UNLINK) o eliminar (DELETE) sus actividades. Si el curso tiene actividades activas, activityAction es obligatorio."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Curso eliminado correctamente"),
             @ApiResponse(
                     responseCode = "400",
-                    description = "Identificador inválido",
+                    description = "Identificador/parámetro inválido o falta activityAction cuando el curso tiene actividades",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
             ),
             @ApiResponse(
@@ -201,9 +213,11 @@ public class CourseController {
     })
     public ResponseEntity<Void> deleteCourse(
             @CurrentUserId UUID userId,
-            @PathVariable UUID id
+            @PathVariable UUID id,
+            @Parameter(description = "Acción sobre actividades asociadas (UNLINK o DELETE). Obligatorio si el curso tiene actividades activas.")
+            @RequestParam(name = "activityAction", required = false) CourseActivityDeletionAction activityAction
     ) {
-        deleteCourseUseCase.deleteCourse(userId, id);
+        deleteCourseUseCase.deleteCourse(userId, id, activityAction);
         return ResponseEntity.noContent().build();
     }
 }
