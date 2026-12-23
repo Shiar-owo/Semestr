@@ -4,6 +4,8 @@ import com.semestr.backend.shared.api.ApiErrorResponse;
 import com.semestr.backend.shared.domain.BusinessRuleViolationException;
 import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.shared.domain.ResourceNotFoundException;
+import com.semestr.backend.shared.domain.TooManyRequestsException;
+import com.semestr.backend.shared.domain.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Clock;
@@ -13,11 +15,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -52,6 +56,37 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return build(HttpStatus.BAD_REQUEST, ex.getErrorCode(), ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnauthorized(
+            UnauthorizedException ex,
+            HttpServletRequest request
+    ) {
+        ResponseEntity.BodyBuilder responseBuilder = buildBuilder(
+                HttpStatus.UNAUTHORIZED, ex.getErrorCode(), ex.getMessage(), request
+        );
+        if (ex.getRemainingAttempts() != null) {
+            responseBuilder.header("X-RateLimit-Remaining", String.valueOf(ex.getRemainingAttempts()));
+        }
+        if (ex.getRetryAfterSeconds() != null) {
+            responseBuilder.header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()));
+        }
+        return responseBuilder.body(errorBody(HttpStatus.UNAUTHORIZED, ex.getErrorCode(), ex.getMessage(), request));
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ApiErrorResponse> handleTooManyRequests(
+            TooManyRequestsException ex,
+            HttpServletRequest request
+    ) {
+        ResponseEntity.BodyBuilder responseBuilder = buildBuilder(
+                HttpStatus.TOO_MANY_REQUESTS, ex.getErrorCode(), ex.getMessage(), request
+        );
+        if (ex.getRetryAfterSeconds() != null) {
+            responseBuilder.header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()));
+        }
+        return responseBuilder.body(errorBody(HttpStatus.TOO_MANY_REQUESTS, ex.getErrorCode(), ex.getMessage(), request));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -98,6 +133,22 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, "FORBIDDEN", "No tienes permiso para acceder a este recurso", request);
     }
 
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnreadableMessage(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request
+    ) {
+        return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "El cuerpo de la solicitud no es válido", request);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request
+    ) {
+        return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "El parámetro enviado no es válido", request);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpected(
             Exception ex,
@@ -118,13 +169,34 @@ public class GlobalExceptionHandler {
             String message,
             HttpServletRequest request
     ) {
-        ApiErrorResponse body = new ApiErrorResponse(
+        return buildBuilder(status, errorCode, message, request)
+                .body(errorBody(status, errorCode, message, request));
+    }
+
+    private ResponseEntity.BodyBuilder buildBuilder(
+            HttpStatus status,
+            String errorCode,
+            String message,
+            HttpServletRequest request
+    ) {
+        if (status.is4xxClientError()) {
+            log.warn("api_error status={} code={} path={}", status.value(), errorCode, request.getRequestURI());
+        }
+        return ResponseEntity.status(status);
+    }
+
+    private ApiErrorResponse errorBody(
+            HttpStatus status,
+            String errorCode,
+            String message,
+            HttpServletRequest request
+    ) {
+        return new ApiErrorResponse(
                 Instant.now(clock),
                 status.value(),
                 errorCode,
                 message,
                 request.getRequestURI()
         );
-        return ResponseEntity.status(status).body(body);
     }
 }

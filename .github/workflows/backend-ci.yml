@@ -195,7 +195,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to GitHub Container Registry
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') && vars.DOCKER_PUSH_ENABLED == 'true'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DOCKER_PUSH_ENABLED == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -209,7 +209,6 @@ jobs:
           images: ghcr.io/${{ github.repository }}/backend
           tags: |
             type=sha,prefix=,format=long
-            type=raw,value=staging,enable={{is_default_branch}}
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build backend Docker image
@@ -217,7 +216,7 @@ jobs:
         with:
           context: backend
           file: backend/Dockerfile
-          push: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') && vars.DOCKER_PUSH_ENABLED == 'true' }}
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DOCKER_PUSH_ENABLED == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
@@ -273,7 +272,12 @@ jobs:
       !contains(fromJSON('["failure", "cancelled"]'), needs.functional-playwright.result) &&
       !contains(fromJSON('["failure", "cancelled"]'), needs.performance-jmeter.result)
     runs-on: ubuntu-latest
-    environment: staging
+    permissions:
+      contents: read
+      deployments: write
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_BACKEND_URL }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -294,6 +298,34 @@ jobs:
           STAGING_BACKEND_URL: ${{ vars.STAGING_BACKEND_URL }}
           STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
         run: bash scripts/verify-staging.sh
+
+      - name: Mark previous staging deployments as inactive
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_FULL: ${{ github.repository }}
+        run: |
+          OWNER="${REPO_FULL%%/*}"
+          REPO="${REPO_FULL#*/}"
+          ACTIVE_IDS="$(gh api graphql --paginate \
+            -f owner="${OWNER}" \
+            -f repo="${REPO}" \
+            -f env="staging" \
+            -f query='query($owner: String!, $repo: String!, $env: String!, $endCursor: String) {
+              repository(owner: $owner, name: $repo) {
+                deployments(environments: [$env], first: 100, after: $endCursor, orderBy: {field: CREATED_AT, direction: DESC}) {
+                  pageInfo { hasNextPage endCursor }
+                  nodes { databaseId state }
+                }
+              }
+            }' \
+            --jq '.data.repository.deployments.nodes[] | select(.state == "ACTIVE") | .databaseId')"
+
+          for id in ${ACTIVE_IDS}; do
+            echo "Marking previous staging deployment ${id} as inactive..."
+            gh api -X POST "repos/${OWNER}/${REPO}/deployments/${id}/statuses" \
+              -f state=inactive \
+              -f description="Superseded by newer staging deployment" > /dev/null
+          done
 
   # ---------------------------------------------------------------------------
   # 8. Required Status Check Gate (use "Backend CI Gate" in branch protection)

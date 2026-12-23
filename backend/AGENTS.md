@@ -70,6 +70,17 @@ com.semestr.backend.<module>/
 
 - Controllers live in `<module>.infrastructure.adapter.in.web`, validate inputs with `@Valid`, delegate to `<module>.domain.port.in` use cases, and never expose JPA entities.
 
+## Observability & Structured Logging (Render-Ready)
+
+- **HTTP correlation & MDC:** `RequestCorrelationLoggingFilter` propagates or generates a sanitized `X-Request-Id` header, populates MDC (`requestId` and `userId` via `UserMdcEnrichmentFilter`), logs one summary line (`http_request method=... path=... status=... durationMs=...`) for all non-health endpoints, and clears MDC in `finally`.
+- **Render JSON output:** `application-staging.yaml` and `application-prod.yaml` enable `logging.structured.format.console: ecs` (Spring Boot 4 native ECS JSON) for filtering by `requestId`, `userId`, `status`, or event name in Render.
+- **Event naming & levels:**
+  - Use `snake_case` event names with `key=value` fields (e.g. `course_created userId={} courseId={}`).
+  - `INFO`: successful business events and `2xx/3xx` HTTP requests.
+  - `WARN`: `4xx` API/security errors, invalid credentials, rate-limit hits, or token reuse detection.
+  - `ERROR`: unexpected `5xx` exceptions (with stacktrace in `GlobalExceptionHandler`).
+- **Strict boundaries:** never import SLF4J in `..domain..` (pure Java), and never log passwords, JWTs, refresh tokens, ICS tokens, `Authorization` headers, or raw email addresses.
+
 ## Testing & Verification
 
 - Run `./mvnw test` from `backend/`.

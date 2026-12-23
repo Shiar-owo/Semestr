@@ -9,8 +9,48 @@ import type {
   ActivityStatus,
   ActivityType,
   ApiErrorResponse,
+  CourseActivityDeletionAction,
   EducationLevel,
 } from './types';
+
+export interface RegisterRequestDto {
+  name: string;
+  email: string;
+  password: string;
+  termsAccepted: boolean;
+  minimumAgeConfirmed: boolean;
+}
+
+export interface RegisterResponseDto {
+  id: string;
+  name: string;
+  email: string;
+  timezone: string;
+  educationLevel?: EducationLevel | null;
+  defaultReminderMinutes?: number | null;
+  createdAt: string;
+}
+
+export interface LoginRequestDto {
+  email: string;
+  password: string;
+}
+
+export interface RefreshTokenRequestDto {
+  refreshToken: string;
+}
+
+export interface LogoutRequestDto {
+  refreshToken: string;
+}
+
+export interface AuthSessionResponseDto {
+  accessToken: string;
+  tokenType: string;
+  expiresInSeconds: number;
+  refreshToken: string;
+  user: UserProfileDto;
+}
 
 export interface UserProfileDto {
   id: string;
@@ -21,14 +61,44 @@ export interface UserProfileDto {
   defaultReminderMinutes?: number | null;
 }
 
+export interface UpdateUserProfileRequestDto {
+  name?: string;
+  timezone?: string;
+  educationLevel?: EducationLevel | null;
+  defaultReminderMinutes?: number | null;
+}
+
 export interface CourseDto {
   id: string;
   name: string;
   code?: string | null;
   professor?: string | null;
   period?: string | null;
+  description?: string | null;
   color: string;
   archived: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateCourseRequestDto {
+  id?: string;
+  name: string;
+  code?: string | null;
+  professor?: string | null;
+  period?: string | null;
+  description?: string | null;
+  color?: string | null;
+}
+
+export interface UpdateCourseRequestDto {
+  name?: string;
+  code?: string | null;
+  professor?: string | null;
+  period?: string | null;
+  description?: string | null;
+  color?: string;
+  archived?: boolean;
 }
 
 export interface ActivityDto {
@@ -55,11 +125,81 @@ export interface PagedActivitiesDto {
 }
 
 export interface paths {
+  '/auth/register': {
+    post: {
+      requestBody: {
+        content: {
+          'application/json': RegisterRequestDto;
+        };
+      };
+      responses: {
+        201: { content: { 'application/json': RegisterResponseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        409: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/auth/login': {
+    post: {
+      requestBody: {
+        content: {
+          'application/json': LoginRequestDto;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': AuthSessionResponseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        429: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/auth/refresh': {
+    post: {
+      requestBody: {
+        content: {
+          'application/json': RefreshTokenRequestDto;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': AuthSessionResponseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/auth/logout': {
+    post: {
+      requestBody: {
+        content: {
+          'application/json': LogoutRequestDto;
+        };
+      };
+      responses: {
+        204: { content?: never };
+        400: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
   '/users/me': {
     get: {
       responses: {
         200: { content: { 'application/json': UserProfileDto } };
         401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    patch: {
+      requestBody: {
+        content: {
+          'application/json': UpdateUserProfileRequestDto;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': UserProfileDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
       };
     };
   };
@@ -75,6 +215,68 @@ export interface paths {
       responses: {
         200: { content: { 'application/json': CourseDto[] } };
         401: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    post: {
+      requestBody: {
+        content: {
+          'application/json': CreateCourseRequestDto;
+        };
+      };
+      responses: {
+        201: { content: { 'application/json': CourseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        409: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/courses/{id}': {
+    get: {
+      parameters: {
+        path: {
+          id: string;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': CourseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    patch: {
+      parameters: {
+        path: {
+          id: string;
+        };
+      };
+      requestBody: {
+        content: {
+          'application/json': UpdateCourseRequestDto;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': CourseDto } };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    delete: {
+      parameters: {
+        path: {
+          id: string;
+        };
+        query?: {
+          activityAction?: CourseActivityDeletionAction;
+        };
+      };
+      responses: {
+        204: { content?: never };
+        400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
       };
     };
   };
