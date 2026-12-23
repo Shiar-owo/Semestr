@@ -1,7 +1,10 @@
 package com.semestr.backend.activity.domain.model;
 
 import com.semestr.backend.shared.domain.BusinessRuleViolationException;
+import java.time.DateTimeException;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -28,6 +31,18 @@ public record Activity(
     public static final int MAX_DESCRIPTION_LENGTH = 5000;
     public static final ActivityType DEFAULT_TYPE = ActivityType.TAREA;
     public static final ActivityPriority DEFAULT_PRIORITY = ActivityPriority.MEDIA;
+    public static final ZoneId DEFAULT_TIMEZONE = ZoneId.of("America/Lima");
+
+    public static ZoneId resolveZone(String rawTimezone) {
+        if (rawTimezone == null || rawTimezone.isBlank()) {
+            return DEFAULT_TIMEZONE;
+        }
+        try {
+            return ZoneId.of(rawTimezone.trim());
+        } catch (DateTimeException ex) {
+            return DEFAULT_TIMEZONE;
+        }
+    }
 
     public static Activity create(
             UUID id,
@@ -147,6 +162,31 @@ public record Activity(
                 now,
                 deletedAt
         );
+    }
+
+    public Instant effectiveDeadline() {
+        return endDate != null ? endDate : dueDate;
+    }
+
+    /**
+     * Evalúa dinámicamente RN-04 (nunca se persiste como estado en BD):
+     * - Actividades completadas nunca están atrasadas.
+     * - Fecha límite efectiva: endDate si existe, o dueDate en caso contrario.
+     * - Si allDay es true, vence al terminar ese día en la zona horaria del usuario.
+     */
+    public boolean isOverdue(Instant now, ZoneId userZone) {
+        Objects.requireNonNull(now, "now is required");
+        if (status != ActivityStatus.PENDIENTE) {
+            return false;
+        }
+        ZoneId zone = userZone != null ? userZone : DEFAULT_TIMEZONE;
+        Instant deadline = effectiveDeadline();
+        if (allDay) {
+            LocalDate nowDate = now.atZone(zone).toLocalDate();
+            LocalDate dueLocalDate = deadline.atZone(zone).toLocalDate();
+            return nowDate.isAfter(dueLocalDate);
+        }
+        return deadline.isBefore(now);
     }
 
     public Activity softDelete(Instant now) {

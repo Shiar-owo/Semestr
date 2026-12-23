@@ -112,6 +112,7 @@ export interface ActivityDto {
   allDay: boolean;
   priority: ActivityPriority;
   status: ActivityStatus | string;
+  overdue?: boolean;
   completedAt?: string | null;
   remindBeforeMinutes?: number | null;
   createdAt?: string;

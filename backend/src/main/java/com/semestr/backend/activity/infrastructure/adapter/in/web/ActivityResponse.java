@@ -4,6 +4,7 @@ import com.semestr.backend.activity.domain.model.Activity;
 import com.semestr.backend.activity.domain.model.ActivityPriority;
 import com.semestr.backend.activity.domain.model.ActivityStatus;
 import com.semestr.backend.activity.domain.model.ActivityType;
+import com.semestr.backend.activity.domain.model.ActivityView;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.UUID;
@@ -30,6 +31,8 @@ public record ActivityResponse(
         ActivityPriority priority,
         @Schema(description = "Estado de la actividad (PENDIENTE o COMPLETADA)")
         ActivityStatus status,
+        @Schema(description = "Indica si la actividad está atrasada según RN-04 (calculado dinámicamente, nunca persistido)")
+        boolean overdue,
         @Schema(description = "Fecha y hora de completado en UTC (nullable)", nullable = true)
         Instant completedAt,
         @Schema(description = "Minutos de anticipación para recordatorio (nullable)", nullable = true)
@@ -40,7 +43,8 @@ public record ActivityResponse(
         Instant updatedAt
 ) {
 
-    public static ActivityResponse from(Activity activity) {
+    public static ActivityResponse from(ActivityView view) {
+        Activity activity = view.activity();
         return new ActivityResponse(
                 activity.id(),
                 activity.courseId(),
@@ -52,6 +56,7 @@ public record ActivityResponse(
                 activity.allDay(),
                 activity.priority(),
                 activity.status(),
+                view.overdue(),
                 activity.completedAt(),
                 activity.remindBeforeMinutes(),
                 activity.createdAt(),

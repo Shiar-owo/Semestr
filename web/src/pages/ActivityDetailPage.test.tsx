@@ -162,4 +162,26 @@ describe('ActivityDetailPage', () => {
     });
     expect(await screen.findByText('Agenda destino')).toBeInTheDocument();
   });
+
+  it('displays all-day badge when activity is allDay', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        id: 'act-all-day',
+        courseId: null,
+        title: 'Entrega final',
+        type: 'PROYECTO',
+        dueDate: '2026-12-14T05:00:00Z',
+        endDate: null,
+        allDay: true,
+        priority: 'ALTA',
+        status: 'PENDIENTE',
+      },
+      response: { status: 200, ok: true },
+    });
+
+    renderDetail('act-all-day');
+
+    expect(await screen.findByRole('heading', { name: 'Entrega final' })).toBeInTheDocument();
+    expect(screen.getByText('Todo el día')).toBeInTheDocument();
+  });
 });

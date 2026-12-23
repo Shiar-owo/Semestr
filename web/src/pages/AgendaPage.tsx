@@ -4,13 +4,16 @@ import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityFormModal } from '@/features/activities/ActivityFormModal';
 import type { ActivityFormValues } from '@/features/activities/activitySchema';
-import { dateTimeLocalToUtcIso } from '@/features/activities/dateTimeInput';
+import {
+  buildActivityPayload,
+  formatActivitySchedule,
+} from '@/features/activities/dateTimeInput';
 import { useAgendaFilters } from '@/features/agenda/useAgendaFilters';
 import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto } from '@/lib/api/schema';
 import type { ActivityPriority, ActivityStatus, ActivityType } from '@/lib/api/types';
-import { DEFAULT_TIMEZONE, formatUtcInTimeZone, normalizeActivityStatus } from '@/lib/date/utc';
+import { DEFAULT_TIMEZONE, normalizeActivityStatus } from '@/lib/date/utc';
 
 const ACTIVITY_TYPES: ActivityType[] = ['TAREA', 'EXAMEN', 'PROYECTO', 'EXPOSICION', 'OTRO'];
 const ACTIVITY_PRIORITIES: ActivityPriority[] = ['ALTA', 'MEDIA', 'BAJA'];
@@ -58,17 +61,8 @@ export function AgendaPage() {
     setCreateError(null);
     setIsCreating(true);
     try {
-      const remindRaw = values.remindBeforeMinutes.trim();
       const { data, error } = await apiClient.POST('/activities', {
-        body: {
-          title: values.title.trim(),
-          dueDate: dateTimeLocalToUtcIso(values.dueDateLocal, timeZone),
-          courseId: values.courseId.trim() || null,
-          type: values.type,
-          priority: values.priority,
-          remindBeforeMinutes: remindRaw ? Number.parseInt(remindRaw, 10) : null,
-          description: values.description.trim() || null,
-        },
+        body: buildActivityPayload(values, timeZone),
       });
       if (error || !data) {
         setCreateError(parseApiError(error, t('errors.generic')));
@@ -214,8 +208,15 @@ export function AgendaPage() {
                     <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
                       <span className="inline-flex items-center gap-1">
                         <CalendarClock className="w-3.5 h-3.5" />
-                        <span>{formatUtcInTimeZone(item.dueDate, timeZone)}</span>
+                        <span>
+                          {formatActivitySchedule(item, timeZone, t('pages.activities.allDayBadge'))}
+                        </span>
                       </span>
+                      {item.allDay && (
+                        <span className="rounded-full bg-brand-50 text-brand-text px-2 py-0.5 font-medium">
+                          {t('pages.activities.allDayBadge')}
+                        </span>
+                      )}
                       <span className="rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 font-medium">
                         {t(`activityType.${item.type}`)}
                       </span>

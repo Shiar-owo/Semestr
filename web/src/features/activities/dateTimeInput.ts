@@ -1,4 +1,6 @@
-import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
+import type { ActivityDto, CreateActivityRequestDto } from '@/lib/api/schema';
+import { DEFAULT_TIMEZONE, formatUtcInTimeZone, getLocalDateKey } from '@/lib/date/utc';
+import type { ActivityFormValues } from './activitySchema';
 
 interface DateParts {
   year: number;
@@ -57,6 +59,20 @@ export function utcIsoToDateTimeLocal(
 }
 
 /**
+ * Convierte un timestamp ISO UTC a un valor YYYY-MM-DD en la zona horaria del usuario.
+ */
+export function utcIsoToDateInput(
+  isoUtc: string,
+  timeZone: string = DEFAULT_TIMEZONE,
+): string {
+  const date = new Date(isoUtc);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return getLocalDateKey(isoUtc, timeZone);
+}
+
+/**
  * Convierte un valor de <input type="datetime-local"> (YYYY-MM-DDTHH:mm)
  * interpretado en la zona horaria del usuario a ISO UTC (`...Z`).
  */
@@ -98,6 +114,16 @@ export function dateTimeLocalToUtcIso(
 }
 
 /**
+ * Convierte un valor de <input type="date"> (YYYY-MM-DD) al inicio del día en la zona horaria del usuario en UTC.
+ */
+export function dateInputToUtcIso(
+  dateValue: string,
+  timeZone: string = DEFAULT_TIMEZONE,
+): string {
+  return dateTimeLocalToUtcIso(`${dateValue.trim()}T00:00`, timeZone);
+}
+
+/**
  * Sugiere la fecha por defecto para una nueva actividad: hoy a las 23:59
  * en la zona horaria del usuario.
  */
@@ -107,4 +133,70 @@ export function getDefaultDueDateLocal(
 ): string {
   const parts = getZonedDateParts(now, timeZone);
   return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}T23:59`;
+}
+
+/**
+ * Formatea fecha/rango de una actividad respetando all_day y end_date en la zona horaria del usuario.
+ */
+export function formatActivitySchedule(
+  activity: Pick<ActivityDto, 'dueDate' | 'endDate' | 'allDay'>,
+  timeZone: string,
+  allDayLabel: string,
+): string {
+  if (activity.allDay) {
+    const dateLabel = formatUtcInTimeZone(activity.dueDate, timeZone, { dateStyle: 'medium' });
+    return `${dateLabel} · ${allDayLabel}`;
+  }
+
+  if (activity.endDate) {
+    const dueKey = getLocalDateKey(activity.dueDate, timeZone);
+    const endKey = getLocalDateKey(activity.endDate, timeZone);
+    if (dueKey === endKey) {
+      const dateLabel = formatUtcInTimeZone(activity.dueDate, timeZone, { dateStyle: 'medium' });
+      const startTime = formatUtcInTimeZone(activity.dueDate, timeZone, {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      });
+      const endTime = formatUtcInTimeZone(activity.endDate, timeZone, {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      });
+      return `${dateLabel}, ${startTime}–${endTime}`;
+    }
+    return `${formatUtcInTimeZone(activity.dueDate, timeZone)} – ${formatUtcInTimeZone(activity.endDate, timeZone)}`;
+  }
+
+  return formatUtcInTimeZone(activity.dueDate, timeZone);
+}
+
+/**
+ * Construye el payload unificado para POST /activities y PATCH /activities/{id}.
+ */
+export function buildActivityPayload(
+  values: ActivityFormValues,
+  timeZone: string = DEFAULT_TIMEZONE,
+): CreateActivityRequestDto {
+  const remindRaw = values.remindBeforeMinutes.trim();
+  const remindBeforeMinutes = remindRaw ? Number.parseInt(remindRaw, 10) : null;
+  const dueDate = values.allDay
+    ? dateInputToUtcIso(values.dueDateOnly, timeZone)
+    : dateTimeLocalToUtcIso(values.dueDateLocal, timeZone);
+  const endDate =
+    !values.allDay && values.endDateLocal.trim()
+      ? dateTimeLocalToUtcIso(values.endDateLocal, timeZone)
+      : null;
+
+  return {
+    title: values.title.trim(),
+    allDay: values.allDay,
+    dueDate,
+    endDate,
+    courseId: values.courseId.trim() || null,
+    type: values.type,
+    priority: values.priority,
+    remindBeforeMinutes,
+    description: values.description.trim() || null,
+  };
 }

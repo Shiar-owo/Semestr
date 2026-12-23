@@ -9,7 +9,11 @@ import type { ActivityDto, CourseDto } from '@/lib/api/schema';
 import type { ActivityPriority, ActivityType } from '@/lib/api/types';
 import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
 import { activitySchema, type ActivityFormValues } from './activitySchema';
-import { getDefaultDueDateLocal, utcIsoToDateTimeLocal } from './dateTimeInput';
+import {
+  getDefaultDueDateLocal,
+  utcIsoToDateInput,
+  utcIsoToDateTimeLocal,
+} from './dateTimeInput';
 
 const ACTIVITY_TYPES: ActivityType[] = ['TAREA', 'EXAMEN', 'PROYECTO', 'EXPOSICION', 'OTRO'];
 const ACTIVITY_PRIORITIES: ActivityPriority[] = ['ALTA', 'MEDIA', 'BAJA'];
@@ -30,9 +34,13 @@ function getDefaultValues(
   timeZone: string,
 ): ActivityFormValues {
   if (!activity) {
+    const defaultLocal = getDefaultDueDateLocal(timeZone);
     return {
       title: '',
-      dueDateLocal: getDefaultDueDateLocal(timeZone),
+      allDay: false,
+      dueDateLocal: defaultLocal,
+      dueDateOnly: defaultLocal.slice(0, 10),
+      endDateLocal: '',
       courseId: '',
       type: 'TAREA',
       priority: 'MEDIA',
@@ -43,7 +51,10 @@ function getDefaultValues(
 
   return {
     title: activity.title,
+    allDay: Boolean(activity.allDay),
     dueDateLocal: utcIsoToDateTimeLocal(activity.dueDate, timeZone),
+    dueDateOnly: utcIsoToDateInput(activity.dueDate, timeZone),
+    endDateLocal: activity.endDate ? utcIsoToDateTimeLocal(activity.endDate, timeZone) : '',
     courseId: activity.courseId ?? '',
     type: activity.type,
     priority: activity.priority,
@@ -72,11 +83,33 @@ export function ActivityFormModal({
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
+    getValues,
     formState: { errors },
   } = useForm<ActivityFormValues>({
     resolver: zodResolver(activitySchema),
     defaultValues: getDefaultValues(activity, timeZone),
   });
+
+  const allDay = watch('allDay');
+  const dueDateLocalValue = watch('dueDateLocal');
+
+  const handleAllDayChange = (checked: boolean) => {
+    setValue('allDay', checked, { shouldDirty: true, shouldValidate: true });
+    if (checked) {
+      const currentLocal = getValues('dueDateLocal');
+      if (currentLocal && currentLocal.length >= 10) {
+        setValue('dueDateOnly', currentLocal.slice(0, 10), { shouldDirty: true });
+      }
+      setValue('endDateLocal', '', { shouldDirty: true, shouldValidate: true });
+    } else {
+      const currentDate = getValues('dueDateOnly');
+      if (currentDate && /^\d{4}-\d{2}-\d{2}$/.test(currentDate)) {
+        setValue('dueDateLocal', `${currentDate}T23:59`, { shouldDirty: true });
+      }
+    }
+  };
 
   useEffect(() => {
     if (open) {
@@ -188,23 +221,69 @@ export function ActivityFormModal({
             )}
           </div>
 
+          <div className="rounded-xl border border-border-subtle bg-surface-subtle/60 px-3.5 py-2.5">
+            <label
+              htmlFor="activity-all-day"
+              className="flex items-start gap-2.5 cursor-pointer select-none"
+            >
+              <input
+                id="activity-all-day"
+                type="checkbox"
+                checked={allDay}
+                onChange={(event) => handleAllDayChange(event.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
+              />
+              <span className="text-sm">
+                <span className="font-medium block">
+                  {t('pages.activities.form.allDayLabel')}
+                </span>
+                <span className="text-xs text-text-muted block">
+                  {t('pages.activities.form.allDayHint')}
+                </span>
+              </span>
+            </label>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <FormLabel htmlFor="activity-due-date" required>
-                {t('pages.activities.form.dueDateLabel')}
-              </FormLabel>
-              <input
-                id="activity-due-date"
-                type="datetime-local"
-                required
-                aria-invalid={Boolean(errors.dueDateLocal)}
-                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                {...register('dueDateLocal')}
-              />
-              {errors.dueDateLocal && (
-                <p role="alert" className="mt-1 text-xs text-status-overdue">
-                  {errors.dueDateLocal.message}
-                </p>
+              {allDay ? (
+                <>
+                  <FormLabel htmlFor="activity-due-date" required>
+                    {t('pages.activities.form.dueDateOnlyLabel')}
+                  </FormLabel>
+                  <input
+                    id="activity-due-date"
+                    type="date"
+                    required
+                    aria-invalid={Boolean(errors.dueDateOnly)}
+                    className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    {...register('dueDateOnly')}
+                  />
+                  {errors.dueDateOnly && (
+                    <p role="alert" className="mt-1 text-xs text-status-overdue">
+                      {errors.dueDateOnly.message}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <FormLabel htmlFor="activity-due-date" required>
+                    {t('pages.activities.form.dueDateLabel')}
+                  </FormLabel>
+                  <input
+                    id="activity-due-date"
+                    type="datetime-local"
+                    required
+                    aria-invalid={Boolean(errors.dueDateLocal)}
+                    className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    {...register('dueDateLocal')}
+                  />
+                  {errors.dueDateLocal && (
+                    <p role="alert" className="mt-1 text-xs text-status-overdue">
+                      {errors.dueDateLocal.message}
+                    </p>
+                  )}
+                </>
               )}
             </div>
 
@@ -226,6 +305,30 @@ export function ActivityFormModal({
               </select>
             </div>
           </div>
+
+          {!allDay && (
+            <div>
+              <FormLabel htmlFor="activity-end-date">
+                {t('pages.activities.form.endDateLabel')}
+              </FormLabel>
+              <input
+                id="activity-end-date"
+                type="datetime-local"
+                min={dueDateLocalValue || undefined}
+                aria-invalid={Boolean(errors.endDateLocal)}
+                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                {...register('endDateLocal')}
+              />
+              <p className="mt-1 text-xs text-text-muted">
+                {t('pages.activities.form.endDateHint')}
+              </p>
+              {errors.endDateLocal && (
+                <p role="alert" className="mt-1 text-xs text-status-overdue">
+                  {errors.endDateLocal.message}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

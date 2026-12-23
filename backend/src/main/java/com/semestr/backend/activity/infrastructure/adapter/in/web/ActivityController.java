@@ -1,7 +1,7 @@
 package com.semestr.backend.activity.infrastructure.adapter.in.web;
 
-import com.semestr.backend.activity.domain.model.Activity;
-import com.semestr.backend.activity.domain.model.ActivityPage;
+import com.semestr.backend.activity.domain.model.ActivityPageView;
+import com.semestr.backend.activity.domain.model.ActivityView;
 import com.semestr.backend.activity.domain.port.in.CreateActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.DeleteActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.GetActivityUseCase;
@@ -81,7 +81,7 @@ public class ActivityController {
             @Parameter(description = "Tamaño de página (1-100)")
             @RequestParam(name = "size", defaultValue = "20") int size
     ) {
-        ActivityPage result = listActivitiesUseCase.listActivities(userId, page, size);
+        ActivityPageView result = listActivitiesUseCase.listActivities(userId, page, size);
         return ResponseEntity.ok(PagedActivitiesResponse.from(result));
     }
 
@@ -120,8 +120,8 @@ public class ActivityController {
             @CurrentUserId UUID userId,
             @Valid @RequestBody CreateActivityRequest request
     ) {
-        Activity created = createActivityUseCase.createActivity(request.toCommand(userId));
-        URI location = URI.create("/api/v1/activities/" + created.id());
+        ActivityView created = createActivityUseCase.createActivity(request.toCommand(userId));
+        URI location = URI.create("/api/v1/activities/" + created.activity().id());
         return ResponseEntity.created(location).body(ActivityResponse.from(created));
     }
 
@@ -152,7 +152,7 @@ public class ActivityController {
             @CurrentUserId UUID userId,
             @PathVariable UUID id
     ) {
-        Activity activity = getActivityUseCase.getActivity(userId, id);
+        ActivityView activity = getActivityUseCase.getActivity(userId, id);
         return ResponseEntity.ok(ActivityResponse.from(activity));
     }
 
@@ -188,7 +188,7 @@ public class ActivityController {
             @PathVariable UUID id,
             @Valid @RequestBody UpdateActivityRequest request
     ) {
-        Activity updated = updateActivityUseCase.updateActivity(request.toCommand(id, userId));
+        ActivityView updated = updateActivityUseCase.updateActivity(request.toCommand(id, userId));
         return ResponseEntity.ok(ActivityResponse.from(updated));
     }
 
