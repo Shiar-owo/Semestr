@@ -1,4 +1,16 @@
+import type { DateFormatPreference } from '@/lib/api/types';
+
 export const DEFAULT_TIMEZONE = 'America/Lima';
+
+export const DEFAULT_DATE_FORMAT: DateFormatPreference = 'WEEKDAY_LONG';
+
+export const DATE_FORMAT_VALUES: readonly DateFormatPreference[] = [
+  'WEEKDAY_LONG',
+  'WEEKDAY_SHORT',
+  'MEDIUM',
+  'SHORT',
+  'ISO',
+] as const;
 
 export type NormalizedActivityStatus = 'PENDIENTE' | 'COMPLETADA';
 
@@ -14,6 +26,20 @@ export interface OverdueComparableActivity {
  */
 export function normalizeActivityStatus(status: string): NormalizedActivityStatus {
   return status === 'COMPLETADA' ? 'COMPLETADA' : 'PENDIENTE';
+}
+
+export function resolveDateFormat(format?: string | null): DateFormatPreference {
+  if (format && (DATE_FORMAT_VALUES as readonly string[]).includes(format)) {
+    return format as DateFormatPreference;
+  }
+  return DEFAULT_DATE_FORMAT;
+}
+
+function capitalizeFirst(value: string): string {
+  if (!value) {
+    return value;
+  }
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 /**
@@ -62,13 +88,58 @@ export function isActivityOverdue(
   return effectiveDate.getTime() < now.getTime();
 }
 
-export function formatUtcInTimeZone(
+export function formatDateOnlyInTimeZone(
   isoUtc: string,
   timeZone: string = DEFAULT_TIMEZONE,
-  options: Intl.DateTimeFormatOptions = {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  },
+  dateFormat: DateFormatPreference = DEFAULT_DATE_FORMAT,
+): string {
+  const date = new Date(isoUtc);
+  if (Number.isNaN(date.getTime())) {
+    return isoUtc;
+  }
+
+  const resolved = resolveDateFormat(dateFormat);
+  switch (resolved) {
+    case 'WEEKDAY_LONG':
+      return capitalizeFirst(
+        new Intl.DateTimeFormat('es-PE', {
+          timeZone,
+          weekday: 'long',
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }).format(date),
+      );
+    case 'WEEKDAY_SHORT':
+      return capitalizeFirst(
+        new Intl.DateTimeFormat('es-PE', {
+          timeZone,
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }).format(date),
+      );
+    case 'MEDIUM':
+      return new Intl.DateTimeFormat('es-PE', {
+        timeZone,
+        dateStyle: 'medium',
+      }).format(date);
+    case 'SHORT':
+      return new Intl.DateTimeFormat('es-PE', {
+        timeZone,
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      }).format(date);
+    case 'ISO':
+      return getLocalDateKey(isoUtc, timeZone);
+  }
+}
+
+export function formatTimeOnlyInTimeZone(
+  isoUtc: string,
+  timeZone: string = DEFAULT_TIMEZONE,
 ): string {
   const date = new Date(isoUtc);
   if (Number.isNaN(date.getTime())) {
@@ -76,6 +147,28 @@ export function formatUtcInTimeZone(
   }
   return new Intl.DateTimeFormat('es-PE', {
     timeZone,
-    ...options,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
   }).format(date);
+}
+
+export function formatUtcInTimeZone(
+  isoUtc: string,
+  timeZone: string = DEFAULT_TIMEZONE,
+  formatOrOptions?: DateFormatPreference | Intl.DateTimeFormatOptions,
+): string {
+  const date = new Date(isoUtc);
+  if (Number.isNaN(date.getTime())) {
+    return isoUtc;
+  }
+  if (formatOrOptions && typeof formatOrOptions === 'object') {
+    return new Intl.DateTimeFormat('es-PE', {
+      timeZone,
+      ...formatOrOptions,
+    }).format(date);
+  }
+
+  const resolved = resolveDateFormat(formatOrOptions);
+  return `${formatDateOnlyInTimeZone(isoUtc, timeZone, resolved)}, ${formatTimeOnlyInTimeZone(isoUtc, timeZone)}`;
 }

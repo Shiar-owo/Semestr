@@ -7,6 +7,7 @@ public record UserProfile(
         String name,
         String email,
         String timezone,
+        String dateFormat,
         String educationLevel,
         Integer defaultReminderMinutes
 ) {
@@ -17,6 +18,7 @@ public record UserProfile(
                 account.name(),
                 account.email(),
                 account.timezone(),
+                account.dateFormat(),
                 account.educationLevel(),
                 account.defaultReminderMinutes()
         );

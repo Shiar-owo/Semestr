@@ -31,6 +31,19 @@ public class UpdateUserProfileRequest {
     private boolean timezoneProvided;
 
     @Schema(
+            description = "Formato preferido para mostrar fechas",
+            allowableValues = {"WEEKDAY_LONG", "WEEKDAY_SHORT", "MEDIUM", "SHORT", "ISO"},
+            nullable = false,
+            example = "WEEKDAY_LONG"
+    )
+    @Pattern(
+            regexp = "WEEKDAY_LONG|WEEKDAY_SHORT|MEDIUM|SHORT|ISO",
+            message = "El formato de fecha no es válido"
+    )
+    private String dateFormat;
+    private boolean dateFormatProvided;
+
+    @Schema(
             description = "Nivel educativo opcional (enviar null elimina el valor)",
             allowableValues = {"UNIVERSIDAD", "INSTITUTO", "MAESTRIA", "DOCTORADO", "OTRO"},
             nullable = true,
@@ -85,6 +98,19 @@ public class UpdateUserProfileRequest {
         return timezoneProvided;
     }
 
+    public String getDateFormat() {
+        return dateFormat;
+    }
+
+    public void setDateFormat(String dateFormat) {
+        this.dateFormat = dateFormat;
+        this.dateFormatProvided = true;
+    }
+
+    public boolean hasDateFormat() {
+        return dateFormatProvided;
+    }
+
     public String getEducationLevel() {
         return educationLevel;
     }
@@ -116,6 +142,7 @@ public class UpdateUserProfileRequest {
                 userId,
                 nameProvided ? FieldPatch.of(name) : FieldPatch.absent(),
                 timezoneProvided ? FieldPatch.of(timezone) : FieldPatch.absent(),
+                dateFormatProvided ? FieldPatch.of(dateFormat) : FieldPatch.absent(),
                 educationLevelProvided ? FieldPatch.of(educationLevel) : FieldPatch.absent(),
                 defaultReminderMinutesProvided ? FieldPatch.of(defaultReminderMinutes) : FieldPatch.absent()
         );

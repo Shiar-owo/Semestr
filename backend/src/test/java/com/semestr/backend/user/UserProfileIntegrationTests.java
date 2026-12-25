@@ -44,6 +44,7 @@ class UserProfileIntegrationTests {
             assertThat(body.get("name").asString()).isEqualTo("Lucía Perfil");
             assertThat(body.get("email").asString()).isEqualTo(session.email());
             assertThat(body.get("timezone").asString()).isEqualTo("America/Lima");
+            assertThat(body.get("dateFormat").asString()).isEqualTo("WEEKDAY_LONG");
             assertThat(body.get("educationLevel").isNull()).isTrue();
             assertThat(body.get("defaultReminderMinutes").isNull()).isTrue();
         }
@@ -71,6 +72,7 @@ class UserProfileIntegrationTests {
                     {
                       "name": "  Mateo R. Rojas  ",
                       "timezone": "America/Bogota",
+                      "dateFormat": "WEEKDAY_SHORT",
                       "educationLevel": "MAESTRIA",
                       "defaultReminderMinutes": 1440
                     }
@@ -80,6 +82,7 @@ class UserProfileIntegrationTests {
             JsonNode updatedBody = objectMapper.readTree(updateAll.body());
             assertThat(updatedBody.get("name").asString()).isEqualTo("Mateo R. Rojas");
             assertThat(updatedBody.get("timezone").asString()).isEqualTo("America/Bogota");
+            assertThat(updatedBody.get("dateFormat").asString()).isEqualTo("WEEKDAY_SHORT");
             assertThat(updatedBody.get("educationLevel").asString()).isEqualTo("MAESTRIA");
             assertThat(updatedBody.get("defaultReminderMinutes").asInt()).isEqualTo(1440);
 
@@ -100,6 +103,7 @@ class UserProfileIntegrationTests {
             JsonNode partialBody = objectMapper.readTree(partial.body());
             assertThat(partialBody.get("name").asString()).isEqualTo("Mateo R. Rojas");
             assertThat(partialBody.get("timezone").asString()).isEqualTo("Europe/Madrid");
+            assertThat(partialBody.get("dateFormat").asString()).isEqualTo("WEEKDAY_SHORT");
             assertThat(partialBody.get("educationLevel").asString()).isEqualTo("MAESTRIA");
             assertThat(partialBody.get("defaultReminderMinutes").asInt()).isEqualTo(1440);
 
@@ -142,6 +146,18 @@ class UserProfileIntegrationTests {
             assertThat(badLevel.statusCode()).isEqualTo(400);
             assertThat(objectMapper.readTree(badLevel.body()).get("error").asString())
                     .isEqualTo("VALIDATION_ERROR");
+
+            HttpResponse<String> badDateFormat = patchJson(client, "/api/v1/users/me", session.accessToken(), """
+                    { "dateFormat": "CUSTOM_FORMAT" }
+                    """);
+            assertThat(badDateFormat.statusCode()).isEqualTo(400);
+            assertThat(objectMapper.readTree(badDateFormat.body()).get("error").asString())
+                    .isEqualTo("VALIDATION_ERROR");
+
+            HttpResponse<String> nullDateFormat = patchJson(client, "/api/v1/users/me", session.accessToken(), """
+                    { "dateFormat": null }
+                    """);
+            assertThat(nullDateFormat.statusCode()).isEqualTo(400);
 
             HttpResponse<String> badReminder = patchJson(client, "/api/v1/users/me", session.accessToken(), """
                     { "defaultReminderMinutes": -5 }

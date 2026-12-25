@@ -10,6 +10,7 @@ import type {
   ActivityType,
   ApiErrorResponse,
   CourseActivityDeletionAction,
+  DateFormatPreference,
   EducationLevel,
 } from './types';
 
@@ -26,6 +27,7 @@ export interface RegisterResponseDto {
   name: string;
   email: string;
   timezone: string;
+  dateFormat?: DateFormatPreference;
   educationLevel?: EducationLevel | null;
   defaultReminderMinutes?: number | null;
   createdAt: string;
@@ -57,6 +59,7 @@ export interface UserProfileDto {
   name: string;
   email: string;
   timezone: string;
+  dateFormat?: DateFormatPreference;
   educationLevel?: EducationLevel | null;
   defaultReminderMinutes?: number | null;
 }
@@ -64,6 +67,7 @@ export interface UserProfileDto {
 export interface UpdateUserProfileRequestDto {
   name?: string;
   timezone?: string;
+  dateFormat?: DateFormatPreference;
   educationLevel?: EducationLevel | null;
   defaultReminderMinutes?: number | null;
 }

@@ -18,6 +18,13 @@ public record UserProfileResponse(
         String timezone,
 
         @Schema(
+                description = "Formato preferido para mostrar fechas",
+                allowableValues = {"WEEKDAY_LONG", "WEEKDAY_SHORT", "MEDIUM", "SHORT", "ISO"},
+                example = "WEEKDAY_LONG"
+        )
+        String dateFormat,
+
+        @Schema(
                 description = "Nivel educativo del estudiante",
                 allowableValues = {"UNIVERSIDAD", "INSTITUTO", "MAESTRIA", "DOCTORADO", "OTRO"},
                 nullable = true,
@@ -39,6 +46,7 @@ public record UserProfileResponse(
                 profile.name(),
                 profile.email(),
                 profile.timezone(),
+                profile.dateFormat(),
                 profile.educationLevel(),
                 profile.defaultReminderMinutes()
         );

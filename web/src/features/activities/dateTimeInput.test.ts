@@ -32,12 +32,14 @@ describe('dateTimeInput', () => {
     expect(getDefaultDueDateLocal('America/Lima', now)).toBe('2026-12-22T23:59');
   });
 
-  it('formats all-day and same-day range schedules correctly', () => {
+  it('formats all-day and same-day range schedules respecting user dateFormat', () => {
+    // 2026-12-14 es lunes en America/Lima
     const allDayLabel = formatActivitySchedule(
       { dueDate: '2026-12-14T05:00:00Z', endDate: null, allDay: true },
       'America/Lima',
       'Todo el día',
     );
+    expect(allDayLabel).toContain('Lunes');
     expect(allDayLabel).toContain('Todo el día');
     expect(allDayLabel).toContain('14');
 
@@ -49,8 +51,21 @@ describe('dateTimeInput', () => {
       },
       'America/Lima',
       'Todo el día',
+      'SHORT',
     );
-    expect(rangeLabel).toContain('10:00–12:00');
+    expect(rangeLabel).toBe('14/12/2026, 10:00–12:00');
+
+    const isoSingleLabel = formatActivitySchedule(
+      {
+        dueDate: '2026-12-14T15:00:00Z',
+        endDate: null,
+        allDay: false,
+      },
+      'America/Lima',
+      'Todo el día',
+      'ISO',
+    );
+    expect(isoSingleLabel).toBe('2026-12-14, 10:00');
   });
 
   it('builds payload clearing endDate when allDay is enabled', () => {

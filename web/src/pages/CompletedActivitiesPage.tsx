@@ -6,12 +6,13 @@ import { formatActivitySchedule } from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto } from '@/lib/api/schema';
-import { DEFAULT_TIMEZONE, formatUtcInTimeZone } from '@/lib/date/utc';
+import { DEFAULT_TIMEZONE, formatUtcInTimeZone, resolveDateFormat } from '@/lib/date/utc';
 
 export function CompletedActivitiesPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
+  const dateFormat = resolveDateFormat(user?.dateFormat);
 
   const [activities, setActivities] = useState<ActivityDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -133,13 +134,18 @@ export function CompletedActivitiesPage() {
                     <span className="inline-flex items-center gap-1">
                       <CalendarClock className="w-3.5 h-3.5" />
                       <span>
-                        {formatActivitySchedule(item, timeZone, t('pages.activities.allDayBadge'))}
+                        {formatActivitySchedule(
+                          item,
+                          timeZone,
+                          t('pages.activities.allDayBadge'),
+                          dateFormat,
+                        )}
                       </span>
                     </span>
                     {item.completedAt && (
                       <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                         {t('pages.completed.completedAt', {
-                          date: formatUtcInTimeZone(item.completedAt, timeZone),
+                          date: formatUtcInTimeZone(item.completedAt, timeZone, dateFormat),
                         })}
                       </span>
                     )}
