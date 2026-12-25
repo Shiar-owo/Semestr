@@ -621,6 +621,7 @@ export function AgendaPage() {
         activity={null}
         initialMode="quick"
         timeZone={timeZone}
+        dateFormat={dateFormat}
         submitError={createError}
         isSubmitting={isCreating}
         onClose={() => setCreateOpen(false)}

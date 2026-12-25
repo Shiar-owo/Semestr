@@ -1,12 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, Plus, Zap } from 'lucide-react';
+import { Calendar, CheckCircle2, Plus, Zap } from 'lucide-react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto, CourseDto } from '@/lib/api/schema';
-import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
-import { buildQuickCapturePayload, getDefaultDueDateLocal } from './dateTimeInput';
+import { DEFAULT_TIMEZONE, resolveDateFormat } from '@/lib/date/utc';
+import {
+  buildQuickCapturePayload,
+  formatLocalDateTimePreview,
+  getDefaultDueDateLocal,
+} from './dateTimeInput';
 
 interface QuickCaptureBarProps {
   onCreated?: (activity: ActivityDto) => void;
@@ -16,6 +20,7 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
+  const dateFormat = resolveDateFormat(user?.dateFormat);
 
   const [title, setTitle] = useState('');
   const [dueDateLocal, setDueDateLocal] = useState(() => getDefaultDueDateLocal(timeZone));
@@ -24,6 +29,8 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [createdActivity, setCreatedActivity] = useState<ActivityDto | null>(null);
+
+  const dueDatePreview = formatLocalDateTimePreview(dueDateLocal, timeZone, dateFormat);
 
   useEffect(() => {
     let cancelled = false;
@@ -107,7 +114,7 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
       <form
         onSubmit={(e) => void handleSubmit(e)}
         noValidate
-        className="flex flex-col lg:flex-row gap-2.5"
+        className="flex flex-col lg:flex-row lg:items-start gap-2.5"
       >
         <input
           type="text"
@@ -132,14 +139,25 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
             </option>
           ))}
         </select>
-        <input
-          type="datetime-local"
-          aria-label={t('pages.activities.form.dueDateLabel')}
-          value={dueDateLocal}
-          onChange={(e) => setDueDateLocal(e.target.value)}
-          disabled={submitting}
-          className="rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-        />
+        <div className="flex flex-col">
+          <input
+            type="datetime-local"
+            aria-label={t('pages.activities.form.dueDateLabel')}
+            value={dueDateLocal}
+            onChange={(e) => setDueDateLocal(e.target.value)}
+            disabled={submitting}
+            className="rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+          {dueDatePreview && (
+            <span
+              data-testid="quick-capture-date-preview"
+              className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-text px-0.5"
+            >
+              <Calendar className="w-3 h-3 shrink-0" />
+              <span>{dueDatePreview}</span>
+            </span>
+          )}
+        </div>
         <button
           type="submit"
           disabled={submitting}

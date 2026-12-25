@@ -58,6 +58,7 @@ describe('QuickCaptureBar (ACT-10)', () => {
       </MemoryRouter>,
     );
 
+    expect(screen.getByText('Agregar actividad rápida')).toBeInTheDocument();
     expect(await screen.findByRole('option', { name: 'Cálculo II' })).toBeInTheDocument();
 
     const titleInput = screen.getByPlaceholderText('Ej. Informe de laboratorio');
@@ -67,6 +68,9 @@ describe('QuickCaptureBar (ACT-10)', () => {
     await user.selectOptions(courseSelect, 'course-1');
     await user.clear(dueInput);
     await user.type(dueInput, '2026-12-30T23:59');
+    expect(screen.getByTestId('quick-capture-date-preview')).toHaveTextContent(
+      /Miércoles.*30.*23:59/,
+    );
     await user.click(screen.getByRole('button', { name: 'Agregar actividad' }));
 
     await waitFor(() => {

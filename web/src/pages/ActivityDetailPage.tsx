@@ -472,6 +472,7 @@ export function ActivityDetailPage() {
         open={editOpen}
         activity={activity}
         timeZone={timeZone}
+        dateFormat={dateFormat}
         submitError={formError}
         isSubmitting={isSubmitting}
         onClose={() => setEditOpen(false)}

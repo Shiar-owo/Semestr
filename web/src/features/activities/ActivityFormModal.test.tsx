@@ -154,4 +154,31 @@ describe('ActivityFormModal (all_day, range toggle & initial fields)', () => {
     expect(screen.getByLabelText(/Tipo/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Prioridad/)).toBeInTheDocument();
   });
+
+  it('displays live date previews honoring user dateFormat for due date and end date', async () => {
+    const user = userEvent.setup();
+    render(
+      <ActivityFormModal
+        open
+        activity={null}
+        timeZone="America/Lima"
+        dateFormat="WEEKDAY_LONG"
+        submitError={null}
+        isSubmitting={false}
+        onClose={onClose}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    const dueInput = screen.getByLabelText(/Fecha y hora de entrega/);
+    await user.clear(dueInput);
+    await user.type(dueInput, '2026-12-14T10:00');
+    expect(screen.getByTestId('activity-due-date-preview')).toHaveTextContent(/Lunes.*14.*10:00/);
+
+    await user.click(screen.getByLabelText(/Definir rango horario/));
+    const endInput = screen.getByLabelText(/Fecha y hora de fin/);
+    await user.clear(endInput);
+    await user.type(endInput, '2026-12-14T12:00');
+    expect(screen.getByTestId('activity-end-date-preview')).toHaveTextContent(/Lunes.*14.*12:00/);
+  });
 });
