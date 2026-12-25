@@ -49,6 +49,7 @@ public class UserAccountService implements UserAccountPort {
                 saved.name(),
                 saved.email(),
                 saved.timezone(),
+                saved.dateFormat(),
                 saved.educationLevel(),
                 saved.defaultReminderMinutes(),
                 saved.createdAt()
@@ -82,6 +83,7 @@ public class UserAccountService implements UserAccountPort {
                 account.email(),
                 account.passwordHash(),
                 account.timezone(),
+                account.dateFormat(),
                 account.educationLevel(),
                 account.defaultReminderMinutes()
         );

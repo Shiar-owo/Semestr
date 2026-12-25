@@ -31,6 +31,7 @@ import {
   DEFAULT_TIMEZONE,
   isActivityOverdue,
   normalizeActivityStatus,
+  resolveDateFormat,
 } from '@/lib/date/utc';
 
 const ACTIVITY_TYPES: ActivityType[] = ['TAREA', 'EXAMEN', 'PROYECTO', 'EXPOSICION', 'OTRO'];
@@ -44,6 +45,7 @@ export function AgendaPage() {
   const { filters, setFilter, resetFilters, activeFilterCount, toQueryParams } =
     useAgendaFilters();
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
+  const dateFormat = resolveDateFormat(user?.dateFormat);
 
   const [activities, setActivities] = useState<ActivityDto[]>([]);
   const [courses, setCourses] = useState<CourseDto[]>([]);
@@ -247,7 +249,12 @@ export function AgendaPage() {
               <span className="inline-flex items-center gap-1">
                 <CalendarClock className="w-3.5 h-3.5" />
                 <span>
-                  {formatActivitySchedule(item, timeZone, t('pages.activities.allDayBadge'))}
+                  {formatActivitySchedule(
+                    item,
+                    timeZone,
+                    t('pages.activities.allDayBadge'),
+                    dateFormat,
+                  )}
                 </span>
               </span>
               {course && (

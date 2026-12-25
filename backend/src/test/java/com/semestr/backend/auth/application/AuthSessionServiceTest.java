@@ -85,6 +85,7 @@ class AuthSessionServiceTest {
                 "ana@universidad.edu.pe",
                 "$2a$10$hash",
                 "America/Lima",
+                "WEEKDAY_LONG",
                 null,
                 null
         );
@@ -129,6 +130,7 @@ class AuthSessionServiceTest {
                 "ana@universidad.edu.pe",
                 "$2a$10$hash",
                 "America/Lima",
+                "WEEKDAY_LONG",
                 null,
                 null
         );
@@ -204,6 +206,7 @@ class AuthSessionServiceTest {
                 "ana@universidad.edu.pe",
                 "$2a$10$hash",
                 "America/Lima",
+                "WEEKDAY_LONG",
                 null,
                 null
         );

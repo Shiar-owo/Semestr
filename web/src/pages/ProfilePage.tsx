@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
+  DATE_FORMAT_OPTION_VALUES,
   EDUCATION_LEVEL_VALUES,
   profileSchema,
   type ProfileFormValues,
@@ -16,9 +17,14 @@ import type { ThemePreference } from '@/features/theme/themeStorage';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { UserProfileDto } from '@/lib/api/schema';
 import type { EducationLevel } from '@/lib/api/types';
-import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
+import {
+  DEFAULT_TIMEZONE,
+  formatUtcInTimeZone,
+  resolveDateFormat,
+} from '@/lib/date/utc';
 
 const PRESET_REMINDER_MINUTES = [15, 30, 60, 120, 1440, 2880, 10080] as const;
+const DATE_FORMAT_PREVIEW_ISO = '2026-12-26T04:59:00Z'; // Viernes 25 dic 2026, 23:59 en America/Lima
 
 const THEME_OPTIONS: ReadonlyArray<{
   value: ThemePreference;
@@ -34,6 +40,7 @@ function toFormValues(profile: UserProfileDto): ProfileFormValues {
   return {
     name: profile.name,
     timezone: profile.timezone || DEFAULT_TIMEZONE,
+    dateFormat: resolveDateFormat(profile.dateFormat),
     educationLevel: profile.educationLevel ?? '',
     defaultReminderMinutes:
       profile.defaultReminderMinutes === null || profile.defaultReminderMinutes === undefined
@@ -64,6 +71,7 @@ export function ProfilePage() {
     defaultValues: {
       name: user?.name ?? '',
       timezone: user?.timezone || DEFAULT_TIMEZONE,
+      dateFormat: resolveDateFormat(user?.dateFormat),
       educationLevel: user?.educationLevel ?? '',
       defaultReminderMinutes:
         user?.defaultReminderMinutes === null || user?.defaultReminderMinutes === undefined
@@ -73,7 +81,18 @@ export function ProfilePage() {
   });
 
   const currentTimezone = watch('timezone');
+  const currentDateFormat = watch('dateFormat');
   const currentReminder = watch('defaultReminderMinutes');
+
+  const dateFormatPreview = useMemo(
+    () =>
+      formatUtcInTimeZone(
+        DATE_FORMAT_PREVIEW_ISO,
+        currentTimezone || DEFAULT_TIMEZONE,
+        resolveDateFormat(currentDateFormat),
+      ),
+    [currentDateFormat, currentTimezone],
+  );
 
   const timezones = useMemo(() => getSupportedTimezones(currentTimezone), [currentTimezone]);
 
@@ -146,6 +165,7 @@ export function ProfilePage() {
         body: {
           name: values.name.trim(),
           timezone: values.timezone,
+          dateFormat: values.dateFormat,
           educationLevel:
             values.educationLevel === '' ? null : (values.educationLevel as EducationLevel),
           defaultReminderMinutes:
@@ -240,39 +260,67 @@ export function ProfilePage() {
               <p className="mt-1 text-xs text-text-muted">{t('pages.profile.emailHint')}</p>
             </div>
 
-            <div>
-              <FormLabel htmlFor="profile-timezone" required>
-                {t('pages.profile.timezoneLabel')}
-              </FormLabel>
-              <select
-                id="profile-timezone"
-                required
-                aria-invalid={Boolean(errors.timezone)}
-                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
-                {...register('timezone')}
-              >
-                {timezones.map((tz) => (
-                  <option key={tz} value={tz}>
-                    {tz}
-                  </option>
-                ))}
-              </select>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-text-muted">{t('pages.profile.timezoneHint')}</p>
-                <button
-                  type="button"
-                  onClick={handleUseDeviceTimezone}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-text hover:text-brand-text-hover cursor-pointer"
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <FormLabel htmlFor="profile-timezone" required>
+                  {t('pages.profile.timezoneLabel')}
+                </FormLabel>
+                <select
+                  id="profile-timezone"
+                  required
+                  aria-invalid={Boolean(errors.timezone)}
+                  className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  {...register('timezone')}
                 >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>{t('pages.profile.useDeviceTimezone')}</span>
-                </button>
+                  {timezones.map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-text-muted">{t('pages.profile.timezoneHint')}</p>
+                  <button
+                    type="button"
+                    onClick={handleUseDeviceTimezone}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-text hover:text-brand-text-hover cursor-pointer"
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    <span>{t('pages.profile.useDeviceTimezone')}</span>
+                  </button>
+                </div>
+                {errors.timezone && (
+                  <p role="alert" className="mt-1 text-xs text-status-overdue">
+                    {errors.timezone.message}
+                  </p>
+                )}
               </div>
-              {errors.timezone && (
-                <p role="alert" className="mt-1 text-xs text-status-overdue">
-                  {errors.timezone.message}
+
+              <div>
+                <FormLabel htmlFor="profile-date-format" required>
+                  {t('pages.profile.dateFormatLabel')}
+                </FormLabel>
+                <select
+                  id="profile-date-format"
+                  required
+                  aria-invalid={Boolean(errors.dateFormat)}
+                  className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  {...register('dateFormat')}
+                >
+                  {DATE_FORMAT_OPTION_VALUES.map((format) => (
+                    <option key={format} value={format}>
+                      {t(`pages.profile.dateFormatOptions.${format}`)}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-2 text-xs text-text-muted">{t('pages.profile.dateFormatHint')}</p>
+                <p
+                  data-testid="date-format-preview"
+                  className="mt-1 text-xs font-medium text-brand-text"
+                >
+                  {t('pages.profile.dateFormatPreview', { sample: dateFormatPreview })}
                 </p>
-              )}
+              </div>
             </div>
 
             <div>

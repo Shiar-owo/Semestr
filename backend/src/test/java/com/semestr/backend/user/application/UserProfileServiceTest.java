@@ -44,6 +44,7 @@ class UserProfileServiceTest {
                 "ana@universidad.edu.pe",
                 "$2a$10$hashed",
                 "America/Lima",
+                "WEEKDAY_LONG",
                 "UNIVERSIDAD",
                 60,
                 CREATED_AT,
@@ -63,6 +64,7 @@ class UserProfileServiceTest {
         assertThat(profile.name()).isEqualTo("Ana Torres");
         assertThat(profile.email()).isEqualTo("ana@universidad.edu.pe");
         assertThat(profile.timezone()).isEqualTo("America/Lima");
+        assertThat(profile.dateFormat()).isEqualTo("WEEKDAY_LONG");
         assertThat(profile.educationLevel()).isEqualTo("UNIVERSIDAD");
         assertThat(profile.defaultReminderMinutes()).isEqualTo(60);
     }
@@ -87,11 +89,13 @@ class UserProfileServiceTest {
                 userId,
                 FieldPatch.absent(),
                 FieldPatch.of("Europe/Madrid"),
+                FieldPatch.of("WEEKDAY_SHORT"),
                 FieldPatch.of("MAESTRIA"),
                 FieldPatch.of(1440)
         ));
 
         assertThat(updated.timezone()).isEqualTo("Europe/Madrid");
+        assertThat(updated.dateFormat()).isEqualTo("WEEKDAY_SHORT");
         assertThat(updated.educationLevel()).isEqualTo("MAESTRIA");
         assertThat(updated.defaultReminderMinutes()).isEqualTo(1440);
         assertThat(updated.name()).isEqualTo("Ana Torres");
@@ -105,6 +109,7 @@ class UserProfileServiceTest {
 
         UserProfile result = service.updateProfile(new UpdateUserProfileCommand(
                 userId,
+                FieldPatch.absent(),
                 FieldPatch.absent(),
                 FieldPatch.absent(),
                 FieldPatch.absent(),
@@ -123,6 +128,7 @@ class UserProfileServiceTest {
         UpdateUserProfileCommand cmd = new UpdateUserProfileCommand(
                 userId,
                 FieldPatch.of("Nuevo Nombre"),
+                FieldPatch.absent(),
                 FieldPatch.absent(),
                 FieldPatch.absent(),
                 FieldPatch.absent()

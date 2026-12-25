@@ -51,6 +51,7 @@ class UserPersistenceAdapter implements UserAccountRepository {
         entity.setEmail(domain.email());
         entity.setPasswordHash(domain.passwordHash());
         entity.setTimezone(domain.timezone());
+        entity.setDateFormat(domain.dateFormat());
         entity.setEducationLevel(domain.educationLevel());
         entity.setDefaultReminderMinutes(domain.defaultReminderMinutes());
         entity.setCreatedAt(domain.createdAt());
@@ -65,6 +66,7 @@ class UserPersistenceAdapter implements UserAccountRepository {
                 entity.getEmail(),
                 entity.getPasswordHash(),
                 entity.getTimezone(),
+                entity.getDateFormat(),
                 entity.getEducationLevel(),
                 entity.getDefaultReminderMinutes(),
                 entity.getCreatedAt(),

@@ -186,6 +186,7 @@ public class AuthSessionService implements LoginUseCase, RefreshSessionUseCase, 
                 user.name(),
                 user.email(),
                 user.timezone(),
+                user.dateFormat(),
                 user.educationLevel(),
                 user.defaultReminderMinutes()
         );

@@ -8,6 +8,7 @@ public record UserCredentialsView(
         String email,
         String passwordHash,
         String timezone,
+        String dateFormat,
         String educationLevel,
         Integer defaultReminderMinutes
 ) {

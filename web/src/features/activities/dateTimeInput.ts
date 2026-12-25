@@ -1,5 +1,14 @@
 import type { ActivityDto, CreateActivityRequestDto } from '@/lib/api/schema';
-import { DEFAULT_TIMEZONE, formatUtcInTimeZone, getLocalDateKey } from '@/lib/date/utc';
+import type { DateFormatPreference } from '@/lib/api/types';
+import {
+  DEFAULT_DATE_FORMAT,
+  DEFAULT_TIMEZONE,
+  formatDateOnlyInTimeZone,
+  formatTimeOnlyInTimeZone,
+  formatUtcInTimeZone,
+  getLocalDateKey,
+  resolveDateFormat,
+} from '@/lib/date/utc';
 import type { ActivityFormValues } from './activitySchema';
 
 interface DateParts {
@@ -136,15 +145,18 @@ export function getDefaultDueDateLocal(
 }
 
 /**
- * Formatea fecha/rango de una actividad respetando all_day y end_date en la zona horaria del usuario.
+ * Formatea fecha/rango de una actividad respetando all_day, end_date, zona horaria y formato de fecha del usuario.
  */
 export function formatActivitySchedule(
   activity: Pick<ActivityDto, 'dueDate' | 'endDate' | 'allDay'>,
   timeZone: string,
   allDayLabel: string,
+  dateFormat: DateFormatPreference = DEFAULT_DATE_FORMAT,
 ): string {
+  const resolved = resolveDateFormat(dateFormat);
+
   if (activity.allDay) {
-    const dateLabel = formatUtcInTimeZone(activity.dueDate, timeZone, { dateStyle: 'medium' });
+    const dateLabel = formatDateOnlyInTimeZone(activity.dueDate, timeZone, resolved);
     return `${dateLabel} · ${allDayLabel}`;
   }
 
@@ -152,23 +164,15 @@ export function formatActivitySchedule(
     const dueKey = getLocalDateKey(activity.dueDate, timeZone);
     const endKey = getLocalDateKey(activity.endDate, timeZone);
     if (dueKey === endKey) {
-      const dateLabel = formatUtcInTimeZone(activity.dueDate, timeZone, { dateStyle: 'medium' });
-      const startTime = formatUtcInTimeZone(activity.dueDate, timeZone, {
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-      });
-      const endTime = formatUtcInTimeZone(activity.endDate, timeZone, {
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-      });
+      const dateLabel = formatDateOnlyInTimeZone(activity.dueDate, timeZone, resolved);
+      const startTime = formatTimeOnlyInTimeZone(activity.dueDate, timeZone);
+      const endTime = formatTimeOnlyInTimeZone(activity.endDate, timeZone);
       return `${dateLabel}, ${startTime}–${endTime}`;
     }
-    return `${formatUtcInTimeZone(activity.dueDate, timeZone)} – ${formatUtcInTimeZone(activity.endDate, timeZone)}`;
+    return `${formatUtcInTimeZone(activity.dueDate, timeZone, resolved)} – ${formatUtcInTimeZone(activity.endDate, timeZone, resolved)}`;
   }
 
-  return formatUtcInTimeZone(activity.dueDate, timeZone);
+  return formatUtcInTimeZone(activity.dueDate, timeZone, resolved);
 }
 
 /**

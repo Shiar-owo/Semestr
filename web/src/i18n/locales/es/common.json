@@ -290,6 +290,16 @@
       "timezoneLabel": "Zona horaria",
       "timezoneHint": "Tus fechas límite se evalúan en esta zona horaria.",
       "useDeviceTimezone": "Usar la zona horaria de este dispositivo",
+      "dateFormatLabel": "Formato de fecha",
+      "dateFormatHint": "Elige cómo se muestran las fechas en tu agenda y actividades.",
+      "dateFormatPreview": "Vista previa: {{sample}}",
+      "dateFormatOptions": {
+        "WEEKDAY_LONG": "Día completo y fecha (ej. Viernes, 25 dic. 2026)",
+        "WEEKDAY_SHORT": "Día abreviado y fecha (ej. Vie, 25 dic. 2026)",
+        "MEDIUM": "Fecha sin día de semana (ej. 25 dic. 2026)",
+        "SHORT": "Numérico DD/MM/AAAA (ej. 25/12/2026)",
+        "ISO": "ISO AAAA-MM-DD (ej. 2026-12-25)"
+      },
       "educationLevelLabel": "Nivel educativo",
       "educationLevelNone": "Prefiero no indicarlo",
       "defaultReminderLabel": "Recordatorio por defecto",

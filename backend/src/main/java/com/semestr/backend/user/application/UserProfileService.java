@@ -50,10 +50,11 @@ public class UserProfileService implements GetUserProfileUseCase, UpdateUserProf
         UserAccount saved = userAccountRepository.save(updated);
 
         log.info(
-                "user_profile_update_success userId={} changedFields={} timezone={} educationLevel={}",
+                "user_profile_update_success userId={} changedFields={} timezone={} dateFormat={} educationLevel={}",
                 saved.id(),
                 command.providedFieldNames(),
                 saved.timezone(),
+                saved.dateFormat(),
                 saved.educationLevel()
         );
 

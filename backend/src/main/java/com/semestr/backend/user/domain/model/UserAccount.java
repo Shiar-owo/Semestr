@@ -14,6 +14,7 @@ public record UserAccount(
         String email,
         String passwordHash,
         String timezone,
+        String dateFormat,
         String educationLevel,
         Integer defaultReminderMinutes,
         Instant createdAt,
@@ -22,6 +23,7 @@ public record UserAccount(
 ) {
 
     public static final String DEFAULT_TIMEZONE = "America/Lima";
+    public static final String DEFAULT_DATE_FORMAT = DateFormatPreference.DEFAULT.name();
     public static final int MAX_NAME_LENGTH = 100;
     public static final int MAX_TIMEZONE_LENGTH = 50;
     public static final int MAX_DEFAULT_REMINDER_MINUTES = 40320;
@@ -48,6 +50,7 @@ public record UserAccount(
                 normalizedEmail,
                 passwordHash,
                 resolvedTimezone,
+                DEFAULT_DATE_FORMAT,
                 null,
                 null,
                 now,
@@ -70,6 +73,11 @@ public record UserAccount(
             nextTimezone = validateTimezone(command.timezone().value());
         }
 
+        String nextDateFormat = dateFormat;
+        if (command.dateFormat().provided()) {
+            nextDateFormat = DateFormatPreference.fromCode(command.dateFormat().value()).name();
+        }
+
         String nextEducationLevel = educationLevel;
         if (command.educationLevel().provided()) {
             String rawLevel = command.educationLevel().value();
@@ -87,6 +95,7 @@ public record UserAccount(
                 email,
                 passwordHash,
                 nextTimezone,
+                nextDateFormat,
                 nextEducationLevel,
                 nextDefaultReminderMinutes,
                 createdAt,

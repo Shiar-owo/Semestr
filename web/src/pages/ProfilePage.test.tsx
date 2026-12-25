@@ -13,6 +13,7 @@ const BASE_USER: UserProfileDto = {
   name: 'Lucía Paredes',
   email: 'lucia@universidad.edu.pe',
   timezone: 'America/Lima',
+  dateFormat: 'WEEKDAY_LONG',
   educationLevel: null,
   defaultReminderMinutes: null,
 };
@@ -63,11 +64,13 @@ describe('ProfilePage (AUT-05)', () => {
     expect(getSpy).toHaveBeenCalledWith('/users/me');
     expect(screen.getByLabelText('Correo electrónico')).toHaveValue('lucia@universidad.edu.pe');
     expect(screen.getByLabelText('Zona horaria')).toHaveValue('America/Lima');
+    expect(screen.getByLabelText('Formato de fecha')).toHaveValue('WEEKDAY_LONG');
+    expect(screen.getByTestId('date-format-preview')).toHaveTextContent(/Viernes/);
     expect(screen.getByLabelText('Nivel educativo')).toHaveValue('');
     expect(screen.getByLabelText('Recordatorio por defecto')).toHaveValue('');
   });
 
-  it('updates timezone, education level and reminder, syncing AuthContext and storage', async () => {
+  it('updates timezone, date format, education level and reminder, syncing AuthContext and storage', async () => {
     vi.spyOn(apiClient, 'GET').mockResolvedValue({
       data: BASE_USER,
       response: new Response(null, { status: 200 }),
@@ -76,6 +79,7 @@ describe('ProfilePage (AUT-05)', () => {
     const updatedUser: UserProfileDto = {
       ...BASE_USER,
       timezone: 'America/Bogota',
+      dateFormat: 'SHORT',
       educationLevel: 'MAESTRIA',
       defaultReminderMinutes: 1440,
     };
@@ -91,6 +95,8 @@ describe('ProfilePage (AUT-05)', () => {
     await screen.findByDisplayValue('Lucía Paredes');
 
     await user.selectOptions(screen.getByLabelText('Zona horaria'), 'America/Bogota');
+    await user.selectOptions(screen.getByLabelText('Formato de fecha'), 'SHORT');
+    expect(screen.getByTestId('date-format-preview')).toHaveTextContent('25/12/2026, 23:59');
     await user.selectOptions(screen.getByLabelText('Nivel educativo'), 'MAESTRIA');
     await user.selectOptions(screen.getByLabelText('Recordatorio por defecto'), '1440');
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
@@ -100,6 +106,7 @@ describe('ProfilePage (AUT-05)', () => {
         body: {
           name: 'Lucía Paredes',
           timezone: 'America/Bogota',
+          dateFormat: 'SHORT',
           educationLevel: 'MAESTRIA',
           defaultReminderMinutes: 1440,
         },
@@ -113,6 +120,7 @@ describe('ProfilePage (AUT-05)', () => {
       user?: UserProfileDto;
     };
     expect(stored.user?.timezone).toBe('America/Bogota');
+    expect(stored.user?.dateFormat).toBe('SHORT');
     expect(stored.user?.educationLevel).toBe('MAESTRIA');
     expect(stored.user?.defaultReminderMinutes).toBe(1440);
   });

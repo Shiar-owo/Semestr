@@ -120,13 +120,13 @@ class ActivityServiceTest {
 
         // En America/Lima es del 22 dic -> vencida el 23 dic
         when(userAccountPort.findActiveById(userId)).thenReturn(Optional.of(
-                new UserCredentialsView(userId, "Lucía", "l@u.edu", "hash", "America/Lima", null, null)
+                new UserCredentialsView(userId, "Lucía", "l@u.edu", "hash", "America/Lima", "WEEKDAY_LONG", null, null)
         ));
         assertThat(service.getActivity(userId, allDay.id()).overdue()).isTrue();
 
         // En UTC ya era 23 dic -> todavía dentro del día 23 dic
         when(userAccountPort.findActiveById(userId)).thenReturn(Optional.of(
-                new UserCredentialsView(userId, "Lucía", "l@u.edu", "hash", "UTC", null, null)
+                new UserCredentialsView(userId, "Lucía", "l@u.edu", "hash", "UTC", "WEEKDAY_LONG", null, null)
         ));
         assertThat(service.getActivity(userId, allDay.id()).overdue()).isFalse();
     }
@@ -165,7 +165,7 @@ class ActivityServiceTest {
         when(activityRepository.findActiveByIdAndUserId(pending.id(), userId)).thenReturn(Optional.of(pending));
         when(activityRepository.save(any(Activity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userAccountPort.findActiveById(userId)).thenReturn(Optional.of(
-                new UserCredentialsView(userId, "Lucía", "l@u.edu", "hash", "America/Lima", null, null)
+                new UserCredentialsView(userId, "Lucía", "l@u.edu", "hash", "America/Lima", "WEEKDAY_LONG", null, null)
         ));
 
         ActivityView completedView = service.completeActivity(userId, pending.id());

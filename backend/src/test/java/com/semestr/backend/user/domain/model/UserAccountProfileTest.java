@@ -22,6 +22,7 @@ class UserAccountProfileTest {
                 "lucia@universidad.edu.pe",
                 "$2a$10$hashed",
                 "America/Lima",
+                "WEEKDAY_LONG",
                 "UNIVERSIDAD",
                 60,
                 CREATED_AT,
@@ -37,6 +38,7 @@ class UserAccountProfileTest {
                 account.id(),
                 FieldPatch.of("  Lucía M. Paredes  "),
                 FieldPatch.of("America/Bogota"),
+                FieldPatch.of("SHORT"),
                 FieldPatch.absent(),
                 FieldPatch.absent()
         );
@@ -48,6 +50,7 @@ class UserAccountProfileTest {
         assertThat(updated.passwordHash()).isEqualTo(account.passwordHash());
         assertThat(updated.name()).isEqualTo("Lucía M. Paredes");
         assertThat(updated.timezone()).isEqualTo("America/Bogota");
+        assertThat(updated.dateFormat()).isEqualTo("SHORT");
         assertThat(updated.educationLevel()).isEqualTo("UNIVERSIDAD");
         assertThat(updated.defaultReminderMinutes()).isEqualTo(60);
         assertThat(updated.createdAt()).isEqualTo(CREATED_AT);
@@ -61,6 +64,7 @@ class UserAccountProfileTest {
                 account.id(),
                 FieldPatch.absent(),
                 FieldPatch.absent(),
+                FieldPatch.absent(),
                 FieldPatch.of(null),
                 FieldPatch.of(null)
         );
@@ -71,6 +75,7 @@ class UserAccountProfileTest {
         assertThat(updated.defaultReminderMinutes()).isNull();
         assertThat(updated.name()).isEqualTo("Lucía Paredes");
         assertThat(updated.timezone()).isEqualTo("America/Lima");
+        assertThat(updated.dateFormat()).isEqualTo("WEEKDAY_LONG");
     }
 
     @Test
@@ -80,12 +85,14 @@ class UserAccountProfileTest {
                 account.id(),
                 FieldPatch.absent(),
                 FieldPatch.absent(),
+                FieldPatch.of("ISO"),
                 FieldPatch.of("MAESTRIA"),
                 FieldPatch.of(1440)
         );
 
         UserAccount updated = account.updateProfile(cmd, UPDATED_AT);
 
+        assertThat(updated.dateFormat()).isEqualTo("ISO");
         assertThat(updated.educationLevel()).isEqualTo("MAESTRIA");
         assertThat(updated.defaultReminderMinutes()).isEqualTo(1440);
     }
@@ -97,6 +104,7 @@ class UserAccountProfileTest {
         UpdateUserProfileCommand cmd = new UpdateUserProfileCommand(
                 account.id(),
                 FieldPatch.of(invalidName),
+                FieldPatch.absent(),
                 FieldPatch.absent(),
                 FieldPatch.absent(),
                 FieldPatch.absent()
@@ -115,6 +123,7 @@ class UserAccountProfileTest {
                 FieldPatch.of(null),
                 FieldPatch.absent(),
                 FieldPatch.absent(),
+                FieldPatch.absent(),
                 FieldPatch.absent()
         );
 
@@ -129,6 +138,7 @@ class UserAccountProfileTest {
         UpdateUserProfileCommand cmd = new UpdateUserProfileCommand(
                 account.id(),
                 FieldPatch.of("a".repeat(UserAccount.MAX_NAME_LENGTH + 1)),
+                FieldPatch.absent(),
                 FieldPatch.absent(),
                 FieldPatch.absent(),
                 FieldPatch.absent()
@@ -171,12 +181,32 @@ class UserAccountProfileTest {
                 FieldPatch.absent(),
                 FieldPatch.absent(),
                 FieldPatch.absent(),
+                FieldPatch.absent(),
                 FieldPatch.of(minutes)
         );
 
         assertThatThrownBy(() -> account.updateProfile(cmd, UPDATED_AT))
                 .isInstanceOf(BusinessRuleViolationException.class)
                 .hasMessageContaining("40320 minutos");
+    }
+
+    @Test
+    void parsesValidAndRejectsInvalidDateFormats() {
+        assertThat(DateFormatPreference.fromCode("WEEKDAY_LONG")).isEqualTo(DateFormatPreference.WEEKDAY_LONG);
+        assertThat(DateFormatPreference.fromCode("WEEKDAY_SHORT")).isEqualTo(DateFormatPreference.WEEKDAY_SHORT);
+        assertThat(DateFormatPreference.fromCode("MEDIUM")).isEqualTo(DateFormatPreference.MEDIUM);
+        assertThat(DateFormatPreference.fromCode("SHORT")).isEqualTo(DateFormatPreference.SHORT);
+        assertThat(DateFormatPreference.fromCode("ISO")).isEqualTo(DateFormatPreference.ISO);
+
+        assertThatThrownBy(() -> DateFormatPreference.fromCode("CUSTOM"))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("El formato de fecha no es válido");
+        assertThatThrownBy(() -> DateFormatPreference.fromCode("   "))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("El formato de fecha no es válido");
+        assertThatThrownBy(() -> DateFormatPreference.fromCode(null))
+                .isInstanceOf(BusinessRuleViolationException.class)
+                .hasMessage("El formato de fecha no es válido");
     }
 
     @Test

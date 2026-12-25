@@ -25,6 +25,7 @@ import {
   formatUtcInTimeZone,
   isActivityOverdue,
   normalizeActivityStatus,
+  resolveDateFormat,
 } from '@/lib/date/utc';
 
 export function ActivityDetailPage() {
@@ -34,6 +35,7 @@ export function ActivityDetailPage() {
   const navigate = useNavigate();
 
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
+  const dateFormat = resolveDateFormat(user?.dateFormat);
 
   const [activity, setActivity] = useState<ActivityDto | null>(null);
   const [course, setCourse] = useState<CourseDto | null>(null);
@@ -366,7 +368,12 @@ export function ActivityDetailPage() {
                 {t('pages.activities.detail.dueDateLabel')}
               </dt>
               <dd className="text-sm font-medium mt-0.5">
-                {formatActivitySchedule(activity, timeZone, t('pages.activities.allDayBadge'))}
+                {formatActivitySchedule(
+                  activity,
+                  timeZone,
+                  t('pages.activities.allDayBadge'),
+                  dateFormat,
+                )}
               </dd>
             </div>
           </div>
@@ -413,7 +420,7 @@ export function ActivityDetailPage() {
                   {t('pages.activities.detail.completedAtLabel')}
                 </dt>
                 <dd className="text-sm font-medium mt-0.5">
-                  {formatUtcInTimeZone(activity.completedAt, timeZone)}
+                  {formatUtcInTimeZone(activity.completedAt, timeZone, dateFormat)}
                 </dd>
               </div>
             </div>
@@ -427,7 +434,7 @@ export function ActivityDetailPage() {
                   {t('pages.activities.detail.endDateLabel')}
                 </dt>
                 <dd className="text-sm font-medium mt-0.5">
-                  {formatUtcInTimeZone(activity.endDate, timeZone)}
+                  {formatUtcInTimeZone(activity.endDate, timeZone, dateFormat)}
                 </dd>
               </div>
             </div>
@@ -448,13 +455,13 @@ export function ActivityDetailPage() {
             {activity.createdAt && (
               <span>
                 {t('pages.activities.detail.createdAtLabel')}:{' '}
-                {formatUtcInTimeZone(activity.createdAt, timeZone)}
+                {formatUtcInTimeZone(activity.createdAt, timeZone, dateFormat)}
               </span>
             )}
             {activity.updatedAt && (
               <span>
                 {t('pages.activities.detail.updatedAtLabel')}:{' '}
-                {formatUtcInTimeZone(activity.updatedAt, timeZone)}
+                {formatUtcInTimeZone(activity.updatedAt, timeZone, dateFormat)}
               </span>
             )}
           </div>
