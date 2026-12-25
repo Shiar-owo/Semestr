@@ -99,6 +99,8 @@ export function AppShell() {
             timezone,
             values.allDay,
             values.dueDateOnly,
+            values.courseId,
+            values.description,
           )
         : buildActivityPayload(values, timezone);
       const { data, error } = await apiClient.POST('/activities', { body });

@@ -121,6 +121,6 @@ describe('AppShell & i18n navigation', () => {
 
     await user.keyboard('n');
 
-    expect(await screen.findByRole('heading', { name: 'Captura rápida' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nueva actividad' })).toBeInTheDocument();
   });
 });

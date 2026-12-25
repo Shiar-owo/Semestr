@@ -123,6 +123,28 @@ describe('AgendaPage', () => {
         },
       },
     });
+
+    mockPost.mockResolvedValue({
+      data: {
+        id: 'a-up',
+        courseId: null,
+        title: 'Exposición próxima',
+        type: 'EXPOSICION',
+        dueDate: laterTodayOrSoon,
+        allDay: false,
+        priority: 'MEDIA',
+        status: 'COMPLETADA',
+        overdue: false,
+      },
+      response: { ok: true, status: 200 },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Completar Exposición próxima' }));
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith('/activities/{id}/complete', {
+        params: { path: { id: 'a-up' } },
+      });
+    });
   });
 
   it('shows filtered empty state and clears filters', async () => {
