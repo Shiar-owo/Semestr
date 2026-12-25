@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X } from 'lucide-react';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
@@ -19,14 +19,19 @@ const ACTIVITY_TYPES: ActivityType[] = ['TAREA', 'EXAMEN', 'PROYECTO', 'EXPOSICI
 const ACTIVITY_PRIORITIES: ActivityPriority[] = ['ALTA', 'MEDIA', 'BAJA'];
 const REMINDER_OPTIONS = [15, 30, 60, 120, 1440, 2880, 10080] as const;
 
+export interface ActivityFormSubmitMeta {
+  quickMode: boolean;
+}
+
 interface ActivityFormModalProps {
   open: boolean;
   activity: ActivityDto | null;
+  initialMode?: 'quick' | 'full';
   timeZone?: string;
   submitError: string | null;
   isSubmitting: boolean;
   onClose: () => void;
-  onSubmit: (values: ActivityFormValues) => Promise<void>;
+  onSubmit: (values: ActivityFormValues, meta?: ActivityFormSubmitMeta) => Promise<void>;
 }
 
 function getDefaultValues(
@@ -69,6 +74,7 @@ function getDefaultValues(
 export function ActivityFormModal({
   open,
   activity,
+  initialMode = 'full',
   timeZone = DEFAULT_TIMEZONE,
   submitError,
   isSubmitting,
@@ -78,6 +84,7 @@ export function ActivityFormModal({
   const { t } = useTranslation();
   const isEditing = Boolean(activity);
   const [courses, setCourses] = useState<CourseDto[]>([]);
+  const [expanded, setExpanded] = useState<boolean>(isEditing || initialMode !== 'quick');
 
   const {
     register,
@@ -114,11 +121,12 @@ export function ActivityFormModal({
   useEffect(() => {
     if (open) {
       reset(getDefaultValues(activity, timeZone));
+      setExpanded(Boolean(activity) || initialMode !== 'quick');
     }
-  }, [activity, open, reset, timeZone]);
+  }, [activity, initialMode, open, reset, timeZone]);
 
   useEffect(() => {
-    if (!open) {
+    if (!open || !expanded) {
       return;
     }
     let cancelled = false;
@@ -137,7 +145,7 @@ export function ActivityFormModal({
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, expanded]);
 
   useEffect(() => {
     if (!open) {
@@ -157,6 +165,9 @@ export function ActivityFormModal({
   }
 
   const titleId = isEditing ? 'edit-activity-modal-title' : 'create-activity-modal-title';
+  const isQuickMode = !isEditing && !expanded;
+
+  const handleFormSubmit = (values: ActivityFormValues) => onSubmit(values, { quickMode: isQuickMode });
 
   return (
     <div
@@ -172,12 +183,18 @@ export function ActivityFormModal({
         <div className="flex items-start justify-between gap-4 mb-5">
           <div>
             <h2 id={titleId} className="text-lg font-bold tracking-tight">
-              {isEditing ? t('pages.activities.editTitle') : t('pages.activities.createTitle')}
+              {isEditing
+                ? t('pages.activities.editTitle')
+                : isQuickMode
+                  ? t('pages.activities.quickCapture.title')
+                  : t('pages.activities.createTitle')}
             </h2>
             <p className="text-xs text-text-secondary mt-0.5">
               {isEditing
                 ? t('pages.activities.editSubtitle')
-                : t('pages.activities.createSubtitle')}
+                : isQuickMode
+                  ? t('pages.activities.quickCapture.subtitle')
+                  : t('pages.activities.createSubtitle')}
             </p>
           </div>
           <button
@@ -190,7 +207,7 @@ export function ActivityFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <form onSubmit={handleSubmit(handleFormSubmit)} noValidate className="space-y-4">
           <RequiredFieldsNote />
           {submitError && (
             <div
@@ -209,6 +226,7 @@ export function ActivityFormModal({
               id="activity-title"
               type="text"
               required
+              autoFocus
               placeholder={t('pages.activities.form.titlePlaceholder')}
               aria-invalid={Boolean(errors.title)}
               className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
@@ -244,7 +262,7 @@ export function ActivityFormModal({
             </label>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={`grid grid-cols-1 ${expanded ? 'sm:grid-cols-2' : ''} gap-4`}>
             <div>
               {allDay ? (
                 <>
@@ -287,26 +305,50 @@ export function ActivityFormModal({
               )}
             </div>
 
-            <div>
-              <FormLabel htmlFor="activity-course">
-                {t('pages.activities.form.courseLabel')}
-              </FormLabel>
-              <select
-                id="activity-course"
-                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                {...register('courseId')}
-              >
-                <option value="">{t('pages.activities.form.courseNone')}</option>
-                {courses.map((course) => (
-                  <option key={course.id} value={course.id}>
-                    {course.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {expanded && (
+              <div>
+                <FormLabel htmlFor="activity-course">
+                  {t('pages.activities.form.courseLabel')}
+                </FormLabel>
+                <select
+                  id="activity-course"
+                  className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  {...register('courseId')}
+                >
+                  <option value="">{t('pages.activities.form.courseNone')}</option>
+                  {courses.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {course.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
-          {!allDay && (
+          {!isEditing && initialMode === 'quick' && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setExpanded((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline cursor-pointer"
+              >
+                {expanded ? (
+                  <>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    <span>{t('pages.activities.quickCapture.lessOptions')}</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    <span>{t('pages.activities.quickCapture.moreOptions')}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
+          {expanded && !allDay && (
             <div>
               <FormLabel htmlFor="activity-end-date">
                 {t('pages.activities.form.endDateLabel')}
@@ -330,78 +372,82 @@ export function ActivityFormModal({
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <FormLabel htmlFor="activity-type">
-                {t('pages.activities.form.typeLabel')}
-              </FormLabel>
-              <select
-                id="activity-type"
-                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                {...register('type')}
-              >
-                {ACTIVITY_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {t(`activityType.${type}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {expanded && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <FormLabel htmlFor="activity-type">
+                    {t('pages.activities.form.typeLabel')}
+                  </FormLabel>
+                  <select
+                    id="activity-type"
+                    className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    {...register('type')}
+                  >
+                    {ACTIVITY_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {t(`activityType.${type}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div>
-              <FormLabel htmlFor="activity-priority">
-                {t('pages.activities.form.priorityLabel')}
-              </FormLabel>
-              <select
-                id="activity-priority"
-                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                {...register('priority')}
-              >
-                {ACTIVITY_PRIORITIES.map((priority) => (
-                  <option key={priority} value={priority}>
-                    {t(`priority.${priority}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+                <div>
+                  <FormLabel htmlFor="activity-priority">
+                    {t('pages.activities.form.priorityLabel')}
+                  </FormLabel>
+                  <select
+                    id="activity-priority"
+                    className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    {...register('priority')}
+                  >
+                    {ACTIVITY_PRIORITIES.map((priority) => (
+                      <option key={priority} value={priority}>
+                        {t(`priority.${priority}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-          <div>
-            <FormLabel htmlFor="activity-reminder">
-              {t('pages.activities.form.reminderLabel')}
-            </FormLabel>
-            <select
-              id="activity-reminder"
-              className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-              {...register('remindBeforeMinutes')}
-            >
-              <option value="">{t('pages.activities.form.reminderUseDefault')}</option>
-              {REMINDER_OPTIONS.map((minutes) => (
-                <option key={minutes} value={String(minutes)}>
-                  {t(`pages.profile.reminderOptions.${minutes}`)}
-                </option>
-              ))}
-            </select>
-          </div>
+              <div>
+                <FormLabel htmlFor="activity-reminder">
+                  {t('pages.activities.form.reminderLabel')}
+                </FormLabel>
+                <select
+                  id="activity-reminder"
+                  className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  {...register('remindBeforeMinutes')}
+                >
+                  <option value="">{t('pages.activities.form.reminderUseDefault')}</option>
+                  {REMINDER_OPTIONS.map((minutes) => (
+                    <option key={minutes} value={String(minutes)}>
+                      {t(`pages.profile.reminderOptions.${minutes}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div>
-            <FormLabel htmlFor="activity-description">
-              {t('pages.activities.form.descriptionLabel')}
-            </FormLabel>
-            <textarea
-              id="activity-description"
-              rows={3}
-              placeholder={t('pages.activities.form.descriptionPlaceholder')}
-              aria-invalid={Boolean(errors.description)}
-              className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
-              {...register('description')}
-            />
-            {errors.description && (
-              <p role="alert" className="mt-1 text-xs text-status-overdue">
-                {errors.description.message}
-              </p>
-            )}
-          </div>
+              <div>
+                <FormLabel htmlFor="activity-description">
+                  {t('pages.activities.form.descriptionLabel')}
+                </FormLabel>
+                <textarea
+                  id="activity-description"
+                  rows={3}
+                  placeholder={t('pages.activities.form.descriptionPlaceholder')}
+                  aria-invalid={Boolean(errors.description)}
+                  className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+                  {...register('description')}
+                />
+                {errors.description && (
+                  <p role="alert" className="mt-1 text-xs text-status-overdue">
+                    {errors.description.message}
+                  </p>
+                )}
+              </div>
+            </>
+          )}
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-border-subtle">
             <button

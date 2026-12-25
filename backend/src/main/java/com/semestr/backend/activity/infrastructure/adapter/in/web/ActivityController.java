@@ -138,7 +138,7 @@ public class ActivityController {
     )
     @Operation(
             summary = "Crear una actividad",
-            description = "Crea una actividad académica asociada al usuario autenticado. Permite UUID opcional generado por el cliente."
+            description = "Crea una actividad académica asociada al usuario autenticado. Soporta captura rápida (ACT-10) enviando solo title y dueDate: aplica type=TAREA, priority=MEDIA, allDay=false y courseId=null. Permite UUID opcional generado por el cliente."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Actividad creada correctamente"),
