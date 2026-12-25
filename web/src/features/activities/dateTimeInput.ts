@@ -145,6 +145,48 @@ export function getDefaultDueDateLocal(
 }
 
 /**
+ * Formatea en vivo un valor local de <input type="datetime-local"> (YYYY-MM-DDTHH:mm)
+ * según la zona horaria y el formato de fecha configurados en el perfil.
+ */
+export function formatLocalDateTimePreview(
+  localValue: string,
+  timeZone: string = DEFAULT_TIMEZONE,
+  dateFormat: DateFormatPreference = DEFAULT_DATE_FORMAT,
+): string | null {
+  const trimmed = localValue.trim();
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) {
+    return null;
+  }
+  try {
+    const isoUtc = dateTimeLocalToUtcIso(trimmed, timeZone);
+    return formatUtcInTimeZone(isoUtc, timeZone, resolveDateFormat(dateFormat));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Formatea en vivo un valor local de <input type="date"> (YYYY-MM-DD)
+ * según la zona horaria y el formato de fecha configurados en el perfil.
+ */
+export function formatLocalDatePreview(
+  dateValue: string,
+  timeZone: string = DEFAULT_TIMEZONE,
+  dateFormat: DateFormatPreference = DEFAULT_DATE_FORMAT,
+): string | null {
+  const trimmed = dateValue.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return null;
+  }
+  try {
+    const isoUtc = dateInputToUtcIso(trimmed, timeZone);
+    return formatDateOnlyInTimeZone(isoUtc, timeZone, resolveDateFormat(dateFormat));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Formatea fecha/rango de una actividad respetando all_day, end_date, zona horaria y formato de fecha del usuario.
  */
 export function formatActivitySchedule(

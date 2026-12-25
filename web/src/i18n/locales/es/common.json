@@ -159,7 +159,7 @@
         "moreOptions": "Más opciones",
         "lessOptions": "Menos opciones",
         "shortcutHint": "Atajo: N",
-        "inlineTitle": "Captura rápida",
+        "inlineTitle": "Agregar actividad rápida",
         "inlinePlaceholder": "Ej. Informe de laboratorio",
         "inlineSubmit": "Agregar actividad",
         "createdToast": "Actividad \"{{title}}\" creada.",

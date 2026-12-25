@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
 import { apiClient } from '@/lib/api/client';
 import type { ActivityDto, CourseDto } from '@/lib/api/schema';
-import type { ActivityPriority, ActivityType } from '@/lib/api/types';
-import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
+import type { ActivityPriority, ActivityType, DateFormatPreference } from '@/lib/api/types';
+import { DEFAULT_DATE_FORMAT, DEFAULT_TIMEZONE } from '@/lib/date/utc';
 import { activitySchema, type ActivityFormValues } from './activitySchema';
 import {
+  formatLocalDatePreview,
+  formatLocalDateTimePreview,
   getDefaultDueDateLocal,
   utcIsoToDateInput,
   utcIsoToDateTimeLocal,
@@ -28,6 +30,7 @@ interface ActivityFormModalProps {
   activity: ActivityDto | null;
   initialMode?: 'quick' | 'full';
   timeZone?: string;
+  dateFormat?: DateFormatPreference;
   submitError: string | null;
   isSubmitting: boolean;
   onClose: () => void;
@@ -76,6 +79,7 @@ export function ActivityFormModal({
   activity,
   initialMode = 'full',
   timeZone = DEFAULT_TIMEZONE,
+  dateFormat = DEFAULT_DATE_FORMAT,
   submitError,
   isSubmitting,
   onClose,
@@ -102,6 +106,13 @@ export function ActivityFormModal({
 
   const allDay = watch('allDay');
   const dueDateLocalValue = watch('dueDateLocal');
+  const dueDateOnlyValue = watch('dueDateOnly');
+  const endDateLocalValue = watch('endDateLocal');
+
+  const dueDatePreview = allDay
+    ? formatLocalDatePreview(dueDateOnlyValue, timeZone, dateFormat)
+    : formatLocalDateTimePreview(dueDateLocalValue, timeZone, dateFormat);
+  const endDatePreview = formatLocalDateTimePreview(endDateLocalValue, timeZone, dateFormat);
 
   const handleAllDayChange = (checked: boolean) => {
     setValue('allDay', checked, { shouldDirty: true, shouldValidate: true });
@@ -266,6 +277,17 @@ export function ActivityFormModal({
                     className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                     {...register('dueDateOnly')}
                   />
+                  {dueDatePreview && (
+                    <p
+                      data-testid="activity-due-date-preview"
+                      className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-brand-text"
+                    >
+                      <Calendar className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {dueDatePreview} · {t('pages.activities.allDayBadge')}
+                      </span>
+                    </p>
+                  )}
                   {errors.dueDateOnly && (
                     <p role="alert" className="mt-1 text-xs text-status-overdue">
                       {errors.dueDateOnly.message}
@@ -287,6 +309,15 @@ export function ActivityFormModal({
                     className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                     {...register('dueDateLocal')}
                   />
+                  {dueDatePreview && (
+                    <p
+                      data-testid="activity-due-date-preview"
+                      className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-brand-text"
+                    >
+                      <Calendar className="w-3.5 h-3.5 shrink-0" />
+                      <span>{dueDatePreview}</span>
+                    </p>
+                  )}
                   {errors.dueDateLocal && (
                     <p role="alert" className="mt-1 text-xs text-status-overdue">
                       {errors.dueDateLocal.message}
@@ -374,6 +405,15 @@ export function ActivityFormModal({
                 className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 {...register('endDateLocal')}
               />
+              {endDatePreview && (
+                <p
+                  data-testid="activity-end-date-preview"
+                  className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-brand-text"
+                >
+                  <Calendar className="w-3.5 h-3.5 shrink-0" />
+                  <span>{endDatePreview}</span>
+                </p>
+              )}
               <p className="mt-1 text-xs text-text-muted">
                 {t('pages.activities.form.endDateHint')}
               </p>

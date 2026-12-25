@@ -24,7 +24,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto } from '@/lib/api/schema';
-import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
+import { DEFAULT_TIMEZONE, resolveDateFormat } from '@/lib/date/utc';
 
 const MOBILE_NAV_ITEMS = [
   { to: '/', key: 'nav.today', icon: CheckSquare, end: true },
@@ -49,6 +49,7 @@ export function AppShell() {
   const navigate = useNavigate();
 
   const timezone = user?.timezone || DEFAULT_TIMEZONE;
+  const dateFormat = resolveDateFormat(user?.dateFormat);
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -269,6 +270,7 @@ export function AppShell() {
         activity={null}
         initialMode="quick"
         timeZone={timezone}
+        dateFormat={dateFormat}
         submitError={createError}
         isSubmitting={isCreating}
         onClose={() => setCreateOpen(false)}

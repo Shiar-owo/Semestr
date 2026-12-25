@@ -4,6 +4,8 @@ import {
   dateInputToUtcIso,
   dateTimeLocalToUtcIso,
   formatActivitySchedule,
+  formatLocalDatePreview,
+  formatLocalDateTimePreview,
   getDefaultDueDateLocal,
   utcIsoToDateInput,
   utcIsoToDateTimeLocal,
@@ -66,6 +68,18 @@ describe('dateTimeInput', () => {
       'ISO',
     );
     expect(isoSingleLabel).toBe('2026-12-14, 10:00');
+  });
+
+  it('formats live local date/datetime previews honoring user dateFormat', () => {
+    expect(formatLocalDateTimePreview('2026-12-14T23:59', 'America/Lima', 'WEEKDAY_LONG')).toMatch(
+      /^Lunes,.*14.*2026.*23:59$/,
+    );
+    expect(formatLocalDateTimePreview('2026-12-14T23:59', 'America/Lima', 'SHORT')).toBe(
+      '14/12/2026, 23:59',
+    );
+    expect(formatLocalDatePreview('2026-12-14', 'America/Lima', 'ISO')).toBe('2026-12-14');
+    expect(formatLocalDateTimePreview('invalid', 'America/Lima', 'WEEKDAY_LONG')).toBeNull();
+    expect(formatLocalDatePreview('', 'America/Lima', 'WEEKDAY_LONG')).toBeNull();
   });
 
   it('builds payload clearing endDate when allDay is enabled', () => {
