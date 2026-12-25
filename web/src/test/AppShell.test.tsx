@@ -86,4 +86,41 @@ describe('AppShell & i18n navigation', () => {
     ).toBeInTheDocument();
     expect(window.localStorage.getItem('semestr.auth.session')).toBeNull();
   });
+
+  it('opens quick capture modal via keyboard shortcut N outside inputs', async () => {
+    window.localStorage.setItem(
+      'semestr.auth.session',
+      JSON.stringify({
+        accessToken: 'jwt-123',
+        tokenType: 'Bearer',
+        expiresInSeconds: 900,
+        refreshToken: 'refresh-123',
+        user: {
+          id: '11111111-1111-1111-1111-111111111111',
+          name: 'Lucía Paredes',
+          email: 'lucia@universidad.edu.pe',
+          timezone: 'America/Lima',
+          educationLevel: null,
+          defaultReminderMinutes: null,
+        },
+      }),
+    );
+
+    const user = userEvent.setup();
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/calendar'],
+    });
+
+    render(
+      <AuthProvider>
+        <RouterProvider router={memoryRouter} />
+      </AuthProvider>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Calendario' })).toBeInTheDocument();
+
+    await user.keyboard('n');
+
+    expect(await screen.findByRole('heading', { name: 'Captura rápida' })).toBeInTheDocument();
+  });
 });

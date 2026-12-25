@@ -153,6 +153,18 @@
       "createdSuccess": "Actividad creada correctamente.",
       "updatedSuccess": "Actividad actualizada correctamente.",
       "deletedSuccess": "Actividad eliminada correctamente.",
+      "quickCapture": {
+        "title": "Captura rápida",
+        "subtitle": "Solo título y fecha. El resto toma valores por defecto (Tarea, prioridad Media).",
+        "moreOptions": "Más opciones",
+        "lessOptions": "Menos opciones",
+        "shortcutHint": "Atajo: N",
+        "inlineTitle": "Captura rápida",
+        "inlinePlaceholder": "Ej. Informe de laboratorio",
+        "inlineSubmit": "Agregar",
+        "createdToast": "Actividad \"{{title}}\" creada.",
+        "viewDetail": "Ver detalle"
+      },
       "form": {
         "titleLabel": "Título",
         "titlePlaceholder": "Ej. Práctica calificada 2",

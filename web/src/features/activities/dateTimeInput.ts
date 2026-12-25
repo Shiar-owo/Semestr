@@ -200,3 +200,28 @@ export function buildActivityPayload(
     description: values.description.trim() || null,
   };
 }
+
+/**
+ * Construye el payload mínimo de captura rápida (ACT-10): solo título y fecha
+ * (y allDay=true únicamente si el estudiante lo activa), dejando que el backend
+ * aplique defaults seguros (type=TAREA, priority=MEDIA, allDay=false, sin curso).
+ */
+export function buildQuickCapturePayload(
+  title: string,
+  dueDateLocal: string,
+  timeZone: string = DEFAULT_TIMEZONE,
+  allDay = false,
+  dueDateOnly?: string,
+): CreateActivityRequestDto {
+  if (allDay && dueDateOnly) {
+    return {
+      title: title.trim(),
+      dueDate: dateInputToUtcIso(dueDateOnly, timeZone),
+      allDay: true,
+    };
+  }
+  return {
+    title: title.trim(),
+    dueDate: dateTimeLocalToUtcIso(dueDateLocal, timeZone),
+  };
+}

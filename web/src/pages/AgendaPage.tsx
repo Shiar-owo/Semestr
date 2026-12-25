@@ -10,10 +10,14 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityFormModal } from '@/features/activities/ActivityFormModal';
+import {
+  ActivityFormModal,
+  type ActivityFormSubmitMeta,
+} from '@/features/activities/ActivityFormModal';
 import type { ActivityFormValues } from '@/features/activities/activitySchema';
 import {
   buildActivityPayload,
+  buildQuickCapturePayload,
   formatActivitySchedule,
 } from '@/features/activities/dateTimeInput';
 import { groupAgendaActivities } from '@/features/agenda/groupActivities';
@@ -132,6 +136,14 @@ export function AgendaPage() {
   }, [loadActivities]);
 
   useEffect(() => {
+    const handleCreated = () => {
+      void loadActivities();
+    };
+    window.addEventListener('semestr:activity-created', handleCreated);
+    return () => window.removeEventListener('semestr:activity-created', handleCreated);
+  }, [loadActivities]);
+
+  useEffect(() => {
     if (filters.status === 'COMPLETADA') {
       setCompletedExpanded(true);
     }
@@ -142,19 +154,33 @@ export function AgendaPage() {
     [activities, timeZone],
   );
 
-  const handleCreateActivity = async (values: ActivityFormValues) => {
+  const handleCreateActivity = async (
+    values: ActivityFormValues,
+    meta?: ActivityFormSubmitMeta,
+  ) => {
     setCreateError(null);
     setIsCreating(true);
     try {
-      const { data, error } = await apiClient.POST('/activities', {
-        body: buildActivityPayload(values, timeZone),
-      });
+      const body = meta?.quickMode
+        ? buildQuickCapturePayload(
+            values.title,
+            values.dueDateLocal,
+            timeZone,
+            values.allDay,
+            values.dueDateOnly,
+          )
+        : buildActivityPayload(values, timeZone);
+      const { data, error } = await apiClient.POST('/activities', { body });
       if (error || !data) {
         setCreateError(parseApiError(error, t('errors.generic')));
         return;
       }
       setCreateOpen(false);
-      navigate(`/activities/${data.id}`);
+      if (meta?.quickMode) {
+        void loadActivities();
+      } else {
+        navigate(`/activities/${data.id}`);
+      }
     } catch {
       setCreateError(t('errors.network'));
     } finally {
@@ -571,6 +597,7 @@ export function AgendaPage() {
       <ActivityFormModal
         open={createOpen}
         activity={null}
+        initialMode="quick"
         timeZone={timeZone}
         submitError={createError}
         isSubmitting={isCreating}

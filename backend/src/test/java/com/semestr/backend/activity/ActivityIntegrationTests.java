@@ -450,6 +450,52 @@ class ActivityIntegrationTests {
         }
     }
 
+    @Test
+    void quickCaptureWithOnlyTitleAndDueDateAppliesSafeDefaults_ACT10() throws Exception {
+        AuthSession session = registerAndLogin("Paula Rápida", uniqueEmail("quick"), "ClaveSegura123");
+        Instant futureDue = Instant.now().plusSeconds(86400).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+
+        try (var client = HttpClient.newHttpClient()) {
+            // Minimal payload: only title and dueDate
+            HttpResponse<String> createRes = postJson(client, "/api/v1/activities", session.accessToken(), """
+                    {
+                      "title": "Leer capítulo 4",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(futureDue));
+            assertThat(createRes.statusCode()).isEqualTo(201);
+
+            JsonNode created = objectMapper.readTree(createRes.body());
+            assertThat(created.get("title").asString()).isEqualTo("Leer capítulo 4");
+            assertThat(Instant.parse(created.get("dueDate").asString())).isEqualTo(futureDue);
+            assertThat(created.get("type").asString()).isEqualTo("TAREA");
+            assertThat(created.get("priority").asString()).isEqualTo("MEDIA");
+            assertThat(created.get("allDay").asBoolean()).isFalse();
+            assertThat(created.get("status").asString()).isEqualTo("PENDIENTE");
+            assertThat(created.get("overdue").asBoolean()).isFalse();
+            assertThat(created.get("courseId").isNull()).isTrue();
+            assertThat(created.get("endDate").isNull()).isTrue();
+            assertThat(created.get("description").isNull()).isTrue();
+            assertThat(created.get("remindBeforeMinutes").isNull()).isTrue();
+
+            // Appears immediately in activities list and range query
+            JsonNode ranged = objectMapper.readTree(get(
+                    client,
+                    "/api/v1/activities?from=" + futureDue.minusSeconds(3600) + "&to=" + futureDue.plusSeconds(3600),
+                    session.accessToken()
+            ).body());
+            assertThat(ranged.get("totalElements").asLong()).isEqualTo(1);
+
+            // Missing title or dueDate returns 400 VALIDATION_ERROR
+            assertThat(postJson(client, "/api/v1/activities", session.accessToken(), """
+                    { "dueDate": "%s" }
+                    """.formatted(futureDue)).statusCode()).isEqualTo(400);
+            assertThat(postJson(client, "/api/v1/activities", session.accessToken(), """
+                    { "title": "Sin fecha" }
+                    """).statusCode()).isEqualTo(400);
+        }
+    }
+
     private UUID createCourse(HttpClient client, String token, String name) throws Exception {
         HttpResponse<String> res = postJson(client, "/api/v1/courses", token, """
                 { "name": "%s" }

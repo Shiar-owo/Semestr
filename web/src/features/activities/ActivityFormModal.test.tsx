@@ -103,4 +103,36 @@ describe('ActivityFormModal (all_day & end_date)', () => {
       endDateLocal: '2026-12-14T12:00',
     });
   });
+
+  it('starts compact in quick mode and expands on Más opciones (ACT-10)', async () => {
+    const user = userEvent.setup();
+    render(
+      <ActivityFormModal
+        open
+        activity={null}
+        initialMode="quick"
+        timeZone="America/Lima"
+        submitError={null}
+        isSubmitting={false}
+        onClose={onClose}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Captura rápida' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Curso/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Fecha y hora de fin/)).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Título/), 'Leer capítulo 5');
+    await user.click(screen.getByRole('button', { name: 'Crear actividad' }));
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+    expect(onSubmit.mock.calls[0][1]).toEqual({ quickMode: true });
+
+    await user.click(screen.getByRole('button', { name: 'Más opciones' }));
+    expect(screen.getByLabelText(/Curso/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Fecha y hora de fin/)).toBeInTheDocument();
+  });
 });

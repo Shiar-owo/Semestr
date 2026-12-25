@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -9,14 +9,21 @@ import {
   Plus,
   UserRound,
 } from 'lucide-react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityFormModal } from '@/features/activities/ActivityFormModal';
+import {
+  ActivityFormModal,
+  type ActivityFormSubmitMeta,
+} from '@/features/activities/ActivityFormModal';
 import type { ActivityFormValues } from '@/features/activities/activitySchema';
-import { buildActivityPayload } from '@/features/activities/dateTimeInput';
+import {
+  buildActivityPayload,
+  buildQuickCapturePayload,
+} from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
 import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { apiClient, parseApiError } from '@/lib/api/client';
+import type { ActivityDto } from '@/lib/api/schema';
 import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
 
 const MOBILE_NAV_ITEMS = [
@@ -45,25 +52,68 @@ export function AppShell() {
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [recentCreated, setRecentCreated] = useState<ActivityDto | null>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (createOpen || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      if (event.key.toLowerCase() !== 'n') {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setCreateError(null);
+      setCreateOpen(true);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [createOpen]);
 
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
   };
 
-  const handleCreateActivity = async (values: ActivityFormValues) => {
+  const handleCreateActivity = async (
+    values: ActivityFormValues,
+    meta?: ActivityFormSubmitMeta,
+  ) => {
     setCreateError(null);
     setIsCreating(true);
     try {
-      const { data, error } = await apiClient.POST('/activities', {
-        body: buildActivityPayload(values, timezone),
-      });
+      const body = meta?.quickMode
+        ? buildQuickCapturePayload(
+            values.title,
+            values.dueDateLocal,
+            timezone,
+            values.allDay,
+            values.dueDateOnly,
+          )
+        : buildActivityPayload(values, timezone);
+      const { data, error } = await apiClient.POST('/activities', { body });
       if (error || !data) {
         setCreateError(parseApiError(error, t('errors.generic')));
         return;
       }
       setCreateOpen(false);
-      navigate(`/activities/${data.id}`);
+      window.dispatchEvent(new CustomEvent('semestr:activity-created', { detail: data }));
+      if (meta?.quickMode) {
+        setRecentCreated(data);
+      } else {
+        setRecentCreated(null);
+        navigate(`/activities/${data.id}`);
+      }
     } catch {
       setCreateError(t('errors.network'));
     } finally {
@@ -143,6 +193,7 @@ export function AppShell() {
             </button>
             <button
               type="button"
+              title={t('pages.activities.quickCapture.shortcutHint')}
               onClick={() => {
                 setCreateError(null);
                 setCreateOpen(true);
@@ -155,7 +206,36 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-6xl w-full mx-auto">
+        <main className="flex-1 p-4 lg:p-6 max-w-6xl w-full mx-auto space-y-4">
+          {recentCreated && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300"
+            >
+              <span className="inline-flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>
+                  {t('pages.activities.quickCapture.createdToast', { title: recentCreated.title })}
+                </span>
+              </span>
+              <div className="flex items-center gap-3">
+                <Link
+                  to={`/activities/${recentCreated.id}`}
+                  onClick={() => setRecentCreated(null)}
+                  className="font-semibold underline hover:opacity-80"
+                >
+                  {t('pages.activities.quickCapture.viewDetail')}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setRecentCreated(null)}
+                  className="text-xs opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          )}
           <Outlet />
         </main>
       </div>
@@ -185,6 +265,7 @@ export function AppShell() {
       <ActivityFormModal
         open={createOpen}
         activity={null}
+        initialMode="quick"
         timeZone={timezone}
         submitError={createError}
         isSubmitting={isCreating}
