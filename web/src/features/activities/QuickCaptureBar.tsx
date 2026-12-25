@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Plus, Zap } from 'lucide-react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
-import type { ActivityDto } from '@/lib/api/schema';
+import type { ActivityDto, CourseDto } from '@/lib/api/schema';
 import { DEFAULT_TIMEZONE } from '@/lib/date/utc';
 import { buildQuickCapturePayload, getDefaultDueDateLocal } from './dateTimeInput';
 
@@ -19,9 +19,30 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
 
   const [title, setTitle] = useState('');
   const [dueDateLocal, setDueDateLocal] = useState(() => getDefaultDueDateLocal(timeZone));
+  const [courseId, setCourseId] = useState('');
+  const [courses, setCourses] = useState<CourseDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [createdActivity, setCreatedActivity] = useState<ActivityDto | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await apiClient.GET('/courses', {
+          params: { query: { archived: false } },
+        });
+        if (!cancelled && result?.data) {
+          setCourses([...result.data].sort((a, b) => a.name.localeCompare(b.name, 'es')));
+        }
+      } catch {
+        // Silencioso: el curso es opcional en captura rápida.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -45,13 +66,21 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
     setSubmitting(true);
     try {
       const { data, error: apiError } = await apiClient.POST('/activities', {
-        body: buildQuickCapturePayload(trimmedTitle, dueDateLocal, timeZone),
+        body: buildQuickCapturePayload(
+          trimmedTitle,
+          dueDateLocal,
+          timeZone,
+          false,
+          undefined,
+          courseId,
+        ),
       });
       if (apiError || !data) {
         setError(parseApiError(apiError, t('errors.generic')));
         return;
       }
       setTitle('');
+      setCourseId('');
       setDueDateLocal(getDefaultDueDateLocal(timeZone));
       setCreatedActivity(data);
       window.dispatchEvent(new CustomEvent('semestr:activity-created', { detail: data }));
@@ -75,7 +104,11 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
         </span>
       </div>
 
-      <form onSubmit={(e) => void handleSubmit(e)} noValidate className="flex flex-col sm:flex-row gap-2.5">
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        noValidate
+        className="flex flex-col lg:flex-row gap-2.5"
+      >
         <input
           type="text"
           aria-label={t('pages.activities.form.titleLabel')}
@@ -85,6 +118,20 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
           disabled={submitting}
           className="flex-1 rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
+        <select
+          aria-label={t('pages.activities.form.courseLabel')}
+          value={courseId}
+          onChange={(e) => setCourseId(e.target.value)}
+          disabled={submitting}
+          className="rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+        >
+          <option value="">{t('pages.activities.form.courseNone')}</option>
+          {courses.map((course) => (
+            <option key={course.id} value={course.id}>
+              {course.name}
+            </option>
+          ))}
+        </select>
         <input
           type="datetime-local"
           aria-label={t('pages.activities.form.dueDateLabel')}

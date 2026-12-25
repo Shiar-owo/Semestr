@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CalendarClock,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -168,6 +169,8 @@ export function AgendaPage() {
             timeZone,
             values.allDay,
             values.dueDateOnly,
+            values.courseId,
+            values.description,
           )
         : buildActivityPayload(values, timeZone);
       const { data, error } = await apiClient.POST('/activities', { body });
@@ -224,34 +227,13 @@ export function AgendaPage() {
     return (
       <li
         key={item.id}
-        className={`flex items-center gap-3 rounded-2xl bg-surface-card border p-4 transition-colors ${
+        className={`flex items-center justify-between gap-3 rounded-2xl bg-surface-card border p-4 transition-colors ${
           isOverdue ? 'border-status-overdue-border' : 'border-border-subtle'
         }`}
       >
-        <button
-          type="button"
-          disabled={isToggling}
-          aria-label={
-            isCompleted
-              ? t('pages.activities.reopenAria', { title: item.title })
-              : t('pages.activities.completeAria', { title: item.title })
-          }
-          onClick={() => void handleToggleActivityStatus(item)}
-          className={`shrink-0 rounded-lg p-1.5 cursor-pointer disabled:opacity-60 transition-colors ${
-            isCompleted
-              ? 'text-emerald-600 hover:bg-surface-subtle'
-              : 'text-text-muted hover:text-emerald-600 hover:bg-surface-subtle'
-          }`}
-        >
-          {isCompleted ? (
-            <RotateCcw className="w-4 h-4" />
-          ) : (
-            <CheckCircle2 className="w-4 h-4" />
-          )}
-        </button>
         <Link
           to={`/activities/${item.id}`}
-          className="flex-1 min-w-0 flex items-center justify-between gap-4 hover:opacity-85 transition-opacity"
+          className="flex-1 min-w-0 flex items-center justify-between gap-3 hover:opacity-85 transition-opacity"
         >
           <div className="min-w-0 space-y-1">
             <div
@@ -295,8 +277,41 @@ export function AgendaPage() {
               </span>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
+          <ChevronRight className="w-4 h-4 text-text-muted shrink-0 hidden sm:block" />
         </Link>
+
+        <button
+          type="button"
+          disabled={isToggling}
+          aria-label={
+            isCompleted
+              ? t('pages.activities.reopenAria', { title: item.title })
+              : t('pages.activities.completeAria', { title: item.title })
+          }
+          title={
+            isCompleted
+              ? t('pages.activities.reopenAction')
+              : t('pages.activities.completeAction')
+          }
+          onClick={() => void handleToggleActivityStatus(item)}
+          className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-60 transition-colors ${
+            isCompleted
+              ? 'border-border-subtle bg-surface-subtle text-text-secondary hover:text-text-primary'
+              : 'border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-600'
+          }`}
+        >
+          {isCompleted ? (
+            <>
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{t('pages.activities.reopenAction')}</span>
+            </>
+          ) : (
+            <>
+              <Check className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{t('pages.activities.completeAction')}</span>
+            </>
+          )}
+        </button>
       </li>
     );
   };

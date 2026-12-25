@@ -202,9 +202,9 @@ export function buildActivityPayload(
 }
 
 /**
- * Construye el payload mínimo de captura rápida (ACT-10): solo título y fecha
- * (y allDay=true únicamente si el estudiante lo activa), dejando que el backend
- * aplique defaults seguros (type=TAREA, priority=MEDIA, allDay=false, sin curso).
+ * Construye el payload de captura rápida (ACT-10): título y fecha obligatorios,
+ * más curso/descripción opcionales cuando el usuario los indica, dejando que el
+ * backend aplique defaults seguros (type=TAREA, priority=MEDIA, allDay=false).
  */
 export function buildQuickCapturePayload(
   title: string,
@@ -212,16 +212,29 @@ export function buildQuickCapturePayload(
   timeZone: string = DEFAULT_TIMEZONE,
   allDay = false,
   dueDateOnly?: string,
+  courseId?: string,
+  description?: string,
 ): CreateActivityRequestDto {
-  if (allDay && dueDateOnly) {
-    return {
-      title: title.trim(),
-      dueDate: dateInputToUtcIso(dueDateOnly, timeZone),
-      allDay: true,
-    };
+  const payload: CreateActivityRequestDto =
+    allDay && dueDateOnly
+      ? {
+          title: title.trim(),
+          dueDate: dateInputToUtcIso(dueDateOnly, timeZone),
+          allDay: true,
+        }
+      : {
+          title: title.trim(),
+          dueDate: dateTimeLocalToUtcIso(dueDateLocal, timeZone),
+        };
+
+  const trimmedCourseId = courseId?.trim();
+  if (trimmedCourseId) {
+    payload.courseId = trimmedCourseId;
   }
-  return {
-    title: title.trim(),
-    dueDate: dateTimeLocalToUtcIso(dueDateLocal, timeZone),
-  };
+  const trimmedDescription = description?.trim();
+  if (trimmedDescription) {
+    payload.description = trimmedDescription;
+  }
+
+  return payload;
 }

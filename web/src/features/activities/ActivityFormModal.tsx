@@ -85,6 +85,7 @@ export function ActivityFormModal({
   const isEditing = Boolean(activity);
   const [courses, setCourses] = useState<CourseDto[]>([]);
   const [expanded, setExpanded] = useState<boolean>(isEditing || initialMode !== 'quick');
+  const [hasEndDate, setHasEndDate] = useState<boolean>(Boolean(activity?.endDate));
 
   const {
     register,
@@ -109,6 +110,7 @@ export function ActivityFormModal({
       if (currentLocal && currentLocal.length >= 10) {
         setValue('dueDateOnly', currentLocal.slice(0, 10), { shouldDirty: true });
       }
+      setHasEndDate(false);
       setValue('endDateLocal', '', { shouldDirty: true, shouldValidate: true });
     } else {
       const currentDate = getValues('dueDateOnly');
@@ -118,25 +120,33 @@ export function ActivityFormModal({
     }
   };
 
+  const handleHasEndDateChange = (checked: boolean) => {
+    setHasEndDate(checked);
+    if (!checked) {
+      setValue('endDateLocal', '', { shouldDirty: true, shouldValidate: true });
+    }
+  };
+
   useEffect(() => {
     if (open) {
       reset(getDefaultValues(activity, timeZone));
       setExpanded(Boolean(activity) || initialMode !== 'quick');
+      setHasEndDate(Boolean(activity?.endDate));
     }
   }, [activity, initialMode, open, reset, timeZone]);
 
   useEffect(() => {
-    if (!open || !expanded) {
+    if (!open) {
       return;
     }
     let cancelled = false;
     void (async () => {
       try {
-        const { data } = await apiClient.GET('/courses', {
+        const result = await apiClient.GET('/courses', {
           params: { query: { archived: false } },
         });
-        if (!cancelled && data) {
-          setCourses([...data].sort((a, b) => a.name.localeCompare(b.name, 'es')));
+        if (!cancelled && result?.data) {
+          setCourses([...result.data].sort((a, b) => a.name.localeCompare(b.name, 'es')));
         }
       } catch {
         // Silencioso: el curso es opcional y el usuario puede guardar sin él.
@@ -145,7 +155,7 @@ export function ActivityFormModal({
     return () => {
       cancelled = true;
     };
-  }, [open, expanded]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -166,8 +176,10 @@ export function ActivityFormModal({
 
   const titleId = isEditing ? 'edit-activity-modal-title' : 'create-activity-modal-title';
   const isQuickMode = !isEditing && !expanded;
+  const showEndDateInput = !allDay && hasEndDate;
 
-  const handleFormSubmit = (values: ActivityFormValues) => onSubmit(values, { quickMode: isQuickMode });
+  const handleFormSubmit = (values: ActivityFormValues) =>
+    onSubmit(values, { quickMode: isQuickMode && !hasEndDate });
 
   return (
     <div
@@ -239,30 +251,7 @@ export function ActivityFormModal({
             )}
           </div>
 
-          <div className="rounded-xl border border-border-subtle bg-surface-subtle/60 px-3.5 py-2.5">
-            <label
-              htmlFor="activity-all-day"
-              className="flex items-start gap-2.5 cursor-pointer select-none"
-            >
-              <input
-                id="activity-all-day"
-                type="checkbox"
-                checked={allDay}
-                onChange={(event) => handleAllDayChange(event.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
-              />
-              <span className="text-sm">
-                <span className="font-medium block">
-                  {t('pages.activities.form.allDayLabel')}
-                </span>
-                <span className="text-xs text-text-muted block">
-                  {t('pages.activities.form.allDayHint')}
-                </span>
-              </span>
-            </label>
-          </div>
-
-          <div className={`grid grid-cols-1 ${expanded ? 'sm:grid-cols-2' : ''} gap-4`}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               {allDay ? (
                 <>
@@ -286,7 +275,9 @@ export function ActivityFormModal({
               ) : (
                 <>
                   <FormLabel htmlFor="activity-due-date" required>
-                    {t('pages.activities.form.dueDateLabel')}
+                    {showEndDateInput
+                      ? t('pages.activities.form.startDateLabel')
+                      : t('pages.activities.form.dueDateLabel')}
                   </FormLabel>
                   <input
                     id="activity-due-date"
@@ -305,24 +296,111 @@ export function ActivityFormModal({
               )}
             </div>
 
-            {expanded && (
-              <div>
-                <FormLabel htmlFor="activity-course">
-                  {t('pages.activities.form.courseLabel')}
-                </FormLabel>
-                <select
-                  id="activity-course"
-                  className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  {...register('courseId')}
-                >
-                  <option value="">{t('pages.activities.form.courseNone')}</option>
-                  {courses.map((course) => (
-                    <option key={course.id} value={course.id}>
-                      {course.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div>
+              <FormLabel htmlFor="activity-course">
+                {t('pages.activities.form.courseLabel')}
+              </FormLabel>
+              <select
+                id="activity-course"
+                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                {...register('courseId')}
+              >
+                <option value="">{t('pages.activities.form.courseNone')}</option>
+                {courses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-border-subtle bg-surface-subtle/60 px-3.5 py-2.5">
+            <label
+              htmlFor="activity-all-day"
+              className="flex items-start gap-2.5 cursor-pointer select-none"
+            >
+              <input
+                id="activity-all-day"
+                type="checkbox"
+                checked={allDay}
+                onChange={(event) => handleAllDayChange(event.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
+              />
+              <span className="text-sm">
+                <span className="font-medium block">
+                  {t('pages.activities.form.allDayLabel')}
+                </span>
+                <span className="text-xs text-text-muted block">
+                  {t('pages.activities.form.allDayHint')}
+                </span>
+              </span>
+            </label>
+
+            {!allDay && (
+              <label
+                htmlFor="activity-has-end-date"
+                className="flex items-start gap-2.5 pt-2 border-t border-border-subtle cursor-pointer select-none"
+              >
+                <input
+                  id="activity-has-end-date"
+                  type="checkbox"
+                  checked={hasEndDate}
+                  onChange={(event) => handleHasEndDateChange(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
+                />
+                <span className="text-sm">
+                  <span className="font-medium block">
+                    {t('pages.activities.form.hasEndDateLabel')}
+                  </span>
+                  <span className="text-xs text-text-muted block">
+                    {t('pages.activities.form.hasEndDateHint')}
+                  </span>
+                </span>
+              </label>
+            )}
+          </div>
+
+          {showEndDateInput && (
+            <div>
+              <FormLabel htmlFor="activity-end-date">
+                {t('pages.activities.form.endDateLabel')}
+              </FormLabel>
+              <input
+                id="activity-end-date"
+                type="datetime-local"
+                min={dueDateLocalValue || undefined}
+                aria-invalid={Boolean(errors.endDateLocal)}
+                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                {...register('endDateLocal')}
+              />
+              <p className="mt-1 text-xs text-text-muted">
+                {t('pages.activities.form.endDateHint')}
+              </p>
+              {errors.endDateLocal && (
+                <p role="alert" className="mt-1 text-xs text-status-overdue">
+                  {errors.endDateLocal.message}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div>
+            <FormLabel htmlFor="activity-description">
+              {t('pages.activities.form.descriptionLabel')}
+            </FormLabel>
+            <textarea
+              id="activity-description"
+              rows={2}
+              placeholder={t('pages.activities.form.descriptionPlaceholder')}
+              aria-invalid={Boolean(errors.description)}
+              className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+              {...register('description')}
+            />
+            {errors.description && (
+              <p role="alert" className="mt-1 text-xs text-status-overdue">
+                {errors.description.message}
+              </p>
             )}
           </div>
 
@@ -345,30 +423,6 @@ export function ActivityFormModal({
                   </>
                 )}
               </button>
-            </div>
-          )}
-
-          {expanded && !allDay && (
-            <div>
-              <FormLabel htmlFor="activity-end-date">
-                {t('pages.activities.form.endDateLabel')}
-              </FormLabel>
-              <input
-                id="activity-end-date"
-                type="datetime-local"
-                min={dueDateLocalValue || undefined}
-                aria-invalid={Boolean(errors.endDateLocal)}
-                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                {...register('endDateLocal')}
-              />
-              <p className="mt-1 text-xs text-text-muted">
-                {t('pages.activities.form.endDateHint')}
-              </p>
-              {errors.endDateLocal && (
-                <p role="alert" className="mt-1 text-xs text-status-overdue">
-                  {errors.endDateLocal.message}
-                </p>
-              )}
             </div>
           )}
 
@@ -426,25 +480,6 @@ export function ActivityFormModal({
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div>
-                <FormLabel htmlFor="activity-description">
-                  {t('pages.activities.form.descriptionLabel')}
-                </FormLabel>
-                <textarea
-                  id="activity-description"
-                  rows={3}
-                  placeholder={t('pages.activities.form.descriptionPlaceholder')}
-                  aria-invalid={Boolean(errors.description)}
-                  className="w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
-                  {...register('description')}
-                />
-                {errors.description && (
-                  <p role="alert" className="mt-1 text-xs text-status-overdue">
-                    {errors.description.message}
-                  </p>
-                )}
               </div>
             </>
           )}

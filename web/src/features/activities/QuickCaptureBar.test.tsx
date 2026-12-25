@@ -16,10 +16,12 @@ vi.mock('@/features/auth/AuthContext', () => ({
   }),
 }));
 
+const mockGet = vi.fn();
 const mockPost = vi.fn();
 
 vi.mock('@/lib/api/client', () => ({
   apiClient: {
+    GET: (...args: unknown[]) => mockGet(...args),
     POST: (...args: unknown[]) => mockPost(...args),
   },
   parseApiError: (_err: unknown, fallback: string) => fallback,
@@ -28,12 +30,17 @@ vi.mock('@/lib/api/client', () => ({
 describe('QuickCaptureBar (ACT-10)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGet.mockResolvedValue({
+      data: [{ id: 'course-1', name: 'Cálculo II', color: '#2563EB', archived: false }],
+      response: { ok: true, status: 200 },
+    });
   });
 
-  it('submits minimal payload with only title and dueDate and shows detail link', async () => {
+  it('submits minimal payload with optional course and shows detail link', async () => {
     mockPost.mockResolvedValue({
       data: {
         id: 'act-quick-1',
+        courseId: 'course-1',
         title: 'Informe de laboratorio',
         type: 'TAREA',
         priority: 'MEDIA',
@@ -51,24 +58,30 @@ describe('QuickCaptureBar (ACT-10)', () => {
       </MemoryRouter>,
     );
 
+    expect(await screen.findByRole('option', { name: 'Cálculo II' })).toBeInTheDocument();
+
     const titleInput = screen.getByPlaceholderText('Ej. Informe de laboratorio');
+    const courseSelect = screen.getByLabelText('Curso');
     const dueInput = screen.getByLabelText('Fecha y hora de entrega');
     await user.type(titleInput, 'Informe de laboratorio');
+    await user.selectOptions(courseSelect, 'course-1');
     await user.clear(dueInput);
     await user.type(dueInput, '2026-12-30T23:59');
-    await user.click(screen.getByRole('button', { name: 'Agregar' }));
+    await user.click(screen.getByRole('button', { name: 'Agregar actividad' }));
 
     await waitFor(() => {
       expect(mockPost).toHaveBeenCalledWith('/activities', {
         body: {
           title: 'Informe de laboratorio',
           dueDate: '2026-12-31T04:59:00.000Z',
+          courseId: 'course-1',
         },
       });
     });
 
     expect(await screen.findByText('Ver detalle')).toHaveAttribute('href', '/activities/act-quick-1');
     expect(titleInput).toHaveValue('');
+    expect(courseSelect).toHaveValue('');
   });
 
   it('shows validation error when title is empty', async () => {
@@ -79,7 +92,7 @@ describe('QuickCaptureBar (ACT-10)', () => {
       </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Agregar' }));
+    await user.click(screen.getByRole('button', { name: 'Agregar actividad' }));
 
     expect(await screen.findByText('El título de la actividad es obligatorio')).toBeInTheDocument();
     expect(mockPost).not.toHaveBeenCalled();
