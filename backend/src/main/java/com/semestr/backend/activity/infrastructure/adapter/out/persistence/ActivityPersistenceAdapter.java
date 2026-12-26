@@ -6,16 +6,20 @@ import com.semestr.backend.activity.domain.model.ActivityPriority;
 import com.semestr.backend.activity.domain.model.ActivitySearchCriteria;
 import com.semestr.backend.activity.domain.model.ActivityStatus;
 import com.semestr.backend.activity.domain.model.ActivityType;
+import com.semestr.backend.activity.domain.model.TodayQueryWindow;
 import com.semestr.backend.activity.domain.port.out.ActivityRepository;
 import com.semestr.backend.activity.domain.port.out.CourseActivityCascadePort;
 import com.semestr.backend.shared.domain.ConflictException;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -78,10 +82,7 @@ class ActivityPersistenceAdapter implements ActivityRepository, CourseActivityCa
                 predicates.add(cb.equal(root.get("priority"), criteria.priority().name()));
             }
             if (criteria.excludedCourseIds() != null && !criteria.excludedCourseIds().isEmpty()) {
-                predicates.add(cb.or(
-                        cb.isNull(root.get("courseId")),
-                        cb.not(root.get("courseId").in(criteria.excludedCourseIds()))
-                ));
+                predicates.add(excludeCoursesPredicate(root, cb, criteria.excludedCourseIds()));
             }
             if (criteria.from() != null) {
                 Expression<Instant> effectiveEnd = cb.coalesce(root.get("endDate"), root.get("dueDate"));
@@ -102,20 +103,8 @@ class ActivityPersistenceAdapter implements ActivityRepository, CourseActivityCa
                 predicates.add(cb.or(titleMatch, descMatch));
             }
             if (criteria.overdue() != null) {
-                Expression<Instant> effectiveDeadline = cb.coalesce(root.get("endDate"), root.get("dueDate"));
-                Predicate timedOverdue = cb.and(
-                        cb.isFalse(root.get("allDay")),
-                        cb.lessThan(effectiveDeadline, criteria.now())
-                );
-                Predicate allDayOverdue = cb.and(
-                        cb.isTrue(root.get("allDay")),
-                        cb.lessThan(effectiveDeadline, criteria.startOfTodayUtc())
-                );
-                Predicate isOverduePredicate = cb.and(
-                        cb.equal(root.get("status"), ActivityStatus.PENDIENTE.name()),
-                        cb.or(timedOverdue, allDayOverdue)
-                );
-                predicates.add(criteria.overdue() ? isOverduePredicate : cb.not(isOverduePredicate));
+                Predicate overduePredicate = isOverduePredicate(root, cb, criteria.now(), criteria.startOfTodayUtc());
+                predicates.add(criteria.overdue() ? overduePredicate : cb.not(overduePredicate));
             }
 
             return cb.and(predicates.toArray(Predicate[]::new));
@@ -142,8 +131,112 @@ class ActivityPersistenceAdapter implements ActivityRepository, CourseActivityCa
 
     @Override
     @Transactional(readOnly = true)
+    public List<Activity> findActiveOverdue(UUID userId, TodayQueryWindow window) {
+        Specification<ActivityJpaEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = activeUserPredicates(root, cb, userId, window.excludedCourseIds());
+            predicates.add(isOverduePredicate(root, cb, window.now(), window.startOfTodayUtc()));
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+        Sort sort = Sort.by(Sort.Order.asc("dueDate"), Sort.Order.asc("createdAt"));
+        return jpaRepository.findAll(spec, sort).stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Activity> findActiveDueTodayNotOverdue(UUID userId, TodayQueryWindow window) {
+        Specification<ActivityJpaEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = activeUserPredicates(root, cb, userId, window.excludedCourseIds());
+            predicates.add(cb.equal(root.get("status"), ActivityStatus.PENDIENTE.name()));
+            predicates.add(cb.not(isOverduePredicate(root, cb, window.now(), window.startOfTodayUtc())));
+            Expression<Instant> effectiveEnd = cb.coalesce(root.get("endDate"), root.get("dueDate"));
+            predicates.add(cb.lessThan(root.get("dueDate"), window.startOfTomorrowUtc()));
+            predicates.add(cb.greaterThanOrEqualTo(effectiveEnd, window.startOfTodayUtc()));
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+        Sort sort = Sort.by(Sort.Order.asc("dueDate"), Sort.Order.asc("createdAt"));
+        return jpaRepository.findAll(spec, sort).stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countActivePending(UUID userId, Set<UUID> excludedCourseIds) {
+        Specification<ActivityJpaEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = activeUserPredicates(root, cb, userId, excludedCourseIds);
+            predicates.add(cb.equal(root.get("status"), ActivityStatus.PENDIENTE.name()));
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+        return jpaRepository.count(spec);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countCompletedInRange(
+            UUID userId,
+            Instant fromInclusive,
+            Instant toExclusive,
+            Set<UUID> excludedCourseIds
+    ) {
+        Specification<ActivityJpaEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = activeUserPredicates(root, cb, userId, excludedCourseIds);
+            predicates.add(cb.equal(root.get("status"), ActivityStatus.COMPLETADA.name()));
+            predicates.add(cb.greaterThanOrEqualTo(root.get("completedAt"), fromInclusive));
+            predicates.add(cb.lessThan(root.get("completedAt"), toExclusive));
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+        return jpaRepository.count(spec);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public long countActiveByCourseId(UUID userId, UUID courseId) {
         return jpaRepository.countByUserIdAndCourseIdAndDeletedAtIsNull(userId, courseId);
+    }
+
+    private static List<Predicate> activeUserPredicates(
+            Root<ActivityJpaEntity> root,
+            CriteriaBuilder cb,
+            UUID userId,
+            Set<UUID> excludedCourseIds
+    ) {
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(cb.equal(root.get("userId"), userId));
+        predicates.add(cb.isNull(root.get("deletedAt")));
+        if (excludedCourseIds != null && !excludedCourseIds.isEmpty()) {
+            predicates.add(excludeCoursesPredicate(root, cb, excludedCourseIds));
+        }
+        return predicates;
+    }
+
+    private static Predicate excludeCoursesPredicate(
+            Root<ActivityJpaEntity> root,
+            CriteriaBuilder cb,
+            Set<UUID> excludedCourseIds
+    ) {
+        return cb.or(
+                cb.isNull(root.get("courseId")),
+                cb.not(root.get("courseId").in(excludedCourseIds))
+        );
+    }
+
+    private static Predicate isOverduePredicate(
+            Root<ActivityJpaEntity> root,
+            CriteriaBuilder cb,
+            Instant now,
+            Instant startOfTodayUtc
+    ) {
+        Expression<Instant> effectiveDeadline = cb.coalesce(root.get("endDate"), root.get("dueDate"));
+        Predicate timedOverdue = cb.and(
+                cb.isFalse(root.get("allDay")),
+                cb.lessThan(effectiveDeadline, now)
+        );
+        Predicate allDayOverdue = cb.and(
+                cb.isTrue(root.get("allDay")),
+                cb.lessThan(effectiveDeadline, startOfTodayUtc)
+        );
+        return cb.and(
+                cb.equal(root.get("status"), ActivityStatus.PENDIENTE.name()),
+                cb.or(timedOverdue, allDayOverdue)
+        );
     }
 
     @Override

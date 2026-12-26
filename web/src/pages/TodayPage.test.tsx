@@ -1,0 +1,263 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ActivityDto, CourseDto, TodayActivitiesResponseDto } from '@/lib/api/schema';
+import { TodayPage } from './TodayPage';
+
+let mockTimeZone = 'America/Lima';
+
+vi.mock('@/features/auth/AuthContext', () => ({
+  useAuth: () => ({
+    user: {
+      id: 'user-1',
+      name: 'Lucía Paredes',
+      email: 'lucia@universidad.edu.pe',
+      timezone: mockTimeZone,
+      dateFormat: 'WEEKDAY_LONG',
+    },
+  }),
+}));
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+
+vi.mock('@/lib/api/client', () => ({
+  apiClient: {
+    GET: (...args: unknown[]) => mockGet(...args),
+    POST: (...args: unknown[]) => mockPost(...args),
+  },
+  parseApiError: (_err: unknown, fallback: string) => fallback,
+}));
+
+const SAMPLE_COURSES: CourseDto[] = [
+  { id: 'c-1', name: 'Física II', color: '#059669', archived: false },
+];
+
+const OVERDUE_ITEM: ActivityDto = {
+  id: 'act-over-1',
+  courseId: 'c-1',
+  title: 'Práctica atrasada',
+  type: 'TAREA',
+  priority: 'ALTA',
+  status: 'PENDIENTE',
+  dueDate: '2026-12-25T15:00:00Z',
+  allDay: false,
+  overdue: true,
+};
+
+const TODAY_ITEM: ActivityDto = {
+  id: 'act-today-1',
+  courseId: null,
+  title: 'Lectura para hoy',
+  type: 'OTRO',
+  priority: 'MEDIA',
+  status: 'PENDIENTE',
+  dueDate: '2026-12-26T22:00:00Z',
+  allDay: false,
+  overdue: false,
+};
+
+const SAMPLE_TODAY: TodayActivitiesResponseDto = {
+  timezone: 'America/Lima',
+  date: '2026-12-26',
+  weekStart: '2026-12-21T05:00:00Z',
+  weekEnd: '2026-12-28T05:00:00Z',
+  summary: {
+    pendingCount: 7,
+    todayCount: 1,
+    overdueCount: 1,
+    completedThisWeekCount: 4,
+  },
+  overdue: [OVERDUE_ITEM],
+  today: [TODAY_ITEM],
+};
+
+function renderToday() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+    },
+  });
+  const router = createMemoryRouter(
+    [
+      { path: '/', element: <TodayPage /> },
+      { path: '/agenda', element: <div>Agenda</div> },
+      { path: '/completed', element: <div>Completadas</div> },
+      { path: '/activities/:id', element: <div>Detalle</div> },
+    ],
+    { initialEntries: ['/'] },
+  );
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+describe('TodayPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockTimeZone = 'America/Lima';
+    mockGet.mockImplementation((path: string) => {
+      if (path === '/activities/today') {
+        return Promise.resolve({
+          data: SAMPLE_TODAY,
+          response: { ok: true, status: 200 },
+        });
+      }
+      if (path === '/courses') {
+        return Promise.resolve({
+          data: SAMPLE_COURSES,
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({ data: null, error: { message: 'Not found' } });
+    });
+  });
+
+  it('fetches /activities/today, renders 4 summary cards and orders overdue before today (CA-09, VIS-08)', async () => {
+    renderToday();
+
+    await waitFor(() => {
+      expect(mockGet).toHaveBeenCalledWith('/activities/today', {
+        params: { query: { include_archived_courses: false } },
+      });
+    });
+
+    expect(await screen.findByTestId('summary-overdue-count')).toHaveTextContent('1');
+    expect(screen.getByTestId('summary-today-count')).toHaveTextContent('1');
+    expect(screen.getByTestId('summary-pending-count')).toHaveTextContent('7');
+    expect(screen.getByTestId('summary-completed-week-count')).toHaveTextContent('4');
+
+    const overdueSection = screen.getByRole('region', { name: 'Atrasadas' });
+    const todaySection = screen.getByRole('region', { name: 'Para hoy' });
+
+    expect(within(overdueSection).getByText('Práctica atrasada')).toBeInTheDocument();
+    expect(within(overdueSection).getByText('Física II')).toBeInTheDocument();
+    expect(within(todaySection).getByText('Lectura para hoy')).toBeInTheDocument();
+
+    // Overdue section precedes Today section in DOM order
+    expect(
+      overdueSection.compareDocumentPosition(todaySection) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('renders formatted local date respecting user timezone (RNF-15)', async () => {
+    mockTimeZone = 'Asia/Tokyo';
+    mockGet.mockImplementation((path: string) => {
+      if (path === '/activities/today') {
+        return Promise.resolve({
+          data: {
+            ...SAMPLE_TODAY,
+            timezone: 'Asia/Tokyo',
+            date: '2026-12-27',
+          },
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({ data: SAMPLE_COURSES, response: { ok: true, status: 200 } });
+    });
+
+    renderToday();
+
+    const header = screen.getByRole('banner');
+    expect(
+      await within(header).findByText(/Domingo,\s*27\s+de\s+dic\.\s+de\s+2026/i),
+    ).toBeInTheDocument();
+  });
+
+  it('completes an activity inline and allows reopening from the feedback toast', async () => {
+    mockPost.mockImplementation((path: string) => {
+      if (path === '/activities/{id}/complete') {
+        return Promise.resolve({
+          data: { ...TODAY_ITEM, status: 'COMPLETADA', completedAt: '2026-12-26T21:00:00Z' },
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({
+        data: { ...TODAY_ITEM, status: 'PENDIENTE', completedAt: null },
+        response: { ok: true, status: 200 },
+      });
+    });
+
+    const user = userEvent.setup();
+    renderToday();
+
+    const completeBtn = await screen.findByRole('button', { name: 'Completar Lectura para hoy' });
+    await user.click(completeBtn);
+
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith('/activities/{id}/complete', {
+        params: { path: { id: 'act-today-1' } },
+      });
+    });
+
+    const undoBtn = await screen.findByRole('button', { name: 'Reabrir' });
+    await user.click(undoBtn);
+
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith('/activities/{id}/reopen', {
+        params: { path: { id: 'act-today-1' } },
+      });
+    });
+  });
+
+  it('renders empty state CTA and opens quick create modal pre-filled with today date', async () => {
+    mockGet.mockImplementation((path: string) => {
+      if (path === '/activities/today') {
+        return Promise.resolve({
+          data: {
+            ...SAMPLE_TODAY,
+            summary: { pendingCount: 0, todayCount: 0, overdueCount: 0, completedThisWeekCount: 2 },
+            overdue: [],
+            today: [],
+          },
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({ data: SAMPLE_COURSES, response: { ok: true, status: 200 } });
+    });
+
+    const user = userEvent.setup();
+    renderToday();
+
+    expect(
+      await screen.findByText('Día despejado. No tienes entregas pendientes para hoy.'),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Nueva actividad' }));
+    const dialog = await screen.findByRole('dialog');
+    const dueInput = within(dialog).getByLabelText(/Fecha y hora de entrega/i) as HTMLInputElement;
+    expect(dueInput.value).toBe('2026-12-26T23:59');
+  });
+
+  it('shows Spanish error alert and retries on click', async () => {
+    let attempts = 0;
+    mockGet.mockImplementation((path: string) => {
+      if (path === '/activities/today') {
+        attempts += 1;
+        if (attempts === 1) {
+          return Promise.resolve({
+            data: undefined,
+            error: { message: 'Error interno' },
+            response: { ok: false, status: 500 },
+          });
+        }
+        return Promise.resolve({ data: SAMPLE_TODAY, response: { ok: true, status: 200 } });
+      }
+      return Promise.resolve({ data: SAMPLE_COURSES, response: { ok: true, status: 200 } });
+    });
+
+    const user = userEvent.setup();
+    renderToday();
+
+    expect(
+      await screen.findByText('No se pudo cargar tu vista de hoy. Inténtalo nuevamente.'),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByTestId('summary-overdue-count')).toHaveTextContent('1');
+  });
+});

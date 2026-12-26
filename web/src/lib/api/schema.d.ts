@@ -156,6 +156,23 @@ export interface PagedActivitiesDto {
   totalPages: number;
 }
 
+export interface ActivityTodaySummaryDto {
+  pendingCount: number;
+  todayCount: number;
+  overdueCount: number;
+  completedThisWeekCount: number;
+}
+
+export interface TodayActivitiesResponseDto {
+  timezone: string;
+  date: string;
+  weekStart: string;
+  weekEnd: string;
+  summary: ActivityTodaySummaryDto;
+  overdue: ActivityDto[];
+  today: ActivityDto[];
+}
+
 export interface paths {
   '/auth/register': {
     post: {
@@ -352,6 +369,19 @@ export interface paths {
         401: { content: { 'application/json': ApiErrorResponse } };
         404: { content: { 'application/json': ApiErrorResponse } };
         409: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/activities/today': {
+    get: {
+      parameters: {
+        query?: {
+          include_archived_courses?: boolean;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': TodayActivitiesResponseDto } };
+        401: { content: { 'application/json': ApiErrorResponse } };
       };
     };
   };

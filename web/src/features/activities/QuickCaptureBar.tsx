@@ -6,6 +6,8 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto, CourseDto } from '@/lib/api/schema';
 import { DEFAULT_TIMEZONE, resolveDateFormat } from '@/lib/date/utc';
+import { queryClient } from '@/lib/queryClient';
+import { queryKeys } from '@/lib/queries/queryKeys';
 import {
   buildQuickCapturePayload,
   formatLocalDateTimePreview,
@@ -90,6 +92,7 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
       setCourseId('');
       setDueDateLocal(getDefaultDueDateLocal(timeZone));
       setCreatedActivity(data);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
       window.dispatchEvent(new CustomEvent('semestr:activity-created', { detail: data }));
       onCreated?.(data);
     } catch {

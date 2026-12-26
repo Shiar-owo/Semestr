@@ -6,13 +6,17 @@ import com.semestr.backend.activity.domain.model.ActivityPage;
 import com.semestr.backend.activity.domain.model.ActivityPageView;
 import com.semestr.backend.activity.domain.model.ActivitySearchCriteria;
 import com.semestr.backend.activity.domain.model.ActivityStatus;
+import com.semestr.backend.activity.domain.model.ActivityTodaySummary;
 import com.semestr.backend.activity.domain.model.ActivityView;
 import com.semestr.backend.activity.domain.model.CreateActivityCommand;
+import com.semestr.backend.activity.domain.model.TodayActivitiesView;
+import com.semestr.backend.activity.domain.model.TodayQueryWindow;
 import com.semestr.backend.activity.domain.model.UpdateActivityCommand;
 import com.semestr.backend.activity.domain.port.in.CompleteActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.CreateActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.DeleteActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.GetActivityUseCase;
+import com.semestr.backend.activity.domain.port.in.GetTodayActivitiesUseCase;
 import com.semestr.backend.activity.domain.port.in.ListActivitiesUseCase;
 import com.semestr.backend.activity.domain.port.in.ReopenActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.UpdateActivityUseCase;
@@ -24,8 +28,11 @@ import com.semestr.backend.shared.domain.ResourceNotFoundException;
 import com.semestr.backend.user.api.UserAccountPort;
 import com.semestr.backend.user.api.UserCredentialsView;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -39,6 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ActivityService implements
         CreateActivityUseCase,
         GetActivityUseCase,
+        GetTodayActivitiesUseCase,
         ListActivitiesUseCase,
         UpdateActivityUseCase,
         DeleteActivityUseCase,
@@ -121,6 +129,64 @@ public class ActivityService implements
     public ActivityView getActivity(UUID userId, UUID activityId) {
         Activity activity = findOwnedActivityOrThrow(userId, activityId);
         return toView(activity, Instant.now(clock), resolveUserZone(userId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TodayActivitiesView getTodayActivities(UUID userId, boolean includeArchivedCourses) {
+        Instant now = Instant.now(clock);
+        ZoneId userZone = resolveUserZone(userId);
+        LocalDate today = now.atZone(userZone).toLocalDate();
+        Instant startOfTodayUtc = today.atStartOfDay(userZone).toInstant();
+        Instant startOfTomorrowUtc = today.plusDays(1).atStartOfDay(userZone).toInstant();
+
+        LocalDate weekStartLocal = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        Instant weekStartUtc = weekStartLocal.atStartOfDay(userZone).toInstant();
+        Instant weekEndExclusiveUtc = weekStartLocal.plusWeeks(1).atStartOfDay(userZone).toInstant();
+
+        Set<UUID> excludedCourseIds = includeArchivedCourses
+                ? Set.of()
+                : courseOwnershipPort.findArchivedCourseIdsByUserId(userId);
+
+        TodayQueryWindow window = new TodayQueryWindow(
+                now,
+                startOfTodayUtc,
+                startOfTomorrowUtc,
+                weekStartUtc,
+                weekEndExclusiveUtc,
+                excludedCourseIds
+        );
+
+        List<ActivityView> overdueViews = activityRepository.findActiveOverdue(userId, window).stream()
+                .map(activity -> toView(activity, now, userZone))
+                .toList();
+        List<ActivityView> todayViews = activityRepository.findActiveDueTodayNotOverdue(userId, window).stream()
+                .map(activity -> toView(activity, now, userZone))
+                .toList();
+        long pendingCount = activityRepository.countActivePending(userId, excludedCourseIds);
+        long completedThisWeekCount = activityRepository.countCompletedInRange(
+                userId,
+                weekStartUtc,
+                weekEndExclusiveUtc,
+                excludedCourseIds
+        );
+
+        ActivityTodaySummary summary = new ActivityTodaySummary(
+                pendingCount,
+                todayViews.size(),
+                overdueViews.size(),
+                completedThisWeekCount
+        );
+
+        return new TodayActivitiesView(
+                userZone.getId(),
+                today,
+                weekStartUtc,
+                weekEndExclusiveUtc,
+                summary,
+                overdueViews,
+                todayViews
+        );
     }
 
     @Override
