@@ -1,21 +1,448 @@
+import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarCheck2,
+  CalendarClock,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  ListTodo,
+  Plus,
+  RotateCcw,
+} from 'lucide-react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import {
+  ActivityFormModal,
+  type ActivityFormSubmitMeta,
+} from '@/features/activities/ActivityFormModal';
+import type { ActivityFormValues } from '@/features/activities/activitySchema';
 import { QuickCaptureBar } from '@/features/activities/QuickCaptureBar';
+import {
+  buildActivityPayload,
+  buildQuickCapturePayload,
+  formatActivitySchedule,
+} from '@/features/activities/dateTimeInput';
+import { useAuth } from '@/features/auth/AuthContext';
+import { apiClient, parseApiError } from '@/lib/api/client';
+import type { ActivityDto, CourseDto } from '@/lib/api/schema';
+import {
+  DEFAULT_TIMEZONE,
+  formatDateOnlyInTimeZone,
+  getLocalDateKey,
+  resolveDateFormat,
+} from '@/lib/date/utc';
+import { queryKeys } from '@/lib/queries/queryKeys';
+import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
+import { useTodayActivitiesQuery } from '@/lib/queries/useTodayActivitiesQuery';
 
 export function TodayPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const timeZone = user?.timezone || DEFAULT_TIMEZONE;
+  const dateFormat = resolveDateFormat(user?.dateFormat);
+
+  const todayQuery = useTodayActivitiesQuery({ includeArchivedCourses: false });
+  const coursesQuery = useCoursesQuery({ archived: false });
+
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [lastCompleted, setLastCompleted] = useState<ActivityDto | null>(null);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+
+  const courseMap = useMemo(() => {
+    const map = new Map<string, CourseDto>();
+    for (const course of coursesQuery.data ?? []) {
+      map.set(course.id, course);
+    }
+    return map;
+  }, [coursesQuery.data]);
+
+  const data = todayQuery.data;
+  const overdue = data?.overdue ?? [];
+  const today = data?.today ?? [];
+  const summary = data?.summary;
+  const localTodayKey = data?.date || getLocalDateKey(new Date().toISOString(), timeZone);
+  const formattedTodayLabel = formatDateOnlyInTimeZone(
+    `${localTodayKey}T12:00:00Z`,
+    'UTC',
+    dateFormat,
+  );
+
+  const invalidateActivities = async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
+  };
+
+  const handleComplete = async (item: ActivityDto) => {
+    setActionError(null);
+    setTogglingId(item.id);
+    try {
+      const result = await apiClient.POST('/activities/{id}/complete', {
+        params: { path: { id: item.id } },
+      });
+      if (result.error || !result.data) {
+        setActionError(parseApiError(result.error, t('errors.generic')));
+        return;
+      }
+      setLastCompleted(result.data);
+      await invalidateActivities();
+    } catch {
+      setActionError(t('errors.network'));
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const handleUndoComplete = async (item: ActivityDto) => {
+    setActionError(null);
+    setTogglingId(item.id);
+    try {
+      const result = await apiClient.POST('/activities/{id}/reopen', {
+        params: { path: { id: item.id } },
+      });
+      if (result.error || !result.data) {
+        setActionError(parseApiError(result.error, t('errors.generic')));
+        return;
+      }
+      setLastCompleted(null);
+      await invalidateActivities();
+    } catch {
+      setActionError(t('errors.network'));
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const handleCreateActivity = async (
+    values: ActivityFormValues,
+    meta?: ActivityFormSubmitMeta,
+  ) => {
+    setCreateError(null);
+    setIsCreating(true);
+    try {
+      const body = meta?.quickMode
+        ? buildQuickCapturePayload(
+            values.title,
+            values.dueDateLocal,
+            timeZone,
+            values.allDay,
+            values.dueDateOnly,
+            values.courseId,
+            values.description,
+          )
+        : buildActivityPayload(values, timeZone);
+      const { data: created, error } = await apiClient.POST('/activities', { body });
+      if (error || !created) {
+        setCreateError(parseApiError(error, t('errors.generic')));
+        return;
+      }
+      setCreateOpen(false);
+      await invalidateActivities();
+    } catch {
+      setCreateError(t('errors.network'));
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const renderActivityCard = (item: ActivityDto, isOverdue: boolean) => {
+    const course = item.courseId ? courseMap.get(item.courseId) : undefined;
+    const isToggling = togglingId === item.id;
+
+    return (
+      <li
+        key={item.id}
+        className={`flex items-center justify-between gap-3 rounded-2xl bg-surface-card border p-4 transition-colors ${
+          isOverdue ? 'border-status-overdue-border' : 'border-border-subtle'
+        }`}
+      >
+        <Link
+          to={`/activities/${item.id}`}
+          className="flex-1 min-w-0 flex items-center justify-between gap-3 hover:opacity-85 transition-opacity"
+        >
+          <div className="min-w-0 space-y-1">
+            <div className="font-semibold text-sm truncate">{item.title}</div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+              <span className="inline-flex items-center gap-1">
+                <CalendarClock className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {formatActivitySchedule(
+                    item,
+                    timeZone,
+                    t('pages.activities.allDayBadge'),
+                    dateFormat,
+                  )}
+                </span>
+              </span>
+              {course && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 font-medium text-text-secondary">
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: course.color }}
+                  />
+                  <span className="truncate max-w-36">{course.name}</span>
+                </span>
+              )}
+              {isOverdue && (
+                <span className="rounded-full bg-status-overdue-bg border border-status-overdue-border text-status-overdue px-2 py-0.5 font-semibold">
+                  {t('pages.activities.overdueBadge')}
+                </span>
+              )}
+              {item.allDay && (
+                <span className="rounded-full bg-brand-50 text-brand-text px-2 py-0.5 font-medium">
+                  {t('pages.activities.allDayBadge')}
+                </span>
+              )}
+              <span className="rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 font-medium">
+                {t(`activityType.${item.type}`)}
+              </span>
+              <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-medium">
+                {t(`priority.${item.priority}`)}
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-text-muted shrink-0 hidden sm:block" />
+        </Link>
+
+        <button
+          type="button"
+          disabled={isToggling}
+          aria-label={t('pages.activities.completeAria', { title: item.title })}
+          title={t('pages.activities.completeAction')}
+          onClick={() => void handleComplete(item)}
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-60 transition-colors"
+        >
+          <Check className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">{t('pages.activities.completeAction')}</span>
+        </button>
+      </li>
+    );
+  };
+
+  const hasOverdue = overdue.length > 0;
+  const hasToday = today.length > 0;
 
   return (
-    <section className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t('pages.today.title')}</h1>
-        <p className="text-sm text-text-secondary mt-1">{t('pages.today.subtitle')}</p>
+    <section className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">{t('pages.today.title')}</h1>
+          <p className="text-sm text-text-secondary mt-1">
+            {formattedTodayLabel} · {t('pages.today.subtitle')}
+          </p>
+        </div>
+        <Link
+          to="/agenda"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3.5 py-2 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors"
+        >
+          <span>{t('pages.today.viewAgenda')}</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </header>
+
+      {/* Tarjetas de resumen semanal (VIS-08) */}
+      <div
+        aria-label={t('pages.today.title')}
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+      >
+        <Link
+          to="/agenda?overdue=true"
+          className="rounded-2xl bg-status-overdue-bg border border-status-overdue-border p-4 transition-opacity hover:opacity-90"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-status-overdue">
+            <span>{t('pages.today.summary.overdue')}</span>
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          </div>
+          <div
+            data-testid="summary-overdue-count"
+            className="text-2xl font-bold tracking-tight text-status-overdue mt-1.5 tabular-nums"
+          >
+            {summary?.overdueCount ?? '—'}
+          </div>
+        </Link>
+
+        <div className="rounded-2xl bg-status-pending-bg border border-status-pending-border p-4">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-status-pending">
+            <span>{t('pages.today.summary.today')}</span>
+            <CalendarCheck2 className="w-4 h-4 shrink-0" />
+          </div>
+          <div
+            data-testid="summary-today-count"
+            className="text-2xl font-bold tracking-tight text-status-pending mt-1.5 tabular-nums"
+          >
+            {summary?.todayCount ?? '—'}
+          </div>
+        </div>
+
+        <Link
+          to="/agenda?status=PENDIENTE"
+          className="rounded-2xl bg-surface-card border border-border-subtle p-4 transition-colors hover:bg-surface-subtle"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-text-secondary">
+            <span>{t('pages.today.summary.pending')}</span>
+            <ListTodo className="w-4 h-4 shrink-0" />
+          </div>
+          <div
+            data-testid="summary-pending-count"
+            className="text-2xl font-bold tracking-tight text-text-primary mt-1.5 tabular-nums"
+          >
+            {summary?.pendingCount ?? '—'}
+          </div>
+        </Link>
+
+        <Link
+          to="/completed"
+          className="rounded-2xl bg-status-done-bg border border-status-done-border p-4 transition-opacity hover:opacity-90"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-status-done">
+            <span>{t('pages.today.summary.completedThisWeek')}</span>
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          </div>
+          <div
+            data-testid="summary-completed-week-count"
+            className="text-2xl font-bold tracking-tight text-status-done mt-1.5 tabular-nums"
+          >
+            {summary?.completedThisWeekCount ?? '—'}
+          </div>
+        </Link>
       </div>
 
+      {/* Captura rápida inline (ACT-10) */}
       <QuickCaptureBar />
 
-      <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 text-center text-sm text-text-muted">
-        {t('pages.today.empty')}
-      </div>
+      {lastCompleted && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-status-done-bg border border-status-done-border px-4 py-2.5 text-sm text-status-done"
+        >
+          <span className="inline-flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{t('pages.today.completedFeedback', { title: lastCompleted.title })}</span>
+          </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={togglingId === lastCompleted.id}
+              onClick={() => void handleUndoComplete(lastCompleted)}
+              className="inline-flex items-center gap-1 text-xs font-semibold underline hover:opacity-80 cursor-pointer disabled:opacity-60"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{t('pages.today.undoComplete')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLastCompleted(null)}
+              className="text-xs opacity-75 hover:opacity-100 cursor-pointer"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
+
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-xl bg-status-overdue-bg border border-status-overdue-border px-4 py-2.5 text-sm text-status-overdue"
+        >
+          {actionError}
+        </div>
+      )}
+
+      {todayQuery.isLoading && (
+        <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 text-sm text-text-muted">
+          {t('pages.today.loading')}
+        </div>
+      )}
+
+      {!todayQuery.isLoading && todayQuery.isError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-status-overdue-bg border border-status-overdue-border p-5 text-sm text-status-overdue"
+        >
+          <span>{t('pages.today.loadError')}</span>
+          <button
+            type="button"
+            onClick={() => void todayQuery.refetch()}
+            className="rounded-lg border border-status-overdue-border px-3 py-1.5 text-xs font-semibold hover:opacity-80 cursor-pointer"
+          >
+            {t('pages.today.retry')}
+          </button>
+        </div>
+      )}
+
+      {!todayQuery.isLoading && !todayQuery.isError && !hasOverdue && !hasToday && (
+        <div className="rounded-2xl bg-surface-card border border-border-subtle p-8 text-center space-y-3">
+          <p className="text-sm text-text-secondary">{t('pages.today.empty')}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setCreateError(null);
+              setCreateOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 text-sm font-semibold transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('pages.today.emptyCta')}</span>
+          </button>
+        </div>
+      )}
+
+      {!todayQuery.isLoading && !todayQuery.isError && (hasOverdue || hasToday) && (
+        <div className="space-y-6">
+          {hasOverdue && (
+            <section aria-label={t('pages.today.overdueSection')} className="space-y-2.5">
+              <h2 className="text-sm font-bold text-status-overdue flex items-center gap-2">
+                <span>{t('pages.today.overdueSection')}</span>
+                <span className="rounded-full bg-status-overdue-bg border border-status-overdue-border px-2 py-0.5 text-xs tabular-nums">
+                  {overdue.length}
+                </span>
+              </h2>
+              <ul className="space-y-2.5">
+                {overdue.map((item) => renderActivityCard(item, true))}
+              </ul>
+            </section>
+          )}
+
+          <section aria-label={t('pages.today.todaySection')} className="space-y-2.5">
+            <h2 className="text-sm font-bold text-brand-text flex items-center gap-2">
+              <span>{t('pages.today.todaySection')}</span>
+              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs tabular-nums">
+                {today.length}
+              </span>
+            </h2>
+            {hasToday ? (
+              <ul className="space-y-2.5">
+                {today.map((item) => renderActivityCard(item, false))}
+              </ul>
+            ) : (
+              <div className="rounded-2xl bg-surface-card border border-border-subtle p-5 text-sm text-text-muted">
+                {t('pages.today.todayEmptyWithOverdue')}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      <ActivityFormModal
+        open={createOpen}
+        activity={null}
+        initialMode="quick"
+        defaultDateKey={localTodayKey}
+        timeZone={timeZone}
+        dateFormat={dateFormat}
+        submitError={createError}
+        isSubmitting={isCreating}
+        onClose={() => setCreateOpen(false)}
+        onSubmit={handleCreateActivity}
+      />
     </section>
   );
 }

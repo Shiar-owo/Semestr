@@ -78,7 +78,23 @@
     "today": {
       "title": "Hoy",
       "subtitle": "Entregas de hoy y actividades atrasadas en tu zona horaria",
-      "empty": "Día despejado. No tienes entregas pendientes para hoy."
+      "empty": "Día despejado. No tienes entregas pendientes para hoy.",
+      "emptyCta": "Nueva actividad",
+      "todayEmptyWithOverdue": "No tienes entregas programadas para hoy. Concéntrate en las atrasadas.",
+      "viewAgenda": "Ver agenda completa",
+      "loading": "Cargando tu resumen de hoy...",
+      "loadError": "No se pudo cargar tu vista de hoy. Inténtalo nuevamente.",
+      "retry": "Reintentar",
+      "overdueSection": "Atrasadas",
+      "todaySection": "Para hoy",
+      "completedFeedback": "Completaste \"{{title}}\".",
+      "undoComplete": "Reabrir",
+      "summary": {
+        "overdue": "Atrasadas",
+        "today": "Para hoy",
+        "pending": "Pendientes",
+        "completedThisWeek": "Completadas esta semana"
+      }
     },
     "agenda": {
       "title": "Agenda",

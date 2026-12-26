@@ -21,6 +21,37 @@ describe('AppShell & i18n navigation', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.restoreAllMocks();
+    vi.spyOn(apiClient, 'GET').mockImplementation((path: string) => {
+      if (path === '/activities/today') {
+        return Promise.resolve({
+          data: {
+            timezone: 'America/Lima',
+            date: '2026-12-26',
+            weekStart: '2026-12-21T05:00:00Z',
+            weekEnd: '2026-12-28T05:00:00Z',
+            summary: {
+              pendingCount: 0,
+              todayCount: 0,
+              overdueCount: 0,
+              completedThisWeekCount: 0,
+            },
+            overdue: [],
+            today: [],
+          },
+          response: new Response(null, { status: 200 }),
+        } as never);
+      }
+      if (path === '/courses') {
+        return Promise.resolve({
+          data: [],
+          response: new Response(null, { status: 200 }),
+        } as never);
+      }
+      return Promise.resolve({
+        data: { content: [], page: 0, size: 50, totalElements: 0, totalPages: 0 },
+        response: new Response(null, { status: 200 }),
+      } as never);
+    });
   });
 
   it('redirects unauthenticated users to /login', async () => {
