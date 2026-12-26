@@ -2,7 +2,7 @@
 
 **Nombre del producto:** Semestr
 **Stack:** Spring Boot 4.2 (Java 21 · Spring Modulith) · React 19.3 (Vite 8 · TS 6 · Node 26 LTS) · Flutter 3.50 (Dart 3.14) · PostgreSQL 18
-**Versión del documento:** 3.3 (decisiones de sección 10 cerradas: edad mínima 18, web primero, gratuito, recordatorios web en R1, período de gracia, push adelantado a R2, IA diferida a evolución, stack Neon/Render/Vercel/Cloudinary)
+**Versión del documento:** 3.4 (se agrega épica de evolución futura §7.13 Grupos de estudio y colaboración grupal `GRP` en R6; decisiones de sección 10 cerradas: edad mínima 18, web primero, gratuito, recordatorios web en R1, período de gracia, push adelantado a R2, IA diferida a evolución, stack Neon/Render/Vercel/Cloudinary)
 
 ## Contenido
 1. Visión y alcance
@@ -22,7 +22,7 @@
 ## 1. Visión y alcance
 
 ### 1.1 Propósito
-Aplicación para que estudiantes de educación superior organicen sus actividades académicas (tareas, exámenes, proyectos, etc.) mediante una agenda con vista de lista y de calendario. A futuro crece hacia el horario de clases, los períodos académicos, la importación inteligente del sílabo, las notas con cálculo de lo necesario para aprobar, las subtareas, los proyectos y los archivos.
+Aplicación para que estudiantes de educación superior organicen sus actividades académicas (tareas, exámenes, proyectos, etc.) mediante una agenda con vista de lista y de calendario. A futuro crece hacia el horario de clases, los períodos académicos, la importación inteligente del sílabo, las notas con cálculo de lo necesario para aprobar, las subtareas, los proyectos, los archivos y los grupos de estudio y proyectos grupales.
 
 ### 1.2 Público objetivo
 Estudiantes de educación superior y posgrado.
@@ -65,7 +65,7 @@ El MVP maneja **un único contexto académico por usuario**: sus cursos y sus ac
 Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2).
 
 ### 1.5 Convenciones de este documento
-- **Identificadores por módulo:** `AUT`, `PRV`, `CUR`, `ACT`, `VIS`, `REC` (MVP); `HOR` (horario), `PER` (períodos), `IMP` (importación), `NOT` (notas), `ENL` (enlaces), `SUB` (subtareas), `PRY` (proyectos), `PRG` (programas), `NIV` (niveles), `PSH` (push), `OFF` (offline), `ADJ` (adjuntos). Cada requerimiento tiene un código estable (por ejemplo `ACT-03`) que no cambia al agregar otros.
+- **Identificadores por módulo:** `AUT`, `PRV`, `CUR`, `ACT`, `VIS`, `REC` (MVP); `HOR` (horario), `PER` (períodos), `IMP` (importación), `NOT` (notas), `ENL` (enlaces), `SUB` (subtareas), `PRY` (proyectos), `PRG` (programas), `NIV` (niveles), `PSH` (push), `OFF` (offline), `ADJ` (adjuntos), `GRP` (grupos de estudio). Cada requerimiento tiene un código estable (por ejemplo `ACT-03`) que no cambia al agregar otros.
 - **Prioridad MoSCoW:** **M** = Must (indispensable para el release), **S** = Should (importante, puede aplazarse si es necesario), **C** = Could (deseable).
 - **Reglas de negocio** (`RN-xx` en el MVP) y **criterios de aceptación** (`CA-xx`) usan el formato Dado / Cuando / Entonces.
 - Este documento dice **qué** debe hacer el sistema. Las rutas de la API se resumen en tablas, y la **fuente de verdad de la API será el OpenAPI** generado por el backend.
@@ -87,6 +87,7 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 | Componente de evaluación (R3) | Parte de la nota de un curso con nombre, tipo y peso (examen, práctica, laboratorio, etc.) |
 | Sesión de clase (R2) | Ocurrencia semanal de una clase de un curso en el horario; no es una actividad |
 | Enlace ICS | URL privada de solo lectura que permite suscribir el calendario de la aplicación desde otros calendarios |
+| Grupo de estudio (R6) | Espacio colaborativo que agrupa a varios estudiantes para compartir entregas grupales ("para todos") y coordinar proyectos en equipo con tareas asignables por integrante |
 
 ---
 
@@ -100,14 +101,13 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 | **R3: Notas y enlaces** | Notas con componentes y fases, "qué necesito para aprobar", promedio ponderado; enlaces en actividades | 7.4, 7.5 | Los usuarios usan períodos y piden notas |
 | **R4: Subtareas, proyectos y programas** | Subtareas, proyectos académicos, múltiples programas académicos | 7.6, 7.7, 7.8 | Demanda confirmada con usuarios |
 | **R5: Offline y adaptación** | Modo offline completo y adaptación por nivel educativo | 7.9, 7.11 | Retención medida y uso consolidado |
-| **R6: Según demanda y evolución futura** | Archivos adjuntos, proyectos personales y laborales, hitos, tablero Kanban, importación de sílabo y captura con IA | 7.12, 7.7, 7.3 | Demanda validada con usuarios (y prioridad futura para IA) |
+| **R6: Según demanda y evolución futura** | Archivos adjuntos, proyectos personales y laborales, hitos, tablero Kanban, importación de sílabo y captura con IA, grupos de estudio y proyectos grupales | 7.12, 7.7, 7.3, 7.13 | Demanda validada con usuarios (y prioridad futura para IA) |
 
 > El orden es una hipótesis. Cada release arranca solo si el anterior cumple su condición de entrada, y debe ajustarse con lo que pidan los primeros usuarios (ver sección 10).
 
 ### 3.2 Backlog sin priorizar
 - Actividades recurrentes generales (no ligadas al horario)
 - Integración bidireccional con Google Calendar
-- Compartir actividades con compañeros
 - Inicio de sesión con Google
 - Estadísticas y resumen comparativo por período
 - Vista previa automática de enlaces
@@ -265,7 +265,7 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 | RNF-14 | Calidad | Pruebas unitarias, de arquitectura y de integración en backend (cobertura objetivo ≥ 80 % con JaCoCo y Quality Gate de SonarQube) |
 | RNF-15 | Datos | Fechas guardadas en UTC; conversión a la zona horaria del usuario en el cliente |
 | RNF-16 | Disponibilidad | Respaldos automáticos diarios de la base de datos |
-| RNF-17 | Evolución | El diseño de datos y de la API debe permitir incorporar horario, períodos, importación, notas, enlaces, subtareas, proyectos, programas y adjuntos sin romper clientes existentes (ver sección 8) |
+| RNF-17 | Evolución | El diseño de datos y de la API debe permitir incorporar horario, períodos, importación, notas, enlaces, subtareas, proyectos, programas, adjuntos y grupos de estudio sin romper clientes existentes (ver sección 8) |
 | RNF-18 | Mantenibilidad | Los textos de la interfaz se externalizan (i18n) en web y móvil, para poder adaptar el vocabulario por nivel educativo y añadir idiomas |
 | RNF-19 | Evolución | Los identificadores son UUID generables en el cliente, y todas las tablas de dominio llevan `updated_at` y `deleted_at`, para facilitar el modo offline futuro |
 | RNF-20 | Privacidad | Cumplimiento de la normativa local de protección de datos personales; los datos del usuario son exportables y eliminables (PRV-01, PRV-02) |
@@ -333,7 +333,7 @@ com.semestr.backend.<module>
 - **Límites verificados en pruebas:** `ModularityTests` (`ApplicationModules.verify()`) valida que ningún módulo importe internos de otro, y `HexagonalArchitectureTests` (ArchUnit) garantiza que `domain/` no dependa de Spring/JPA/Jackson y que las entidades `@Entity` vivan solo en `infrastructure/adapter/out/persistence/`.
 - **Propiedad de datos por módulo:** cada módulo gestiona únicamente sus tablas; las referencias a otros módulos se modelan por `UUID` (nunca `@ManyToOne` entre entidades JPA de módulos distintos).
 - **Transactional Outbox listo para broker:** los eventos de dominio entre módulos se persisten en `event_publication` (`V1__init_event_publication.sql`) vía `spring-modulith-starter-jpa`, permitiendo externalizarlos luego a Kafka/RabbitMQ sin tocar `domain/` ni `application/`.
-- En la evolución se añaden módulos nuevos (`schedule`, `period`, `importing`, `grading`, `link`, `subtask`, `project`, `program`, `notification`, `attachment`) sin acoplar los existentes.
+- En la evolución se añaden módulos nuevos (`schedule`, `period`, `importing`, `grading`, `link`, `subtask`, `project`, `program`, `notification`, `attachment`, `studygroup`) sin acoplar los existentes.
 
 #### Web (`web/`)
 | Componente | Tecnología | Notas |
@@ -510,6 +510,7 @@ Esta sección **no forma parte del MVP**. Describe cómo crecerá el sistema, pa
 | 7.10 | Notificaciones push remotas (`PSH`) | R2 (adelantado desde R5) |
 | 7.11 | Modo offline y sincronización (`OFF`) | R5 |
 | 7.12 | Archivos adjuntos (`ADJ`) | R6 |
+| 7.13 | Grupos de estudio y colaboración grupal (`GRP`) | R6 |
 
 **Jerarquía final del dominio:**
 ```
@@ -521,6 +522,9 @@ Usuario
 │           ├── Estructura de notas (7.4)
 │           ├── Actividad ── Subtareas (7.6) · Enlaces (7.5) · Adjuntos (7.12)
 │           └── Proyecto académico (7.7) → Tareas (actividades)
+├── Grupo de estudio (7.13, R6)
+│   ├── Actividades grupales ("para todos")
+│   └── Proyecto grupal (7.7 + 7.13) → Tareas asignables por integrante
 ├── Proyecto personal (7.7, R6) → Tareas (actividades)
 └── Proyecto laboral  (7.7, R6) → Tareas (actividades)
 ```
@@ -1057,7 +1061,7 @@ Las **tareas de un proyecto son actividades** de la agenda, con un `project_id` 
 - **Agenda y calendario:** son la misma vista que en el MVP; los proyectos solo aportan filtros y agrupación.
 
 #### Fuera de alcance de esta épica
-Proyectos colaborativos con varios usuarios (dependen de la función de compartir), diagramas de Gantt, dependencias entre tareas, registro de tiempo y presupuestos.
+Proyectos colaborativos con varios usuarios (cubiertos en la épica 7.13 `GRP`), diagramas de Gantt, dependencias entre tareas, registro de tiempo y presupuestos.
 
 #### Migración desde el MVP
 No requiere transformar datos: las actividades existentes quedan sin proyecto. Las de tipo `PROYECTO` pueden convertirse opcionalmente en proyectos mediante el asistente de PRY-20.
@@ -1369,6 +1373,95 @@ No requiere migración de datos: es una funcionalidad nueva sobre actividades ex
 
 ---
 
+### 7.13 Grupos de estudio y colaboración grupal (`GRP`) · R6
+
+> **Se construye solo si hay demanda validada en R6.** Se apoya en proyectos (`PRY`, 7.7) y notificaciones push remotas (`PSH`, 7.10) para evitar duplicar lógica de tareas, progreso o avisos.
+
+**Objetivo:** que varios estudiantes se organicen en **grupos de estudio** para crear **actividades grupales ("para todos")** y coordinar **proyectos grupales** donde cada integrante vea qué tareas tiene asignadas y el avance del equipo, manteniendo aislados y privados sus cursos, notas y entregas personales.
+
+#### Requerimientos funcionales
+| ID | Requerimiento | Prioridad |
+|---|---|---|
+| GRP-01 | Crear un grupo de estudio con nombre, descripción opcional, color y vínculo opcional a un curso o período | M |
+| GRP-02 | Invitar integrantes mediante enlace o código temporal (revocable y regenerable) o correo electrónico de usuarios registrados | M |
+| GRP-03 | Gestionar membresía con roles básicos (`ADMIN` y `MIEMBRO`): salir del grupo, transferir administración y retirar integrantes | M |
+| GRP-04 | Crear una **actividad grupal para todos** que aparece automáticamente en la agenda y el calendario de todos los integrantes, con seguimiento individual de completado | M |
+| GRP-05 | Crear un **proyecto grupal** vinculado al grupo donde se registran tareas asignables a uno o varios integrantes, mostrando responsables y progreso global del equipo | M |
+| GRP-06 | Visualizar actividades grupales y tareas asignadas integradas en **Hoy**, **Agenda** y **Calendario**, identificadas con la insignia del grupo y filtrables por grupo o ámbito (`PERSONAL`, `GROUP`, `ALL`) | M |
+| GRP-07 | Reflejar cambios de fecha o detalle en ítems grupales para todos los integrantes y notificar mediante push (`PSH`), con permisos de edición controlados por rol/creador | S |
+| GRP-08 | Mostrar un historial breve de actividad del grupo (creaciones, asignaciones y completados), sin implementar un chat completo | S |
+| GRP-09 | Archivar o finalizar un grupo conservando su historial en solo lectura | S |
+| GRP-10 | Mostrar un resumen de carga y avance por integrante dentro de cada proyecto grupal | C |
+| GRP-11 | Registrar sesiones o reuniones de estudio grupales con horario y enlace externo de videollamada | C |
+
+#### Reglas de negocio
+1. **Aislamiento estricto por membresía activa** (extensión de `RNF-04`): solo los integrantes activos de un grupo pueden ver o modificar sus recursos; cualquier usuario ajeno recibe `404` o `403`, sin filtrar existencia ni datos.
+2. **Dos modos de completado explícitos (`completion_mode`):**
+   - `INDIVIDUAL` (actividad "para todos"): el estado se registra por integrante en `group_activity_member_states`; que un compañero la marque como completada no la completa para los demás.
+   - `SHARED` (tarea de proyecto grupal): tiene responsable(s) en `activity_assignees` y estado compartido; al completarla se actualiza el progreso global del proyecto para todo el equipo.
+3. **Invitaciones seguras:** los enlaces/códigos usan tokens aleatorios de al menos 128 bits almacenados como hash (`token_hash`), con fecha de expiración, límite de usos opcional y revocación inmediata.
+4. **Privacidad entre compañeros:** pertenecer a un grupo jamás expone cursos, horarios, notas ni actividades personales de otros integrantes.
+5. **Salida o eliminación de cuenta (`PRV-01`):** al salir del grupo o eliminar su cuenta se revoca de inmediato el acceso del usuario y sus tareas asignadas quedan sin asignar sin borrar el trabajo del grupo; si era el último `ADMIN`, debe transferir el rol o archivar/eliminar el grupo antes de salir.
+6. **Límites anti-abuso configurables:** máximo inicial de 20 integrantes por grupo y 15 grupos activos por usuario.
+
+#### Modelo de datos
+Todas las tablas nuevas siguen `§6.3` (`id UUID PRIMARY KEY`, `created_at`, `updated_at`, `deleted_at`) y unicidad parcial sobre filas no eliminadas (`WHERE deleted_at IS NULL`):
+
+- **`study_groups`**: `name`, `description`, `color`, `created_by_user_id`, `archived`.
+- **`study_group_members`**: `group_id`, `user_id`, `role` (`ADMIN` | `MIEMBRO`), `joined_at`. Índice único parcial `(group_id, user_id) WHERE deleted_at IS NULL`.
+- **`study_group_invites`**: `group_id`, `token_hash`, `created_by_user_id`, `expires_at`, `max_uses`, `uses_count`, `revoked`. Índice único parcial `(token_hash) WHERE deleted_at IS NULL AND revoked = FALSE`.
+- **`activity_assignees`**: `activity_id`, `user_id`, `assigned_by_user_id`, `assigned_at`. Índice único parcial `(activity_id, user_id) WHERE deleted_at IS NULL`.
+- **`group_activity_member_states`**: `activity_id`, `user_id`, `status` (`PENDIENTE` | `COMPLETADA`), `completed_at`. Índice único parcial `(activity_id, user_id) WHERE deleted_at IS NULL`.
+
+**Cambios aditivos en tablas existentes:**
+- `projects`: columna nullable `study_group_id` (UUID referencia lógica a `study_groups`, sin `@ManyToOne` entre módulos).
+- `activities`: columnas opcionales `study_group_id` (nullable) y `completion_mode` (`INDIVIDUAL` | `SHARED`, default `INDIVIDUAL`).
+
+**Índices recomendados:** `study_group_members (user_id) WHERE deleted_at IS NULL`, `study_group_invites (group_id) WHERE deleted_at IS NULL AND revoked = FALSE`, `activity_assignees (user_id) WHERE deleted_at IS NULL`, `group_activity_member_states (user_id, status) WHERE deleted_at IS NULL` y `activities (study_group_id, due_date) WHERE deleted_at IS NULL`.
+
+#### API REST (`/api/v1`)
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/study-groups` | Listar grupos del usuario (opcional `?archived=`) |
+| POST | `/study-groups` | Crear grupo de estudio |
+| GET | `/study-groups/{id}` | Detalle del grupo e integrantes |
+| PATCH | `/study-groups/{id}` | Editar o archivar grupo (`ADMIN`) |
+| DELETE | `/study-groups/{id}` | Eliminar grupo (`ADMIN`) |
+| POST | `/study-groups/{id}/invites` | Generar invitación temporal por enlace/código o correo (`ADMIN`) |
+| DELETE | `/study-groups/{id}/invites/{inviteId}` | Revocar invitación activa (`ADMIN`) |
+| POST | `/study-groups/join` | Unirse a un grupo mediante código/token válido |
+| PATCH | `/study-groups/{id}/members/{userId}` | Cambiar rol (`ADMIN` / `MIEMBRO`) |
+| DELETE | `/study-groups/{id}/members/{userId}` | Salir del grupo o retirar integrante |
+| GET | `/study-groups/{id}/activities` | Listar actividades grupales ("para todos") |
+| POST | `/study-groups/{id}/activities` | Crear actividad grupal (`INDIVIDUAL`) |
+| GET | `/study-groups/{id}/projects` | Listar proyectos grupales |
+| POST | `/study-groups/{id}/projects` | Crear proyecto grupal vinculado al grupo |
+| PATCH | `/activities/{id}/assignees` | Asignar o desasignar responsables en una tarea de proyecto grupal |
+
+**Cambios backward-compatible en `GET /activities`:** nuevos filtros opcionales `study_group_id` y `scope` (`PERSONAL` | `GROUP` | `ALL`, por defecto `ALL` cuando se omite para no romper clientes existentes).
+
+#### Pantallas nuevas
+1. **Lista de grupos de estudio:** grupos activos y archivados, cantidad de integrantes y botón para crear o unirse con código.
+2. **Detalle del grupo:** pestañas de actividades grupales, proyectos grupales, integrantes/invitaciones e historial breve.
+3. **Proyecto grupal:** lista de tareas con responsables, asignación múltiple, resumen de avance por integrante y progreso global.
+4. **Selector de ámbito en Hoy / Agenda / Calendario:** filtrar por `Todo`, `Personal` o `Grupal` (y por grupo específico).
+
+#### Criterios de aceptación
+- **CA-GRP-01:** Dado un usuario que crea un grupo e invita a dos compañeros mediante enlace temporal, cuando ambos aceptan, los tres ven el grupo y su lista de integrantes.
+- **CA-GRP-02:** Cuando un integrante crea una actividad grupal "para todos", aparece en la agenda y calendario de todos; si uno la marca como completada, sigue pendiente para los demás (`INDIVIDUAL`).
+- **CA-GRP-03:** Dado un proyecto grupal con 4 tareas asignadas a distintos integrantes, cuando un responsable completa su tarea, el progreso del proyecto se actualiza a 25 % para todo el equipo (`SHARED`).
+- **CA-GRP-04:** Un usuario que no pertenece al grupo intenta consultar `/study-groups/{id}` o una actividad del grupo y recibe `404` o `403`.
+- **CA-GRP-05:** Cuando el administrador revoca un enlace de invitación, nadie nuevo puede unirse con ese enlace; los integrantes actuales no se ven afectados.
+- **CA-GRP-06:** Ningún integrante puede ver cursos, notas ni actividades personales de otro miembro del grupo.
+
+#### Fuera de alcance de esta épica
+Chat en tiempo real, videollamadas embebidas, edición colaborativa simultánea de documentos (tipo Google Docs) y roles de docente/evaluador o calificación entre pares.
+
+#### Migración desde R1–R5
+100 % aditiva: las nuevas tablas se agregan mediante migraciones Flyway independientes y las columnas `study_group_id` nacen nullable. Todas las actividades y proyectos previos permanecen como personales (`scope = PERSONAL`) sin requerir transformación de datos.
+
+---
+
 ## 8. Decisiones del MVP que preparan la evolución
 
 Para que agregar las épicas de la sección 7 no obligue a reescribir el sistema, el MVP debe cumplir:
@@ -1398,6 +1491,7 @@ Para que agregar las épicas de la sección 7 no obligue a reescribir el sistema
 | El perfil guarda `education_level` (opcional) | Permite adaptar etiquetas y plantillas sin pedir datos de nuevo | NIV |
 | Todos los textos de interfaz están externalizados (RNF-18) | Cambiar "curso" por "módulo" según el nivel no obliga a tocar las pantallas | NIV |
 | Los recordatorios del MVP usan notificaciones locales (móvil) y avisos en pestaña abierta (web), sin servidor de push | Reduce costo y complejidad en R1; el push remoto llega adelantado en R2 | PSH |
+| Propiedad explícita por `user_id`, filtros opcionales en `GET /activities` encapsulados en un hook de cliente y hooks de privacidad (`PRV-01`, `PRV-02`) | Permiten extender la agenda a membresía grupal (`study_group_id`, `scope`), sin exponer datos personales ni romper clientes previos | GRP |
 
 ---
 
@@ -1420,6 +1514,7 @@ Para que agregar las épicas de la sección 7 no obligue a reescribir el sistema
 | Usuarios menores de edad usando la app | Edad mínima y aceptación de términos en el registro (AUT-08), sin funciones dirigidas a colegio, y revisión de la normativa local y de las tiendas antes del lanzamiento |
 | Costo y abuso del almacenamiento de archivos (R6) | Límites de tamaño por archivo y cuota por usuario, limpieza de archivos huérfanos y almacenamiento de objetos con costo por uso |
 | Archivos maliciosos subidos por el usuario (R6) | Nunca ejecutar ni mostrar en línea tipos no seguros, descarga forzada, cabeceras de seguridad y análisis antivirus opcional (ADJ-S05 a ADJ-S08) |
+| Acceso indebido a datos de grupos de estudio o filtración de enlaces de invitación (R6) | Validación estricta de membresía activa en cada endpoint, tokens de invitación ≥ 128 bits guardados como hash con expiración/revocación y aislamiento absoluto frente a los datos personales (`GRP`) |
 
 ---
 
@@ -1458,7 +1553,7 @@ Para que agregar las épicas de la sección 7 no obligue a reescribir el sistema
 | Prioridades | MoSCoW (M/S/C) |
 | Organización | Roadmap por releases R1 a R6; el MVP en la sección 4 y cada evolución como épica en la sección 7 |
 | Incorporaciones al MVP | Recordatorios locales (móvil) y avisos en web (`REC-04`), hora sugerida con `all_day` opcional y `end_date`, captura rápida, vista "Hoy", enlace ICS, caché de lectura, términos y edad mínima (18 años), exportar datos y eliminar cuenta con **período de gracia (30 días)** |
-| Reordenamiento del roadmap | **R2** pasa a ser horario, períodos, importación CSV/ICS y **push remoto (`PSH`)**; **R3**, notas y enlaces; **R4**, subtareas, proyectos académicos y programas; **R5**, adaptación por nivel y modo offline completo; **R6** (condicionado a demanda/evolución), archivos (Cloudinary), proyectos personales/laborales, tablero Kanban e **importación/captura con IA** |
+| Reordenamiento del roadmap | **R2** pasa a ser horario, períodos, importación CSV/ICS y **push remoto (`PSH`)**; **R3**, notas y enlaces; **R4**, subtareas, proyectos académicos y programas; **R5**, adaptación por nivel y modo offline completo; **R6** (condicionado a demanda/evolución), archivos (Cloudinary), proyectos personales/laborales, tablero Kanban, **importación/captura con IA** y **grupos de estudio y proyectos grupales (`GRP`)** |
 | Notas | Modelo general de componentes con porcentaje/peso en fases, componentes y notas individuales; la plantilla **"Examen (parcial) + Permanente por fase"** queda confirmada como valor por defecto |
 | Enlaces antes que archivos | Los enlaces (R3) cubren la mayoría de los casos; los archivos en Cloudinary (R6) y proyectos personales/laborales solo si hay evidencia de demanda |
 | Proyectos | En R4 solo proyectos académicos; personales, laborales, hitos y tablero pasan a R6 |
@@ -1503,7 +1598,7 @@ Cada release empieza solo si se cumple su condición de entrada (3.1), y su esti
 | R3 | Notas (7.4), enlaces (7.5) | Por definir |
 | R4 | Subtareas (7.6), proyectos académicos (7.7), programas (7.8) | Por definir |
 | R5 | Niveles (7.9), offline (7.11) | Por definir |
-| R6 | Archivos en Cloudinary (7.12), proyectos personales/laborales y tablero (7.7), importación/captura con IA (7.3) | Por definir |
+| R6 | Archivos en Cloudinary (7.12), proyectos personales/laborales y tablero (7.7), importación/captura con IA (7.3), grupos de estudio (7.13) | Por definir |
 
 ### 11.4 Prácticas de ingeniería
 | Práctica | Detalle |
