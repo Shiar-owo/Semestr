@@ -370,7 +370,35 @@
       "reminderCustomMinutes": "{{count}} minutos antes",
       "save": "Guardar cambios",
       "saving": "Guardando...",
-      "success": "Perfil actualizado correctamente."
+      "success": "Perfil actualizado correctamente.",
+      "ics": {
+        "title": "Calendario externo (ICS)",
+        "subtitle": "Suscribe tus actividades pendientes y atrasadas en Google Calendar, Outlook o Apple Calendar en modo solo lectura.",
+        "statusActive": "Enlace activo",
+        "statusInactive": "Sin enlace activo",
+        "privacyNotice": "Este enlace es secreto y no requiere iniciar sesión. No lo compartas públicamente; si se filtra, regénéralo o revócalo al instante.",
+        "generate": "Generar enlace ICS",
+        "generating": "Generando...",
+        "regenerate": "Regenerar enlace",
+        "regenerating": "Regenerando...",
+        "revoke": "Revocar enlace",
+        "revoking": "Revocando...",
+        "copy": "Copiar enlace",
+        "copied": "Enlace copiado",
+        "oneTimeNotice": "Por seguridad, esta URL completa se muestra una sola vez. Cópiala ahora para suscribirte desde tu calendario externo.",
+        "urlLabel": "URL privada de suscripción ICS",
+        "generatedSuccess": "Enlace ICS generado correctamente.",
+        "regeneratedSuccess": "Enlace ICS regenerado. El enlace anterior dejó de funcionar inmediatamente.",
+        "revokedSuccess": "Enlace ICS revocado. Ya no es accesible desde calendarios externos.",
+        "confirmRegeneratePrompt": "¿Regenerar el enlace ICS? Tu suscripción actual dejará de actualizarse inmediatamente.",
+        "confirmRegenerateAction": "Sí, regenerar",
+        "confirmRevokePrompt": "¿Revocar el enlace ICS? Google Calendar, Outlook u otro calendario externo dejarán de sincronizar tus entregas.",
+        "confirmRevokeAction": "Sí, revocar",
+        "instructionsTitle": "Cómo suscribirlo",
+        "instructionsGoogle": "Google Calendar: Otros calendarios (+) → Desde URL → pega el enlace.",
+        "instructionsOutlook": "Outlook: Agregar calendario → Suscribirse desde la web → pega el enlace.",
+        "instructionsApple": "Apple Calendar: Archivo → Nueva suscripción a calendario → pega el enlace."
+      }
     }
   },
   "auth": {

@@ -12,5 +12,7 @@ public interface UserAccountRepository {
 
     Optional<UserAccount> findActiveById(UUID id);
 
+    Optional<UserAccount> findActiveByCalendarTokenHash(String calendarTokenHash);
+
     UserAccount save(UserAccount userAccount);
 }

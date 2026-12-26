@@ -17,6 +17,7 @@ public record UserAccount(
         String dateFormat,
         String educationLevel,
         Integer defaultReminderMinutes,
+        String calendarTokenHash,
         Instant createdAt,
         Instant updatedAt,
         Instant deletedAt
@@ -27,6 +28,7 @@ public record UserAccount(
     public static final int MAX_NAME_LENGTH = 100;
     public static final int MAX_TIMEZONE_LENGTH = 50;
     public static final int MAX_DEFAULT_REMINDER_MINUTES = 40320;
+    public static final int CALENDAR_TOKEN_HASH_LENGTH = 64;
 
     private static final Set<String> AVAILABLE_ZONE_IDS = ZoneId.getAvailableZoneIds();
 
@@ -51,6 +53,7 @@ public record UserAccount(
                 passwordHash,
                 resolvedTimezone,
                 DEFAULT_DATE_FORMAT,
+                null,
                 null,
                 null,
                 now,
@@ -98,6 +101,49 @@ public record UserAccount(
                 nextDateFormat,
                 nextEducationLevel,
                 nextDefaultReminderMinutes,
+                calendarTokenHash,
+                createdAt,
+                now,
+                deletedAt
+        );
+    }
+
+    public UserAccount withCalendarTokenHash(String tokenHash, Instant now) {
+        Objects.requireNonNull(now, "now is required");
+        if (tokenHash == null || tokenHash.isBlank() || tokenHash.length() != CALENDAR_TOKEN_HASH_LENGTH) {
+            throw new BusinessRuleViolationException("El hash del token de calendario no es válido");
+        }
+        return new UserAccount(
+                id,
+                name,
+                email,
+                passwordHash,
+                timezone,
+                dateFormat,
+                educationLevel,
+                defaultReminderMinutes,
+                tokenHash,
+                createdAt,
+                now,
+                deletedAt
+        );
+    }
+
+    public UserAccount revokeCalendarToken(Instant now) {
+        Objects.requireNonNull(now, "now is required");
+        if (calendarTokenHash == null) {
+            return this;
+        }
+        return new UserAccount(
+                id,
+                name,
+                email,
+                passwordHash,
+                timezone,
+                dateFormat,
+                educationLevel,
+                defaultReminderMinutes,
+                null,
                 createdAt,
                 now,
                 deletedAt

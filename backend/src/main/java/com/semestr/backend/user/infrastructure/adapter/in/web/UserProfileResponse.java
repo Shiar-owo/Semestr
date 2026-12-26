@@ -37,7 +37,10 @@ public record UserProfileResponse(
                 nullable = true,
                 example = "1440"
         )
-        Integer defaultReminderMinutes
+        Integer defaultReminderMinutes,
+
+        @Schema(description = "Indica si el usuario tiene un enlace ICS privado activo (VIS-10)")
+        boolean hasCalendarToken
 ) {
 
     public static UserProfileResponse from(UserProfile profile) {
@@ -48,7 +51,8 @@ public record UserProfileResponse(
                 profile.timezone(),
                 profile.dateFormat(),
                 profile.educationLevel(),
-                profile.defaultReminderMinutes()
+                profile.defaultReminderMinutes(),
+                profile.hasCalendarToken()
         );
     }
 }

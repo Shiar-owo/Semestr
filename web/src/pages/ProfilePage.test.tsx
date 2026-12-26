@@ -193,4 +193,70 @@ describe('ProfilePage (AUT-05)', () => {
     expect(darkButton).toHaveAttribute('aria-pressed', 'true');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
+
+  it('generates, copies, regenerates (with confirmation) and revokes private ICS feed link (VIS-10, CA-13)', async () => {
+    vi.spyOn(apiClient, 'GET').mockResolvedValue({
+      data: { ...BASE_USER, hasCalendarToken: false },
+      response: new Response(null, { status: 200 }),
+    } as never);
+    const postSpy = vi
+      .spyOn(apiClient, 'POST')
+      .mockResolvedValueOnce({
+        data: {
+          token: 'token-1',
+          feedPath: '/api/v1/calendar/token-1.ics',
+          generatedAt: '2026-12-26T20:00:00Z',
+        },
+        response: new Response(null, { status: 200 }),
+      } as never)
+      .mockResolvedValueOnce({
+        data: {
+          token: 'token-2',
+          feedPath: '/api/v1/calendar/token-2.ics',
+          generatedAt: '2026-12-26T20:05:00Z',
+        },
+        response: new Response(null, { status: 200 }),
+      } as never);
+    const deleteSpy = vi.spyOn(apiClient, 'DELETE').mockResolvedValue({
+      response: new Response(null, { status: 204 }),
+    } as never);
+
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+    renderProfilePage();
+
+    expect(await screen.findByTestId('ics-status-badge')).toHaveTextContent('Sin enlace activo');
+
+    await user.click(screen.getByRole('button', { name: 'Generar enlace ICS' }));
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(await screen.findByTestId('ics-status-badge')).toHaveTextContent('Enlace activo');
+    expect(screen.getByTestId('ics-feed-url')).toHaveValue(
+      'http://localhost:8080/api/v1/calendar/token-1.ics',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Copiar enlace' }));
+    expect(await screen.findByRole('button', { name: 'Enlace copiado' })).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith('http://localhost:8080/api/v1/calendar/token-1.ics');
+
+    // Regenerate requires confirmation
+    await user.click(screen.getByRole('button', { name: 'Regenerar enlace' }));
+    await user.click(screen.getByRole('button', { name: 'Sí, regenerar' }));
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByTestId('ics-feed-url')).toHaveValue(
+      'http://localhost:8080/api/v1/calendar/token-2.ics',
+    );
+
+    // Revoke requires confirmation
+    await user.click(screen.getByRole('button', { name: 'Revocar enlace' }));
+    await user.click(screen.getByRole('button', { name: 'Sí, revocar' }));
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith('/users/me/calendar-token');
+    });
+    expect(await screen.findByTestId('ics-status-badge')).toHaveTextContent('Sin enlace activo');
+    expect(screen.queryByTestId('ics-feed-url')).not.toBeInTheDocument();
+  });
 });

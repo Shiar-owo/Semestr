@@ -75,4 +75,16 @@ class RequestCorrelationLoggingFilterTest {
         assertThat(response.getHeader(RequestCorrelationLoggingFilter.REQUEST_ID_HEADER)).isNotBlank();
         assertThat(MDC.get(RequestCorrelationLoggingFilter.MDC_REQUEST_ID)).isNull();
     }
+
+    @Test
+    void sanitizesCalendarIcsTokenPathsWithoutAlteringOtherPaths() {
+        assertThat(LogPathSanitizer.sanitize("/api/v1/calendar/super-secret-token-123.ics"))
+                .isEqualTo("/api/v1/calendar/[REDACTED].ics");
+        assertThat(LogPathSanitizer.sanitize("/api/v1/calendar/super-secret-token-123"))
+                .isEqualTo("/api/v1/calendar/[REDACTED]");
+        assertThat(LogPathSanitizer.sanitize("/api/v1/activities")).isEqualTo("/api/v1/activities");
+        assertThat(LogPathSanitizer.sanitize("/api/v1/users/me/calendar-token"))
+                .isEqualTo("/api/v1/users/me/calendar-token");
+        assertThat(LogPathSanitizer.sanitize(null)).isNull();
+    }
 }

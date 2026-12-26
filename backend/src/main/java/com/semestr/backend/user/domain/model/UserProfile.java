@@ -9,7 +9,8 @@ public record UserProfile(
         String timezone,
         String dateFormat,
         String educationLevel,
-        Integer defaultReminderMinutes
+        Integer defaultReminderMinutes,
+        boolean hasCalendarToken
 ) {
 
     public static UserProfile from(UserAccount account) {
@@ -20,7 +21,8 @@ public record UserProfile(
                 account.timezone(),
                 account.dateFormat(),
                 account.educationLevel(),
-                account.defaultReminderMinutes()
+                account.defaultReminderMinutes(),
+                account.calendarTokenHash() != null
         );
     }
 }
