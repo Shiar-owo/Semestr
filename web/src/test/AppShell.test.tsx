@@ -54,9 +54,30 @@ describe('AppShell & i18n navigation', () => {
     });
   });
 
-  it('redirects unauthenticated users to /login', async () => {
+  it('renders public LandingPage at / for unauthenticated visitors (CA-15)', async () => {
     const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/'],
+    });
+
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={memoryRouter} />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /Tu semestre entero/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Iniciar sesión en Semestr' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Iniciar sesión' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Crear cuenta gratis' }).length).toBeGreaterThan(0);
+  });
+
+  it('redirects unauthenticated users on protected routes (/agenda) to /login (CA-15)', async () => {
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/agenda'],
     });
 
     render(

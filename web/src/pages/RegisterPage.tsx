@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -57,7 +57,15 @@ export function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-surface-canvas text-text-primary flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl bg-surface-card border border-border-subtle p-6 sm:p-8 shadow-sm">
+      <div className="w-full max-w-md space-y-3">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors px-1"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{t('auth.backToHome')}</span>
+        </Link>
+        <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 sm:p-8 shadow-sm">
         <div className="flex items-start justify-between gap-3 mb-6">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-brand-600 text-white grid place-items-center font-bold shrink-0">
@@ -247,6 +255,7 @@ export function RegisterPage() {
             </p>
           </form>
         )}
+        </div>
       </div>
     </div>
   );
