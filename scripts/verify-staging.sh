@@ -37,8 +37,20 @@ if [[ "${HEALTH_OK}" != "true" ]]; then
 fi
 
 echo "==> 2. Verificando OpenAPI (/v3/api-docs) y Swagger UI..."
-curl -fsS --max-time 15 "${BACKEND_URL}/v3/api-docs" | grep -q '"openapi"'
-curl -fsS --max-time 15 -o /dev/null "${BACKEND_URL}/swagger-ui/index.html"
+OPENAPI_OK=false
+for i in $(seq 1 6); do
+  if curl -fsS --max-time 30 "${BACKEND_URL}/v3/api-docs" | grep -q '"openapi"' && \
+     curl -fsS --max-time 30 -o /dev/null "${BACKEND_URL}/swagger-ui/index.html"; then
+    OPENAPI_OK=true
+    break
+  fi
+  echo "    Reintentando OpenAPI/Swagger (${i}/6)..."
+  sleep 5
+done
+if [[ "${OPENAPI_OK}" != "true" ]]; then
+  echo "ERROR: OpenAPI (/v3/api-docs) o Swagger UI no respondieron a tiempo."
+  exit 1
+fi
 echo "    OK: OpenAPI y Swagger UI accesibles."
 
 echo "==> 3. Verificando CORS restringido (RNF-06)..."
@@ -59,9 +71,11 @@ if echo "${DENIED_HEADERS}" | grep -qi "access-control-allow-origin:"; then
 fi
 echo "    OK: CORS permite ${WEB_URL} y rechaza orígenes externos."
 
-echo "==> 4. Verificando Web en Vercel (${WEB_URL}) y rewrite SPA (/agenda)..."
+echo "==> 4. Verificando Web en Vercel (${WEB_URL}) y rewrites SPA (/agenda, /completed, /courses)..."
 curl -fsS --max-time 15 -o /dev/null "${WEB_URL}/"
 curl -fsS --max-time 15 -o /dev/null "${WEB_URL}/agenda"
+curl -fsS --max-time 15 -o /dev/null "${WEB_URL}/completed"
+curl -fsS --max-time 15 -o /dev/null "${WEB_URL}/courses"
 echo "    OK: Frontend Web y rutas SPA responden 200."
 
 echo "Verificación de staging completada con éxito."

@@ -13,6 +13,13 @@ export type EducationLevel =
   | 'DOCTORADO'
   | 'OTRO';
 
+export type DateFormatPreference =
+  | 'WEEKDAY_LONG'
+  | 'WEEKDAY_SHORT'
+  | 'MEDIUM'
+  | 'SHORT'
+  | 'ISO';
+
 export interface ApiErrorResponse {
   timestamp: string;
   status: number;

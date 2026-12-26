@@ -14,6 +14,7 @@ Semestr/
 ├── docs/             # Requerimientos, arquitectura y guías de desarrollo
 │   ├── Requirements.md
 │   └── MCP.md
+├── docker-compose.yml # Stack local completo (PostgreSQL 18 + Backend + Web)
 ├── .agents/          # Skills y configuración de plugins/MCP para agentes de IA
 └── AGENTS.md         # Reglas y convenciones del proyecto para agentes
 ```
@@ -23,6 +24,36 @@ Semestr/
 - **Backend (`backend/`):** Java 21 LTS, Spring Boot 4.2.0 (`webmvc`, `data-jpa`, `flyway`, `oauth2-resource-server`, `security`, `validation`, `actuator`), Spring Modulith 2.2.0 GA (Arquitectura Hexagonal / Puertos y Adaptadores, lista para microservicios), PostgreSQL 18 (Docker Compose + Testcontainers 2.x), `springdoc-openapi-starter-webmvc-ui` 3.2.1, Maven Wrapper (`./mvnw`).
 - **Web (`web/`):** React 19.3.x, TypeScript 6.x, Vite 8.x (Rolldown), Tailwind CSS v4, React Router 7, TanStack Query 5, React Hook Form + Zod, `i18next` (es) y Vitest (Node.js `>= 22.12.0`, objetivo 24/26 LTS).
 - **Móvil (`mobile/`, Etapa 3):** Flutter 3.50.x con Dart 3.14.
+
+## Inicio rápido con Docker Compose (Stack completo)
+
+Requisito: Docker con Compose v2 (no requiere crear `.env`).
+
+```bash
+# Levantar PostgreSQL 18 + Backend + Web
+docker compose up --build
+
+# O en segundo plano
+docker compose up -d --build
+
+# Ver logs del backend
+docker compose logs -f backend
+
+# Detener servicios (conserva datos en volumen postgres_data)
+docker compose down
+
+# Detener y reiniciar la base de datos desde cero
+docker compose down -v
+
+# Levantar solo BD + Backend si desarrollas la web con hot reload (cd web && npm run dev)
+docker compose up -d postgres backend
+```
+
+Servicios locales:
+- **Web:** `http://localhost:5173`
+- **API REST:** `http://localhost:8080/api/v1`
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+- **PostgreSQL 18:** `localhost:5432` (`semestr` / `semestr` / `secret`)
 
 ## Inicio rápido (Backend)
 

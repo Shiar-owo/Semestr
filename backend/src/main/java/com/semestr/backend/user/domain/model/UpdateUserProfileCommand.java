@@ -9,6 +9,7 @@ public record UpdateUserProfileCommand(
         UUID userId,
         FieldPatch<String> name,
         FieldPatch<String> timezone,
+        FieldPatch<String> dateFormat,
         FieldPatch<String> educationLevel,
         FieldPatch<Integer> defaultReminderMinutes
 ) {
@@ -17,17 +18,21 @@ public record UpdateUserProfileCommand(
         Objects.requireNonNull(userId, "userId is required");
         name = name == null ? FieldPatch.absent() : name;
         timezone = timezone == null ? FieldPatch.absent() : timezone;
+        dateFormat = dateFormat == null ? FieldPatch.absent() : dateFormat;
         educationLevel = educationLevel == null ? FieldPatch.absent() : educationLevel;
         defaultReminderMinutes = defaultReminderMinutes == null ? FieldPatch.absent() : defaultReminderMinutes;
     }
 
     public List<String> providedFieldNames() {
-        List<String> fields = new ArrayList<>(4);
+        List<String> fields = new ArrayList<>(5);
         if (name.provided()) {
             fields.add("name");
         }
         if (timezone.provided()) {
             fields.add("timezone");
+        }
+        if (dateFormat.provided()) {
+            fields.add("dateFormat");
         }
         if (educationLevel.provided()) {
             fields.add("educationLevel");
@@ -41,6 +46,7 @@ public record UpdateUserProfileCommand(
     public boolean hasChanges() {
         return name.provided()
                 || timezone.provided()
+                || dateFormat.provided()
                 || educationLevel.provided()
                 || defaultReminderMinutes.provided();
     }

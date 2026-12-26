@@ -3,6 +3,7 @@ package com.semestr.backend.course.application;
 import com.semestr.backend.course.api.CourseActivityDeletionAction;
 import com.semestr.backend.course.api.CourseActivityPresencePort;
 import com.semestr.backend.course.api.CourseDeletedEvent;
+import com.semestr.backend.course.api.CourseOwnershipPort;
 import com.semestr.backend.course.domain.model.Course;
 import com.semestr.backend.course.domain.model.CreateCourseCommand;
 import com.semestr.backend.course.domain.model.UpdateCourseCommand;
@@ -19,7 +20,9 @@ import com.semestr.backend.shared.domain.ResourceNotFoundException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -31,7 +34,8 @@ public class CourseService implements
         ListCoursesUseCase,
         GetCourseUseCase,
         UpdateCourseUseCase,
-        DeleteCourseUseCase {
+        DeleteCourseUseCase,
+        CourseOwnershipPort {
 
     private static final Logger log = LoggerFactory.getLogger(CourseService.class);
     private static final String NOT_FOUND_MESSAGE = "No se encontró el curso";
@@ -144,6 +148,20 @@ public class CourseService implements
                 effectiveAction,
                 activeActivities
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsActiveByIdAndUserId(UUID courseId, UUID userId) {
+        return courseRepository.findActiveByIdAndUserId(courseId, userId).isPresent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> findArchivedCourseIdsByUserId(UUID userId) {
+        return courseRepository.findAllActiveByUserIdAndArchived(userId, true).stream()
+                .map(Course::id)
+                .collect(Collectors.toSet());
     }
 
     private Course findOwnedCourseOrThrow(UUID userId, UUID courseId) {

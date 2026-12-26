@@ -8,6 +8,7 @@ public record RegisteredUserAccount(
         String name,
         String email,
         String timezone,
+        String dateFormat,
         String educationLevel,
         Integer defaultReminderMinutes,
         Instant createdAt

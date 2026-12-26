@@ -40,7 +40,7 @@ public class UserProfileController {
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Obtener perfil del usuario autenticado",
-            description = "Devuelve nombre, correo, zona horaria IANA, nivel educativo y recordatorio por defecto."
+            description = "Devuelve nombre, correo, zona horaria IANA, formato de fecha, nivel educativo y recordatorio por defecto."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Perfil obtenido correctamente"),
@@ -66,7 +66,7 @@ public class UserProfileController {
     )
     @Operation(
             summary = "Actualizar perfil del usuario autenticado",
-            description = "Actualiza de forma parcial nombre, zona horaria IANA, nivel educativo (nullable) y recordatorio por defecto (nullable). Los campos omitidos no se modifican."
+            description = "Actualiza de forma parcial nombre, zona horaria IANA, formato de fecha, nivel educativo (nullable) y recordatorio por defecto (nullable). Los campos omitidos no se modifican."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Perfil actualizado correctamente"),

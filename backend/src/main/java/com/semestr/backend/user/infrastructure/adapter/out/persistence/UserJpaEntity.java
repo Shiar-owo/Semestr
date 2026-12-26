@@ -27,6 +27,9 @@ public class UserJpaEntity {
     @Column(name = "timezone", nullable = false, length = 50)
     private String timezone;
 
+    @Column(name = "date_format", nullable = false, length = 20)
+    private String dateFormat;
+
     @Column(name = "education_level", length = 15)
     private String educationLevel;
 
@@ -92,6 +95,14 @@ public class UserJpaEntity {
 
     public void setTimezone(String timezone) {
         this.timezone = timezone;
+    }
+
+    public String getDateFormat() {
+        return dateFormat;
+    }
+
+    public void setDateFormat(String dateFormat) {
+        this.dateFormat = dateFormat;
     }
 
     public String getEducationLevel() {

@@ -45,6 +45,7 @@ class RegisterUserServiceTest {
                 "Ana Torres",
                 "ana@universidad.edu.pe",
                 "America/Lima",
+                "WEEKDAY_LONG",
                 null,
                 null,
                 createdAt

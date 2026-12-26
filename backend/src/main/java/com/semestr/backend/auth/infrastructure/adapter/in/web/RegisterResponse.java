@@ -8,6 +8,7 @@ public record RegisterResponse(
         String name,
         String email,
         String timezone,
+        String dateFormat,
         String educationLevel,
         Integer defaultReminderMinutes,
         Instant createdAt

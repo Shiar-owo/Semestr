@@ -84,6 +84,7 @@ public class AuthController {
                 created.name(),
                 created.email(),
                 created.timezone(),
+                created.dateFormat(),
                 created.educationLevel(),
                 created.defaultReminderMinutes(),
                 created.createdAt()
@@ -178,6 +179,7 @@ public class AuthController {
                         session.user().name(),
                         session.user().email(),
                         session.user().timezone(),
+                        session.user().dateFormat(),
                         session.user().educationLevel(),
                         session.user().defaultReminderMinutes()
                 )

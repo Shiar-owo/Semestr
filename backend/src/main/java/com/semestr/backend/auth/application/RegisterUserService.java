@@ -43,6 +43,7 @@ public class RegisterUserService implements RegisterUserUseCase {
                 created.name(),
                 created.email(),
                 created.timezone(),
+                created.dateFormat(),
                 created.educationLevel(),
                 created.defaultReminderMinutes(),
                 created.createdAt()
