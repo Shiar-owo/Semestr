@@ -26,7 +26,7 @@ docs/      # Requirements, architecture notes, and MCP setup
 ## Scope & Roadmap Discipline
 
 - **Build R1 (MVP) first** using vertical slices (see `docs/Requirements.md` §4 and §11.1).
-- **Do not implement R2–R6 features** (class schedules, academic periods, AI syllabus import, grading, subtasks, projects, programs, remote push, full offline sync, file attachments) unless explicitly requested.
+- **Do not implement R2–R6 features** (class schedules, academic periods, AI syllabus import, grading, subtasks, projects, programs, remote push, full offline sync, file attachments, study groups) unless explicitly requested.
 - **Never violate R2–R6 evolution hooks** (see `docs/Requirements.md` §8).
 
 ## Non-Negotiable Domain & Architecture Invariants
@@ -83,7 +83,7 @@ docs/      # Requirements, architecture notes, and MCP setup
   - **R1 Sprints (`board_id: "103"`):** Sprint 1 (`179`, Etapa 0), Sprint 2 (`180`, Etapa 1A), Sprint 3 (`181`, Etapa 1B), Sprint 4 (`182`, Etapa 2), Sprint 5 (`183`, Etapa 3), Sprint 6 (`184`, Etapa 4), Sprint 7 (`185`, Etapa 5).
   - **Epics index:**
     - R1 (MVP): `SMTR-1` (Etapa 0/Setup), `SMTR-2` (`AUT`), `SMTR-3` (`CUR`), `SMTR-4` (`ACT`), `SMTR-5` (`VIS` Web/ICS), `SMTR-6` (Flutter/Caché), `SMTR-7` (`REC`/`PRV`), `SMTR-8` (QA/Seguridad/Beta/Lanzamiento).
-    - R2–R6 (Roadmap): `SMTR-9` (`HOR`), `SMTR-10` (`PER`), `SMTR-11` (`IMP`), `SMTR-12` (`NOT`), `SMTR-13` (`ENL`), `SMTR-14` (`SUB`), `SMTR-15` (`PRY`), `SMTR-16` (`PRG`), `SMTR-17` (`NIV`), `SMTR-18` (`PSH`), `SMTR-19` (`OFF`), `SMTR-20` (`ADJ`).
+    - R2–R6 (Roadmap): `SMTR-9` (`HOR`), `SMTR-10` (`PER`), `SMTR-11` (`IMP`), `SMTR-12` (`NOT`), `SMTR-13` (`ENL`), `SMTR-14` (`SUB`), `SMTR-15` (`PRY`), `SMTR-16` (`PRG`), `SMTR-17` (`NIV`), `SMTR-18` (`PSH`), `SMTR-19` (`OFF`), `SMTR-20` (`ADJ`), `SMTR-177` (`GRP`).
 - **CI/CD pipeline (`.github/workflows/backend-ci.yml`):**
   1. Build, Unit/Architecture/Testcontainers tests (`./mvnw verify`) + JaCoCo coverage (`>= 80%`, aligned with SonarQube Quality Gate, `RNF-14`).
   2. Static analysis & Quality Gate (**SonarQube**: `sonar.*` properties in `backend/pom.xml` via `sonar-maven-plugin`; `sonar-project.properties` for future `web/` and `mobile/`).
