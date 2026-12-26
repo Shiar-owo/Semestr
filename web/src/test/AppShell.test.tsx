@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -5,6 +6,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { appRoutes } from '@/app/router';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { apiClient } from '@/lib/api/client';
+
+function createTestQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+      },
+    },
+  });
+}
 
 describe('AppShell & i18n navigation', () => {
   beforeEach(() => {
@@ -18,9 +29,11 @@ describe('AppShell & i18n navigation', () => {
     });
 
     render(
-      <AuthProvider>
-        <RouterProvider router={memoryRouter} />
-      </AuthProvider>,
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={memoryRouter} />
+        </AuthProvider>
+      </QueryClientProvider>,
     );
 
     expect(
@@ -56,9 +69,11 @@ describe('AppShell & i18n navigation', () => {
     });
 
     render(
-      <AuthProvider>
-        <RouterProvider router={memoryRouter} />
-      </AuthProvider>,
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={memoryRouter} />
+        </AuthProvider>
+      </QueryClientProvider>,
     );
 
     expect(screen.getByRole('heading', { name: 'Hoy' })).toBeInTheDocument();
@@ -112,9 +127,11 @@ describe('AppShell & i18n navigation', () => {
     });
 
     render(
-      <AuthProvider>
-        <RouterProvider router={memoryRouter} />
-      </AuthProvider>,
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={memoryRouter} />
+        </AuthProvider>
+      </QueryClientProvider>,
     );
 
     expect(screen.getByRole('heading', { name: 'Calendario' })).toBeInTheDocument();

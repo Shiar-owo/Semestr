@@ -216,7 +216,45 @@
         "week": "Semana",
         "day": "Día"
       },
-      "icsAction": "Enlace ICS"
+      "icsAction": "Enlace ICS",
+      "nav": {
+        "prev": "Anterior",
+        "today": "Hoy",
+        "next": "Siguiente"
+      },
+      "loading": "Cargando actividades del calendario...",
+      "loadError": "No se pudieron cargar las actividades del calendario.",
+      "retry": "Reintentar",
+      "legendTitle": "Cursos:",
+      "legendNoCourse": "Sin curso",
+      "legendOverdue": "Atrasada",
+      "moreEvents": "+{{count}} más",
+      "dayPanel": {
+        "title": "Entregas del día",
+        "count_one": "{{count}} actividad",
+        "count_other": "{{count}} actividades",
+        "empty": "No tienes actividades programadas para este día.",
+        "createHere": "Nueva actividad"
+      },
+      "detailPanel": {
+        "backToDay": "Volver al día",
+        "viewFullPage": "Ver página completa",
+        "scheduleLabel": "Horario",
+        "courseLabel": "Curso",
+        "typeLabel": "Tipo",
+        "priorityLabel": "Prioridad",
+        "statusLabel": "Estado",
+        "descriptionLabel": "Descripción",
+        "noDescription": "Sin descripción adicional.",
+        "confirmDeletePrompt": "¿Eliminar \"{{title}}\" de tu calendario?"
+      },
+      "feedback": {
+        "created": "Actividad creada en el calendario.",
+        "updated": "Actividad actualizada correctamente.",
+        "deleted": "Actividad eliminada del calendario.",
+        "completed": "Actividad marcada como completada.",
+        "reopened": "Actividad reabierta correctamente."
+      }
     },
     "courses": {
       "title": "Cursos",

@@ -29,6 +29,7 @@ interface ActivityFormModalProps {
   open: boolean;
   activity: ActivityDto | null;
   initialMode?: 'quick' | 'full';
+  defaultDateKey?: string;
   timeZone?: string;
   dateFormat?: DateFormatPreference;
   submitError: string | null;
@@ -40,14 +41,21 @@ interface ActivityFormModalProps {
 function getDefaultValues(
   activity: ActivityDto | null,
   timeZone: string,
+  defaultDateKey?: string,
 ): ActivityFormValues {
   if (!activity) {
-    const defaultLocal = getDefaultDueDateLocal(timeZone);
+    const validDateKey =
+      defaultDateKey && /^\d{4}-\d{2}-\d{2}$/.test(defaultDateKey)
+        ? defaultDateKey
+        : null;
+    const defaultLocal = validDateKey
+      ? `${validDateKey}T23:59`
+      : getDefaultDueDateLocal(timeZone);
     return {
       title: '',
       allDay: false,
       dueDateLocal: defaultLocal,
-      dueDateOnly: defaultLocal.slice(0, 10),
+      dueDateOnly: validDateKey ?? defaultLocal.slice(0, 10),
       endDateLocal: '',
       courseId: '',
       type: 'TAREA',
@@ -78,6 +86,7 @@ export function ActivityFormModal({
   open,
   activity,
   initialMode = 'full',
+  defaultDateKey,
   timeZone = DEFAULT_TIMEZONE,
   dateFormat = DEFAULT_DATE_FORMAT,
   submitError,
@@ -101,7 +110,7 @@ export function ActivityFormModal({
     formState: { errors },
   } = useForm<ActivityFormValues>({
     resolver: zodResolver(activitySchema),
-    defaultValues: getDefaultValues(activity, timeZone),
+    defaultValues: getDefaultValues(activity, timeZone, defaultDateKey),
   });
 
   const allDay = watch('allDay');
@@ -140,11 +149,11 @@ export function ActivityFormModal({
 
   useEffect(() => {
     if (open) {
-      reset(getDefaultValues(activity, timeZone));
+      reset(getDefaultValues(activity, timeZone, defaultDateKey));
       setExpanded(Boolean(activity) || initialMode !== 'quick');
       setHasEndDate(Boolean(activity?.endDate));
     }
-  }, [activity, initialMode, open, reset, timeZone]);
+  }, [activity, defaultDateKey, initialMode, open, reset, timeZone]);
 
   useEffect(() => {
     if (!open) {
