@@ -33,6 +33,12 @@ class UserPersistenceAdapter implements UserAccountRepository {
     }
 
     @Override
+    public Optional<UserAccount> findActiveByCalendarTokenHash(String calendarTokenHash) {
+        return jpaRepository.findByCalendarTokenHashAndDeletedAtIsNull(calendarTokenHash)
+                .map(this::toDomain);
+    }
+
+    @Override
     public UserAccount save(UserAccount userAccount) {
         UserJpaEntity entity = jpaRepository.findById(userAccount.id())
                 .orElseGet(UserJpaEntity::new);
@@ -54,6 +60,7 @@ class UserPersistenceAdapter implements UserAccountRepository {
         entity.setDateFormat(domain.dateFormat());
         entity.setEducationLevel(domain.educationLevel());
         entity.setDefaultReminderMinutes(domain.defaultReminderMinutes());
+        entity.setCalendarTokenHash(domain.calendarTokenHash());
         entity.setCreatedAt(domain.createdAt());
         entity.setUpdatedAt(domain.updatedAt());
         entity.setDeletedAt(domain.deletedAt());
@@ -69,6 +76,7 @@ class UserPersistenceAdapter implements UserAccountRepository {
                 entity.getDateFormat(),
                 entity.getEducationLevel(),
                 entity.getDefaultReminderMinutes(),
+                entity.getCalendarTokenHash(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt(),
                 entity.getDeletedAt()

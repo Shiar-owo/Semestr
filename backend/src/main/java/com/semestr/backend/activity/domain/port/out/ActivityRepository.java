@@ -24,6 +24,8 @@ public interface ActivityRepository {
 
     List<Activity> findActiveDueTodayNotOverdue(UUID userId, TodayQueryWindow window);
 
+    List<Activity> findAllActivePendingByUserId(UUID userId);
+
     long countActivePending(UUID userId, Set<UUID> excludedCourseIds);
 
     long countCompletedInRange(

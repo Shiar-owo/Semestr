@@ -15,4 +15,6 @@ interface SpringDataUserRepository extends JpaRepository<UserJpaEntity, UUID> {
     Optional<UserJpaEntity> findActiveByEmail(@Param("email") String email);
 
     Optional<UserJpaEntity> findByIdAndDeletedAtIsNull(UUID id);
+
+    Optional<UserJpaEntity> findByCalendarTokenHashAndDeletedAtIsNull(String calendarTokenHash);
 }

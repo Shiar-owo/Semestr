@@ -159,6 +159,18 @@ class ActivityPersistenceAdapter implements ActivityRepository, CourseActivityCa
 
     @Override
     @Transactional(readOnly = true)
+    public List<Activity> findAllActivePendingByUserId(UUID userId) {
+        Specification<ActivityJpaEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = activeUserPredicates(root, cb, userId, Set.of());
+            predicates.add(cb.equal(root.get("status"), ActivityStatus.PENDIENTE.name()));
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+        Sort sort = Sort.by(Sort.Order.asc("dueDate"), Sort.Order.asc("createdAt"));
+        return jpaRepository.findAll(spec, sort).stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public long countActivePending(UUID userId, Set<UUID> excludedCourseIds) {
         Specification<ActivityJpaEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = activeUserPredicates(root, cb, userId, excludedCourseIds);

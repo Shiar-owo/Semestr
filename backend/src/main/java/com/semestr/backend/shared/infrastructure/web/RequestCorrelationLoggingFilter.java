@@ -45,17 +45,18 @@ public class RequestCorrelationLoggingFilter extends OncePerRequestFilter {
 
                 String path = request.getRequestURI();
                 if (!isHealthEndpoint(path)) {
+                    String safePath = LogPathSanitizer.sanitize(path);
                     long durationMs = (System.nanoTime() - startNanos) / 1_000_000L;
                     int status = response.getStatus();
                     if (status >= 500) {
                         log.error("http_request method={} path={} status={} durationMs={}",
-                                request.getMethod(), path, status, durationMs);
+                                request.getMethod(), safePath, status, durationMs);
                     } else if (status >= 400) {
                         log.warn("http_request method={} path={} status={} durationMs={}",
-                                request.getMethod(), path, status, durationMs);
+                                request.getMethod(), safePath, status, durationMs);
                     } else {
                         log.info("http_request method={} path={} status={} durationMs={}",
-                                request.getMethod(), path, status, durationMs);
+                                request.getMethod(), safePath, status, durationMs);
                     }
                 }
             } finally {
