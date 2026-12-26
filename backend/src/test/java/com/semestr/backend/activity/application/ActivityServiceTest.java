@@ -16,6 +16,8 @@ import com.semestr.backend.activity.domain.model.ActivitySearchCriteria;
 import com.semestr.backend.activity.domain.model.ActivityType;
 import com.semestr.backend.activity.domain.model.ActivityView;
 import com.semestr.backend.activity.domain.model.CreateActivityCommand;
+import com.semestr.backend.activity.domain.model.TodayActivitiesView;
+import com.semestr.backend.activity.domain.model.TodayQueryWindow;
 import com.semestr.backend.activity.domain.model.UpdateActivityCommand;
 import com.semestr.backend.activity.domain.port.out.ActivityRepository;
 import com.semestr.backend.course.api.CourseOwnershipPort;
@@ -27,6 +29,7 @@ import com.semestr.backend.user.api.UserAccountPort;
 import com.semestr.backend.user.api.UserCredentialsView;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +37,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class ActivityServiceTest {
 
@@ -213,5 +217,74 @@ class ActivityServiceTest {
 
         verify(courseOwnershipPort).findArchivedCourseIdsByUserId(userId);
         verify(activityRepository).findAllActiveByCriteria(any(UUID.class), any(ActivitySearchCriteria.class));
+    }
+
+    @Test
+    void getTodayActivitiesComputesDayAndIsoWeekBoundariesPerUserTimezone() {
+        // 2026-12-28T02:00:00Z:
+        // - En America/Lima (-05:00): domingo 2026-12-27 21:00 -> semana ISO 2026-12-21..2026-12-28
+        // - En UTC: lunes 2026-12-28 02:00 -> semana ISO 2026-12-28..2027-01-04
+        Instant sundayNightLima = Instant.parse("2026-12-28T02:00:00Z");
+        ActivityService zonedService = new ActivityService(
+                activityRepository,
+                courseOwnershipPort,
+                userAccountPort,
+                Clock.fixed(sundayNightLima, ZoneOffset.UTC)
+        );
+        UUID userId = UUID.randomUUID();
+        UUID archivedCourseId = UUID.randomUUID();
+
+        Activity overdueActivity = Activity.create(
+                UUID.randomUUID(), userId, null, "Atrasada", null, ActivityType.TAREA,
+                Instant.parse("2026-12-26T15:00:00Z"), null, false, ActivityPriority.ALTA, null,
+                Instant.parse("2026-12-20T15:00:00Z")
+        );
+        Activity todayActivity = Activity.create(
+                UUID.randomUUID(), userId, null, "Hoy Lima", null, ActivityType.EXAMEN,
+                Instant.parse("2026-12-28T04:00:00Z"), null, false, ActivityPriority.MEDIA, null,
+                Instant.parse("2026-12-20T15:00:00Z")
+        );
+
+        when(courseOwnershipPort.findArchivedCourseIdsByUserId(userId)).thenReturn(Set.of(archivedCourseId));
+        when(activityRepository.findActiveOverdue(any(UUID.class), any(TodayQueryWindow.class)))
+                .thenReturn(List.of(overdueActivity));
+        when(activityRepository.findActiveDueTodayNotOverdue(any(UUID.class), any(TodayQueryWindow.class)))
+                .thenReturn(List.of(todayActivity));
+        when(activityRepository.countActivePending(userId, Set.of(archivedCourseId))).thenReturn(5L);
+        when(activityRepository.countCompletedInRange(any(), any(), any(), any())).thenReturn(3L);
+
+        // America/Lima
+        when(userAccountPort.findActiveById(userId)).thenReturn(Optional.of(
+                new UserCredentialsView(userId, "Lucía", "l@u.edu", "hash", "America/Lima", "WEEKDAY_LONG", null, null)
+        ));
+        TodayActivitiesView limaView = zonedService.getTodayActivities(userId, false);
+
+        assertThat(limaView.timezone()).isEqualTo("America/Lima");
+        assertThat(limaView.date()).isEqualTo(LocalDate.of(2026, 12, 27));
+        assertThat(limaView.weekStart()).isEqualTo(Instant.parse("2026-12-21T05:00:00Z"));
+        assertThat(limaView.weekEnd()).isEqualTo(Instant.parse("2026-12-28T05:00:00Z"));
+        assertThat(limaView.summary().pendingCount()).isEqualTo(5L);
+        assertThat(limaView.summary().overdueCount()).isEqualTo(1L);
+        assertThat(limaView.summary().todayCount()).isEqualTo(1L);
+        assertThat(limaView.summary().completedThisWeekCount()).isEqualTo(3L);
+        assertThat(limaView.overdue()).hasSize(1);
+        assertThat(limaView.today()).hasSize(1);
+
+        ArgumentCaptor<TodayQueryWindow> windowCaptor = ArgumentCaptor.forClass(TodayQueryWindow.class);
+        verify(activityRepository).findActiveOverdue(any(UUID.class), windowCaptor.capture());
+        assertThat(windowCaptor.getValue().startOfTodayUtc()).isEqualTo(Instant.parse("2026-12-27T05:00:00Z"));
+        assertThat(windowCaptor.getValue().startOfTomorrowUtc()).isEqualTo(Instant.parse("2026-12-28T05:00:00Z"));
+        assertThat(windowCaptor.getValue().excludedCourseIds()).containsExactly(archivedCourseId);
+
+        // UTC (mismo instante, ya es lunes siguiente)
+        when(userAccountPort.findActiveById(userId)).thenReturn(Optional.of(
+                new UserCredentialsView(userId, "Lucía", "l@u.edu", "hash", "UTC", "WEEKDAY_LONG", null, null)
+        ));
+        TodayActivitiesView utcView = zonedService.getTodayActivities(userId, true);
+
+        assertThat(utcView.timezone()).isEqualTo("UTC");
+        assertThat(utcView.date()).isEqualTo(LocalDate.of(2026, 12, 28));
+        assertThat(utcView.weekStart()).isEqualTo(Instant.parse("2026-12-28T00:00:00Z"));
+        assertThat(utcView.weekEnd()).isEqualTo(Instant.parse("2027-01-04T00:00:00Z"));
     }
 }
