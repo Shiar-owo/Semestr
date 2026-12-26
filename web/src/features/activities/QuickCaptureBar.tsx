@@ -8,6 +8,7 @@ import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto } from '@/lib/api/schema';
 import { DEFAULT_TIMEZONE, resolveDateFormat } from '@/lib/date/utc';
+import { trackEvent } from '@/lib/observability/analytics';
 import { queryKeys } from '@/lib/queries/queryKeys';
 import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
 import {
@@ -85,6 +86,7 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
       setCourseId('');
       setDueDateLocal(getDefaultDueDateLocal(timeZone));
       setCreatedActivity(data);
+      trackEvent('activity_created', { mode: 'quick', allDay: false });
       void queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
       window.dispatchEvent(new CustomEvent('semestr:activity-created', { detail: data }));
       onCreated?.(data);

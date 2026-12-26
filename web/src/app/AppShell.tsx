@@ -29,6 +29,7 @@ import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto } from '@/lib/api/schema';
 import { DEFAULT_TIMEZONE, formatUtcInTimeZone, resolveDateFormat } from '@/lib/date/utc';
+import { trackEvent } from '@/lib/observability/analytics';
 import { queryKeys } from '@/lib/queries/queryKeys';
 
 const MOBILE_NAV_ITEMS = [
@@ -125,6 +126,10 @@ export function AppShell() {
         return;
       }
       setCreateOpen(false);
+      trackEvent('activity_created', {
+        mode: meta?.quickMode ? 'quick' : 'full',
+        allDay: values.allDay,
+      });
       void queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
       window.dispatchEvent(new CustomEvent('semestr:activity-created', { detail: data }));
       if (meta?.quickMode) {

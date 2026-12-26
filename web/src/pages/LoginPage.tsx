@@ -9,6 +9,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { loginSchema, type LoginFormValues } from '@/features/auth/loginSchema';
 import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { apiClient, parseApiError } from '@/lib/api/client';
+import { trackEvent } from '@/lib/observability/analytics';
 
 interface LocationState {
   from?: {
@@ -105,6 +106,7 @@ export function LoginPage() {
       }
 
       setSession(data);
+      trackEvent('auth_login_completed');
       navigate(destination, { replace: true });
     } catch {
       setSubmitError(t('errors.network'));

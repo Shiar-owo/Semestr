@@ -62,6 +62,7 @@ import {
   normalizeActivityStatus,
   resolveDateFormat,
 } from '@/lib/date/utc';
+import { trackEvent } from '@/lib/observability/analytics';
 import { queryKeys } from '@/lib/queries/queryKeys';
 import { useCalendarActivitiesQuery } from '@/lib/queries/useCalendarActivitiesQuery';
 import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
@@ -194,6 +195,7 @@ export function CalendarPage() {
   const handleModeChange = (nextMode: CalendarMode) => {
     setMode(nextMode);
     calendarRef.current?.getApi().changeView(VIEW_BY_MODE[nextMode]);
+    trackEvent('calendar_view_changed', { mode: nextMode });
   };
 
   const handlePrev = () => {
@@ -283,6 +285,10 @@ export function CalendarPage() {
         return;
       }
       setModalOpen(false);
+      trackEvent('activity_created', {
+        mode: meta?.quickMode ? 'quick' : 'full',
+        allDay: values.allDay,
+      });
       setSelectedActivityId(data.id);
       setSelectedDateKey(getLocalDateKey(data.dueDate, timeZone));
       setFeedbackMessage(t('pages.calendar.feedback.created'));
@@ -314,6 +320,9 @@ export function CalendarPage() {
       if (result.error || !result.data) {
         setActionError(parseApiError(result.error, t('errors.generic')));
         return;
+      }
+      if (!isCompleted) {
+        trackEvent('activity_completed');
       }
       setFeedbackMessage(
         isCompleted

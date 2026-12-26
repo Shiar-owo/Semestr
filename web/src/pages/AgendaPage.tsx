@@ -36,6 +36,7 @@ import {
   normalizeActivityStatus,
   resolveDateFormat,
 } from '@/lib/date/utc';
+import { trackEvent } from '@/lib/observability/analytics';
 import { queryKeys } from '@/lib/queries/queryKeys';
 import { useAgendaActivitiesQuery } from '@/lib/queries/useAgendaActivitiesQuery';
 import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
@@ -155,6 +156,10 @@ export function AgendaPage() {
         return;
       }
       setCreateOpen(false);
+      trackEvent('activity_created', {
+        mode: meta?.quickMode ? 'quick' : 'full',
+        allDay: values.allDay,
+      });
       void queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
       if (!meta?.quickMode) {
         navigate(`/activities/${data.id}`);
@@ -187,6 +192,9 @@ export function AgendaPage() {
         return;
       }
       const updatedActivity = result.data;
+      if (!isCompleted) {
+        trackEvent('activity_completed');
+      }
       queryClient.setQueryData<PagedActivitiesDto>(
         queryKeys.activitiesAgenda(agendaQueryParams),
         (prev) =>

@@ -21,6 +21,7 @@ import { apiClient, parseApiError } from '@/lib/api/client';
 import type { UserProfileDto } from '@/lib/api/schema';
 import type { EducationLevel } from '@/lib/api/types';
 import { buildCalendarFeedUrl } from '@/lib/env';
+import { trackEvent } from '@/lib/observability/analytics';
 import {
   DEFAULT_TIMEZONE,
   formatUtcInTimeZone,
@@ -197,6 +198,7 @@ export function ProfilePage() {
       }
       setGeneratedFeedUrl(buildCalendarFeedUrl(data.feedPath));
       syncHasCalendarToken(true);
+      trackEvent('ics_link_generated', { regenerated: isRegenerate });
       setIcsSuccess(
         isRegenerate
           ? t('pages.profile.ics.regeneratedSuccess')
@@ -227,6 +229,7 @@ export function ProfilePage() {
       }
       setGeneratedFeedUrl(null);
       syncHasCalendarToken(false);
+      trackEvent('ics_link_revoked');
       setIcsSuccess(t('pages.profile.ics.revokedSuccess'));
     } catch {
       setIcsError(t('errors.network'));
