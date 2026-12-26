@@ -25,6 +25,8 @@ import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto } from '@/lib/api/schema';
 import { DEFAULT_TIMEZONE, resolveDateFormat } from '@/lib/date/utc';
+import { queryClient } from '@/lib/queryClient';
+import { queryKeys } from '@/lib/queries/queryKeys';
 
 const MOBILE_NAV_ITEMS = [
   { to: '/', key: 'nav.today', icon: CheckSquare, end: true },
@@ -110,6 +112,7 @@ export function AppShell() {
         return;
       }
       setCreateOpen(false);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
       window.dispatchEvent(new CustomEvent('semestr:activity-created', { detail: data }));
       if (meta?.quickMode) {
         setRecentCreated(data);

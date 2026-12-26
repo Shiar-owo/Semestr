@@ -1,0 +1,63 @@
+/* Integración visual de FullCalendar v7 con tokens claro/oscuro de Semestr (VIS-02..04, RNF-11) */
+:root {
+  --fc-classic-primary: var(--color-brand-600);
+  --fc-classic-primary-foreground: #ffffff;
+  --fc-classic-background: var(--color-surface-card);
+  --fc-classic-foreground: var(--color-text-primary);
+  --fc-classic-faint-foreground: var(--color-text-muted);
+  --fc-classic-muted-foreground: var(--color-text-secondary);
+  --fc-classic-border: var(--color-border-subtle);
+  --fc-classic-strong-border: var(--color-border-subtle);
+  --fc-classic-today: color-mix(in srgb, var(--color-brand-500) 10%, transparent);
+  --fc-classic-highlight: color-mix(in srgb, var(--color-brand-500) 16%, transparent);
+  --fc-classic-now: var(--color-status-overdue);
+  --fc-classic-view-radius: 12px;
+  --fc-classic-event-radius: 6px;
+  --fc-classic-event-padding: 3px;
+  --fc-classic-event-font-size: 12px;
+  --fc-classic-day-header-font-size: 12px;
+  --fc-classic-day-number-font-size: 12px;
+}
+
+:root.dark {
+  --fc-classic-primary: var(--color-brand-500);
+  --fc-classic-primary-foreground: #ffffff;
+  --fc-classic-background: var(--color-surface-card);
+  --fc-classic-foreground: var(--color-text-primary);
+  --fc-classic-faint-foreground: var(--color-text-muted);
+  --fc-classic-muted-foreground: var(--color-text-secondary);
+  --fc-classic-border: var(--color-border-subtle);
+  --fc-classic-strong-border: var(--color-border-subtle);
+  --fc-classic-today: color-mix(in srgb, var(--color-brand-500) 18%, transparent);
+  --fc-classic-highlight: color-mix(in srgb, var(--color-brand-500) 24%, transparent);
+  --fc-classic-faint: rgba(255, 255, 255, 0.04);
+  --fc-classic-muted: rgba(255, 255, 255, 0.08);
+  --fc-classic-strong: rgba(255, 255, 255, 0.14);
+}
+
+.semestr-calendar-wrapper .semestr-cal-event {
+  cursor: pointer;
+  border-radius: 6px;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.semestr-calendar-wrapper .semestr-cal-event:hover {
+  opacity: 0.92;
+}
+
+.semestr-calendar-wrapper .semestr-cal-event--overdue {
+  box-shadow: inset 3px 0 0 #dc2626, 0 0 0 1px rgba(220, 38, 38, 0.75);
+}
+
+.semestr-calendar-wrapper .semestr-cal-event--completed {
+  opacity: 0.62;
+  text-decoration: line-through;
+}
+
+.semestr-calendar-wrapper [data-date] {
+  cursor: pointer;
+}
+
+.semestr-calendar-wrapper .semestr-cal-selected-day {
+  background-color: color-mix(in srgb, var(--color-brand-500) 12%, transparent);
+}
