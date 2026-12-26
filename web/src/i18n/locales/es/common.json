@@ -403,6 +403,7 @@
   },
   "auth": {
     "logout": "Cerrar sesión",
+    "backToHome": "Volver al inicio",
     "login": {
       "title": "Iniciar sesión en Semestr",
       "subtitle": "Accede a tus cursos y entregas académicas",
@@ -450,6 +451,180 @@
         "termsRequired": "Debes aceptar los términos de uso y la política de privacidad",
         "minimumAgeRequired": "Debes confirmar que tienes al menos 18 años"
       }
+    }
+  },
+  "landing": {
+    "nav": {
+      "navAria": "Navegación de la página inicial",
+      "features": "Funciones",
+      "preview": "Vista previa",
+      "privacy": "Privacidad",
+      "login": "Iniciar sesión",
+      "register": "Crear cuenta gratis",
+      "goToApp": "Ir a mi agenda"
+    },
+    "hero": {
+      "badge": "Agenda académica para educación superior y posgrado",
+      "titleStart": "Tu semestre entero,",
+      "titleAccent": "en claro y sin caos.",
+      "subtitle": "Centraliza tareas, exámenes y entregas en una sola agenda con vista Hoy, calendario por curso, enlace ICS privado y lectura sin conexión.",
+      "primaryCta": "Crear cuenta gratis",
+      "secondaryCta": "Iniciar sesión",
+      "exploreCta": "Explorar vista previa",
+      "goToAppCta": "Ir a mi agenda",
+      "levelsLabel": "Pensado para estudiantes de:"
+    },
+    "preview": {
+      "eyebrow": "Conoce el espacio de trabajo",
+      "title": "Diseñado para ver qué vence hoy en segundos",
+      "subtitle": "Cambia entre las vistas clave del MVP antes de crear tu cuenta. Datos de ejemplo ilustrativos.",
+      "windowUrl": "semestr.app",
+      "tabsAria": "Vistas previas de Semestr",
+      "tabs": {
+        "today": "Hoy",
+        "calendar": "Calendario",
+        "sync": "ICS y sin conexión"
+      },
+      "today": {
+        "heading": "Hoy",
+        "dateLabel": "Viernes, 26 dic. 2026 · America/Lima",
+        "quickCapturePlaceholder": "Agregar actividad rápida (Ej. Informe de laboratorio)",
+        "quickCaptureHint": "Atajo: N",
+        "kpis": {
+          "overdue": "Atrasadas",
+          "today": "Para hoy",
+          "pending": "Pendientes",
+          "completedWeek": "Completadas esta semana"
+        },
+        "items": {
+          "item1Title": "Práctica calificada 2",
+          "item1Course": "Cálculo II",
+          "item1Meta": "Ayer · 23:59",
+          "item1Status": "Atrasada",
+          "item2Title": "Laboratorio de óptica",
+          "item2Course": "Física I",
+          "item2Meta": "Hoy · 18:00",
+          "item2Status": "Hoy",
+          "item3Title": "Lectura: grafos y caminos",
+          "item3Course": "Estructuras de Datos",
+          "item3Meta": "Todo el día",
+          "item3Status": "Pendiente"
+        }
+      },
+      "calendar": {
+        "heading": "Diciembre 2026",
+        "modes": {
+          "month": "Mes",
+          "week": "Semana",
+          "day": "Día"
+        },
+        "weekdays": ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"],
+        "events": {
+          "calcExam": "Examen Cálculo II",
+          "physicsLab": "Lab. Física I",
+          "algoProject": "Proyecto Grafos",
+          "seminarPaper": "Avance Seminario"
+        },
+        "panelTitle": "Entregas del día",
+        "panelDate": "Jueves, 17 dic. 2026",
+        "panelCourse": "Estructuras de Datos",
+        "panelType": "Proyecto · Alta",
+        "panelTime": "14:00 – 16:00"
+      },
+      "sync": {
+        "icsTitle": "Calendario externo (ICS)",
+        "icsStatus": "Enlace activo",
+        "icsSubtitle": "Suscribe tus entregas pendientes en solo lectura desde Google Calendar, Outlook o Apple Calendar.",
+        "icsUrlLabel": "URL privada de suscripción",
+        "icsUrlMask": "https://api.semestr.app/api/v1/calendar/••••••••.ics",
+        "icsRegenerate": "Regenerable",
+        "icsRevoke": "Revocable",
+        "offlineBannerTitle": "Sin conexión (solo lectura)",
+        "offlineTimestamp": "Última actualización: 26 dic. 2026, 17:04",
+        "offlineSubtitle": "Reabre tu última agenda guardada incluso sin internet. Las ediciones se bloquean hasta recuperar conexión para evitar conflictos."
+      }
+    },
+    "features": {
+      "eyebrow": "Todo lo esencial del MVP",
+      "title": "Menos fricción administrativa, más foco en estudiar",
+      "subtitle": "Cada herramienta responde a un problema real de quienes llevan múltiples cursos y fechas límite simultáneas.",
+      "items": {
+        "today": {
+          "title": "Vista Hoy y resumen semanal",
+          "description": "Abre directo en lo urgente: entregas atrasadas, pendientes de hoy y tu progreso de la semana en una sola pantalla."
+        },
+        "quickCapture": {
+          "title": "Captura rápida con atajo N",
+          "description": "Registra una tarea o examen en segundos desde cualquier vista indicando solo título y fecha de entrega."
+        },
+        "calendar": {
+          "title": "Calendario por color de curso",
+          "description": "Alterna entre vista mensual, semanal o diaria con diferenciación visual por curso y panel lateral de detalle."
+        },
+        "ics": {
+          "title": "Enlace ICS privado",
+          "description": "Conecta Semestr a Google Calendar, Outlook o Apple Calendar mediante un token secreto de solo lectura revocable al instante."
+        },
+        "offline": {
+          "title": "Caché de lectura sin conexión",
+          "description": "Consulta la última agenda guardada aunque pierdas señal, con hora de actualización visible y protección de solo lectura."
+        },
+        "timezone": {
+          "title": "Zona horaria exacta (UTC)",
+          "description": "Las fechas se almacenan en UTC y se evalúan en tu zona horaria configurada para que ninguna entrega cambie de día."
+        }
+      }
+    },
+    "steps": {
+      "eyebrow": "Empieza en menos de 2 minutos",
+      "title": "Tres pasos para tomar el control del ciclo",
+      "items": {
+        "one": {
+          "number": "01",
+          "title": "Crea tus cursos con color",
+          "description": "Registra cada asignatura, código, profesor y período informativo para distinguir tus entregas al instante."
+        },
+        "two": {
+          "number": "02",
+          "title": "Registra entregas en segundos",
+          "description": "Usa la barra de captura rápida o el atajo N. Elige hora exacta, rango horario o todo el día."
+        },
+        "three": {
+          "number": "03",
+          "title": "Revisa Hoy o suscríbete por ICS",
+          "description": "Empieza el día con prioridades claras, mira el calendario completo y lleva tus fechas a tu calendario favorito."
+        }
+      }
+    },
+    "privacy": {
+      "eyebrow": "Privacidad y control",
+      "title": "Tus datos académicos son solo tuyos",
+      "subtitle": "Diseñado desde la arquitectura con aislamiento por cuenta y prácticas seguras de autenticación.",
+      "items": {
+        "isolation": {
+          "title": "Aislamiento estricto por usuario",
+          "description": "Cada curso, actividad y caché local pertenece exclusivamente a tu cuenta y se purga del navegador al cerrar sesión."
+        },
+        "security": {
+          "title": "Sesiones y enlaces protegidos",
+          "description": "Contraseñas con hash seguro, tokens de acceso cortos, refresh tokens rotativos y enlace ICS guardado como hash revocable."
+        },
+        "noTracking": {
+          "title": "Sin publicidad ni rastreo invasivo",
+          "description": "Tus entregas, correos y calendarios no se comparten con terceros ni se usan para anuncios."
+        }
+      }
+    },
+    "finalCta": {
+      "title": "Organiza tu próximo semestre desde hoy",
+      "subtitle": "Crea tu cuenta gratuita y empieza con tus cursos y entregas actuales en cuestión de minutos.",
+      "primaryCta": "Crear cuenta gratis",
+      "secondaryCta": "Ya tengo cuenta",
+      "goToAppCta": "Ir a mi agenda"
+    },
+    "footer": {
+      "tagline": "Agenda académica para universidad, instituto, maestría y doctorado.",
+      "rights": "© 2026 Semestr. Hecho para estudiantes."
     }
   },
   "errors": {

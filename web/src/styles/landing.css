@@ -1,0 +1,30 @@
+/* Estética arquitectónica sutil para la página inicial pública (VIS-12, CA-15) */
+.semestr-landing-grid {
+  background-image:
+    linear-gradient(to right, var(--color-border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 45%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 45%, transparent 100%);
+  opacity: 0.45;
+}
+
+.semestr-landing-glow {
+  background: radial-gradient(
+    ellipse 60% 45% at 50% 0%,
+    color-mix(in srgb, var(--color-brand-500) 20%, transparent),
+    transparent 70%
+  );
+}
+
+:root.dark .semestr-landing-grid {
+  opacity: 0.28;
+}
+
+:root.dark .semestr-landing-glow {
+  background: radial-gradient(
+    ellipse 60% 45% at 50% 0%,
+    color-mix(in srgb, var(--color-brand-500) 28%, transparent),
+    transparent 72%
+  );
+}
