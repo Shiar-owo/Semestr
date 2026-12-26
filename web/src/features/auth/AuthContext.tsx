@@ -15,6 +15,8 @@ import {
   setUnauthorizedHandler,
 } from '@/lib/api/client';
 import type { AuthSessionResponseDto, UserProfileDto } from '@/lib/api/schema';
+import { clearUserQueryCache } from '@/lib/offline/queryCachePersistence';
+import { queryClient } from '@/lib/queryClient';
 import {
   clearStoredAuthSession,
   readStoredAuthSession,
@@ -39,6 +41,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sessionRef = useRef<AuthSessionResponseDto | null>(session);
 
   const setSession = useCallback((nextSession: AuthSessionResponseDto) => {
+    const previousUserId = sessionRef.current?.user?.id ?? null;
+    if (previousUserId && previousUserId !== nextSession.user.id) {
+      queryClient.clear();
+      clearUserQueryCache(previousUserId);
+    }
     sessionRef.current = nextSession;
     writeStoredAuthSession(nextSession);
     setSessionState(nextSession);
@@ -58,15 +65,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const clearSession = useCallback(() => {
+    const previousUserId = sessionRef.current?.user?.id ?? null;
     sessionRef.current = null;
     clearStoredAuthSession();
+    queryClient.clear();
+    if (previousUserId) {
+      clearUserQueryCache(previousUserId);
+    }
     setSessionState(null);
   }, []);
 
   const logout = useCallback(async () => {
     const activeRefreshToken = sessionRef.current?.refreshToken;
     clearSession();
-    if (!activeRefreshToken) {
+    if (!activeRefreshToken || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
       return;
     }
     try {

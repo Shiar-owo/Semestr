@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import type { CourseDto } from '@/lib/api/schema';
 import { COURSE_COLOR_PALETTE, DEFAULT_COURSE_COLOR } from './courseColors';
 import { courseSchema, type CourseFormValues } from './courseSchema';
@@ -47,6 +48,7 @@ export function CourseFormModal({
   onSubmit,
 }: CourseFormModalProps) {
   const { t } = useTranslation();
+  const { isOnline } = useOnlineStatus();
   const isEditing = Boolean(course);
 
   const {
@@ -104,8 +106,25 @@ export function CourseFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <form
+          onSubmit={handleSubmit((values) => {
+            if (!isOnline) {
+              return Promise.resolve();
+            }
+            return onSubmit(values);
+          })}
+          noValidate
+          className="space-y-4"
+        >
           <RequiredFieldsNote />
+          {!isOnline && (
+            <div
+              role="alert"
+              className="rounded-xl bg-amber-500/15 border border-amber-500/40 px-3.5 py-2.5 text-sm text-amber-900 dark:text-amber-200"
+            >
+              {t('offline.mutationBlocked')}
+            </div>
+          )}
           {submitError && (
             <div
               role="alert"
@@ -266,8 +285,9 @@ export function CourseFormModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white px-4 py-2 text-sm font-semibold transition-colors cursor-pointer"
+              disabled={isSubmitting || !isOnline}
+              title={isOnline ? undefined : t('offline.readOnlyActionHint')}
+              className="rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-sm font-semibold transition-colors cursor-pointer"
             >
               {isSubmitting
                 ? t('pages.courses.saving')

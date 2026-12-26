@@ -26,6 +26,8 @@ import {
   formatActivitySchedule,
 } from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
+import { OfflineUncachedCard } from '@/features/offline/OfflineUncachedCard';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto, CourseDto } from '@/lib/api/schema';
 import {
@@ -41,6 +43,7 @@ import { useTodayActivitiesQuery } from '@/lib/queries/useTodayActivitiesQuery';
 export function TodayPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { isOnline } = useOnlineStatus();
   const queryClient = useQueryClient();
 
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
@@ -81,6 +84,10 @@ export function TodayPage() {
   };
 
   const handleComplete = async (item: ActivityDto) => {
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
+      return;
+    }
     setActionError(null);
     setTogglingId(item.id);
     try {
@@ -101,6 +108,10 @@ export function TodayPage() {
   };
 
   const handleUndoComplete = async (item: ActivityDto) => {
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
+      return;
+    }
     setActionError(null);
     setTogglingId(item.id);
     try {
@@ -124,6 +135,10 @@ export function TodayPage() {
     values: ActivityFormValues,
     meta?: ActivityFormSubmitMeta,
   ) => {
+    if (!isOnline) {
+      setCreateError(t('offline.mutationBlocked'));
+      return;
+    }
     setCreateError(null);
     setIsCreating(true);
     try {
@@ -213,11 +228,11 @@ export function TodayPage() {
 
         <button
           type="button"
-          disabled={isToggling}
+          disabled={isToggling || !isOnline}
           aria-label={t('pages.activities.completeAria', { title: item.title })}
-          title={t('pages.activities.completeAction')}
+          title={isOnline ? t('pages.activities.completeAction') : t('offline.readOnlyActionHint')}
           onClick={() => void handleComplete(item)}
-          className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-60 transition-colors"
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           <Check className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">{t('pages.activities.completeAction')}</span>
@@ -329,9 +344,10 @@ export function TodayPage() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              disabled={togglingId === lastCompleted.id}
+              disabled={togglingId === lastCompleted.id || !isOnline}
+              title={isOnline ? undefined : t('offline.readOnlyActionHint')}
               onClick={() => void handleUndoComplete(lastCompleted)}
-              className="inline-flex items-center gap-1 text-xs font-semibold underline hover:opacity-80 cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1 text-xs font-semibold underline hover:opacity-80 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{t('pages.today.undoComplete')}</span>
@@ -356,13 +372,15 @@ export function TodayPage() {
         </div>
       )}
 
-      {todayQuery.isLoading && (
+      {!isOnline && !todayQuery.data && todayQuery.isPending && <OfflineUncachedCard />}
+
+      {(isOnline || Boolean(todayQuery.data)) && todayQuery.isLoading && (
         <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 text-sm text-text-muted">
           {t('pages.today.loading')}
         </div>
       )}
 
-      {!todayQuery.isLoading && todayQuery.isError && (
+      {(isOnline || Boolean(todayQuery.data)) && !todayQuery.isLoading && todayQuery.isError && (
         <div
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-status-overdue-bg border border-status-overdue-border p-5 text-sm text-status-overdue"
@@ -378,16 +396,19 @@ export function TodayPage() {
         </div>
       )}
 
-      {!todayQuery.isLoading && !todayQuery.isError && !hasOverdue && !hasToday && (
+      {(isOnline || Boolean(todayQuery.data)) && !todayQuery.isLoading && !todayQuery.isError && !hasOverdue && !hasToday && (
         <div className="rounded-2xl bg-surface-card border border-border-subtle p-8 text-center space-y-3">
           <p className="text-sm text-text-secondary">{t('pages.today.empty')}</p>
           <button
             type="button"
+            disabled={!isOnline}
+            title={isOnline ? undefined : t('offline.readOnlyActionHint')}
             onClick={() => {
+              if (!isOnline) return;
               setCreateError(null);
               setCreateOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 text-sm font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-sm font-semibold transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{t('pages.today.emptyCta')}</span>
@@ -395,7 +416,7 @@ export function TodayPage() {
         </div>
       )}
 
-      {!todayQuery.isLoading && !todayQuery.isError && (hasOverdue || hasToday) && (
+      {Boolean(todayQuery.data) && !todayQuery.isLoading && !todayQuery.isError && (hasOverdue || hasToday) && (
         <div className="space-y-6">
           {hasOverdue && (
             <section aria-label={t('pages.today.overdueSection')} className="space-y-2.5">

@@ -457,6 +457,17 @@
     "network": "No pudimos conectar con el servidor. Verifica tu conexión.",
     "unauthorized": "Tu sesión expiró. Inicia sesión nuevamente."
   },
+  "offline": {
+    "bannerTitle": "Sin conexión (solo lectura)",
+    "bannerDescription": "Mostrando la última agenda guardada. No puedes crear ni modificar datos hasta recuperar la conexión.",
+    "lastUpdated": "Última actualización: {{date}}",
+    "neverSynced": "Sin datos sincronizados todavía",
+    "readOnlyActionHint": "Sin conexión: disponible al recuperar internet",
+    "mutationBlocked": "Sin conexión (solo lectura): esta acción requiere conexión a internet.",
+    "uncachedTitle": "Vista no disponible sin conexión",
+    "uncachedDescription": "Esta pantalla aún no se ha guardado en este dispositivo. Conéctate a internet para cargarla.",
+    "uncachedRange": "Sin conexión: este rango del calendario aún no está guardado en caché."
+  },
   "vocabulary": {
     "DEFAULT": {
       "course": "Curso",

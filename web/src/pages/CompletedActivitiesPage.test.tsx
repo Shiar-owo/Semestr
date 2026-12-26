@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestQueryClient } from '@/test/queryTestUtils';
 import { CompletedActivitiesPage } from './CompletedActivitiesPage';
 import '@/i18n';
 
@@ -35,7 +37,11 @@ function renderPage() {
     ],
     { initialEntries: ['/completed'] },
   );
-  return render(<RouterProvider router={router} />);
+  return render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
 }
 
 describe('CompletedActivitiesPage', () => {

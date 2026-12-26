@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Copy, Globe, Link2, Monitor, Moon, RefreshCw, ShieldAlert, Sun, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -6,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import {
   DATE_FORMAT_OPTION_VALUES,
   EDUCATION_LEVEL_VALUES,
@@ -24,6 +26,8 @@ import {
   formatUtcInTimeZone,
   resolveDateFormat,
 } from '@/lib/date/utc';
+import { queryKeys } from '@/lib/queries/queryKeys';
+import { useProfileQuery } from '@/lib/queries/useProfileQuery';
 
 const PRESET_REMINDER_MINUTES = [15, 30, 60, 120, 1440, 2880, 10080] as const;
 const DATE_FORMAT_PREVIEW_ISO = '2026-12-26T04:59:00Z'; // Viernes 25 dic 2026, 23:59 en America/Lima
@@ -54,23 +58,30 @@ function toFormValues(profile: UserProfileDto): ProfileFormValues {
 export function ProfilePage() {
   const { t } = useTranslation();
   const { user, updateUser } = useAuth();
+  const { isOnline } = useOnlineStatus();
+  const queryClient = useQueryClient();
   const { theme, setTheme } = useTheme();
   const location = useLocation();
-  const [email, setEmail] = useState<string>(user?.email ?? '');
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const profileQuery = useProfileQuery();
+  const effectiveProfile = profileQuery.data ?? (!isOnline ? user : null);
+  const loading = isOnline && !profileQuery.data && profileQuery.isLoading;
+  const loadError =
+    !effectiveProfile && profileQuery.isError
+      ? profileQuery.error.message || t('pages.profile.loadError')
+      : null;
+
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [hasCalendarToken, setHasCalendarToken] = useState<boolean>(
-    Boolean(user?.hasCalendarToken),
-  );
   const [generatedFeedUrl, setGeneratedFeedUrl] = useState<string | null>(null);
   const [icsBusy, setIcsBusy] = useState<'generate' | 'revoke' | null>(null);
   const [icsError, setIcsError] = useState<string | null>(null);
   const [icsSuccess, setIcsSuccess] = useState<string | null>(null);
   const [icsCopied, setIcsCopied] = useState(false);
   const [icsConfirm, setIcsConfirm] = useState<'regenerate' | 'revoke' | null>(null);
-  const [profileSnapshot, setProfileSnapshot] = useState<UserProfileDto | null>(user);
+  const lastSyncedProfileKeyRef = useRef<string | null>(null);
+
+  const email = effectiveProfile?.email ?? user?.email ?? '';
+  const hasCalendarToken = Boolean(effectiveProfile?.hasCalendarToken ?? user?.hasCalendarToken);
 
   const {
     register,
@@ -82,14 +93,15 @@ export function ProfilePage() {
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      name: user?.name ?? '',
-      timezone: user?.timezone || DEFAULT_TIMEZONE,
-      dateFormat: resolveDateFormat(user?.dateFormat),
-      educationLevel: user?.educationLevel ?? '',
+      name: effectiveProfile?.name ?? user?.name ?? '',
+      timezone: effectiveProfile?.timezone || user?.timezone || DEFAULT_TIMEZONE,
+      dateFormat: resolveDateFormat(effectiveProfile?.dateFormat ?? user?.dateFormat),
+      educationLevel: effectiveProfile?.educationLevel ?? user?.educationLevel ?? '',
       defaultReminderMinutes:
-        user?.defaultReminderMinutes === null || user?.defaultReminderMinutes === undefined
+        effectiveProfile?.defaultReminderMinutes === null ||
+        effectiveProfile?.defaultReminderMinutes === undefined
           ? ''
-          : String(user.defaultReminderMinutes),
+          : String(effectiveProfile.defaultReminderMinutes),
     },
   });
 
@@ -129,42 +141,18 @@ export function ProfilePage() {
   }, [currentReminder, t]);
 
   useEffect(() => {
-    let active = true;
-
-    async function loadProfile() {
-      setLoading(true);
-      setLoadError(null);
-      try {
-        const { data, error } = await apiClient.GET('/users/me');
-        if (!active) {
-          return;
-        }
-        if (error || !data) {
-          setLoadError(parseApiError(error, t('pages.profile.loadError')));
-          return;
-        }
-        setEmail(data.email);
-        setHasCalendarToken(Boolean(data.hasCalendarToken));
-        setProfileSnapshot(data);
-        reset(toFormValues(data));
-        updateUser(data);
-      } catch {
-        if (active) {
-          setLoadError(t('errors.network'));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
+    const data = profileQuery.data;
+    if (!data) {
+      return;
     }
-
-    void loadProfile();
-
-    return () => {
-      active = false;
-    };
-  }, [reset, t, updateUser]);
+    const syncKey = `${data.id}:${profileQuery.dataUpdatedAt}`;
+    if (lastSyncedProfileKeyRef.current === syncKey) {
+      return;
+    }
+    lastSyncedProfileKeyRef.current = syncKey;
+    reset(toFormValues(data));
+    updateUser(data);
+  }, [profileQuery.data, profileQuery.dataUpdatedAt, reset, updateUser]);
 
   useEffect(() => {
     if (location.hash === '#ics' && !loading) {
@@ -173,20 +161,28 @@ export function ProfilePage() {
   }, [loading, location.hash]);
 
   const handleUseDeviceTimezone = () => {
+    if (!isOnline) {
+      return;
+    }
     setValue('timezone', getDeviceTimezone(), { shouldDirty: true, shouldValidate: true });
     setSuccessMessage(null);
   };
 
   const syncHasCalendarToken = (active: boolean) => {
-    setHasCalendarToken(active);
-    if (profileSnapshot) {
-      const next = { ...profileSnapshot, hasCalendarToken: active };
-      setProfileSnapshot(next);
-      updateUser(next);
+    const baseProfile = profileQuery.data ?? user;
+    if (!baseProfile) {
+      return;
     }
+    const next: UserProfileDto = { ...baseProfile, hasCalendarToken: active };
+    queryClient.setQueryData<UserProfileDto>(queryKeys.profile, next);
+    updateUser(next);
   };
 
   const handleGenerateIcs = async () => {
+    if (!isOnline) {
+      setIcsError(t('offline.mutationBlocked'));
+      return;
+    }
     const isRegenerate = hasCalendarToken;
     setIcsError(null);
     setIcsSuccess(null);
@@ -214,6 +210,10 @@ export function ProfilePage() {
   };
 
   const handleRevokeIcs = async () => {
+    if (!isOnline) {
+      setIcsError(t('offline.mutationBlocked'));
+      return;
+    }
     setIcsError(null);
     setIcsSuccess(null);
     setIcsCopied(false);
@@ -248,6 +248,10 @@ export function ProfilePage() {
   };
 
   const onSubmit = async (values: ProfileFormValues) => {
+    if (!isOnline) {
+      setSubmitError(t('offline.mutationBlocked'));
+      return;
+    }
     setSubmitError(null);
     setSuccessMessage(null);
 
@@ -269,9 +273,7 @@ export function ProfilePage() {
         return;
       }
 
-      setEmail(data.email);
-      setHasCalendarToken(Boolean(data.hasCalendarToken));
-      setProfileSnapshot(data);
+      queryClient.setQueryData<UserProfileDto>(queryKeys.profile, data);
       reset(toFormValues(data));
       updateUser(data);
       setSuccessMessage(t('pages.profile.success'));
@@ -455,8 +457,9 @@ export function ProfilePage() {
             <div className="pt-2">
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white px-5 py-2.5 text-sm font-semibold transition-colors cursor-pointer"
+                disabled={isSubmitting || !isOnline}
+                title={isOnline ? undefined : t('offline.readOnlyActionHint')}
+                className="rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2.5 text-sm font-semibold transition-colors cursor-pointer"
               >
                 {isSubmitting ? t('pages.profile.saving') : t('pages.profile.save')}
               </button>
@@ -584,9 +587,10 @@ export function ProfilePage() {
           {!hasCalendarToken ? (
             <button
               type="button"
-              disabled={icsBusy !== null}
+              disabled={icsBusy !== null || !isOnline}
+              title={isOnline ? undefined : t('offline.readOnlyActionHint')}
               onClick={() => void handleGenerateIcs()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white px-4 py-2 text-xs font-semibold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-xs font-semibold cursor-pointer transition-colors"
             >
               <Link2 className="w-3.5 h-3.5" />
               <span>
@@ -599,9 +603,10 @@ export function ProfilePage() {
             <>
               <button
                 type="button"
-                disabled={icsBusy !== null}
+                disabled={icsBusy !== null || !isOnline}
+                title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                 onClick={() => setIcsConfirm('regenerate')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle disabled:opacity-60 px-4 py-2 text-xs font-semibold text-text-primary cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 text-xs font-semibold text-text-primary cursor-pointer transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>
@@ -612,9 +617,10 @@ export function ProfilePage() {
               </button>
               <button
                 type="button"
-                disabled={icsBusy !== null}
+                disabled={icsBusy !== null || !isOnline}
+                title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                 onClick={() => setIcsConfirm('revoke')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-status-overdue-border bg-status-overdue-bg text-status-overdue hover:opacity-90 disabled:opacity-60 px-4 py-2 text-xs font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-status-overdue-border bg-status-overdue-bg text-status-overdue hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 text-xs font-semibold cursor-pointer transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>

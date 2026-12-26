@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQueryClient } from '@/test/queryTestUtils';
 import { ActivityFormModal } from './ActivityFormModal';
 import '@/i18n';
 
@@ -11,6 +12,7 @@ vi.mock('@/lib/api/client', () => ({
       response: { ok: true, status: 200 },
     }),
   },
+  parseApiError: (_err: unknown, fallback: string) => fallback,
 }));
 
 describe('ActivityFormModal (all_day, range toggle & initial fields)', () => {
@@ -23,7 +25,7 @@ describe('ActivityFormModal (all_day, range toggle & initial fields)', () => {
 
   it('hides range toggle and end time input when all-day checkbox is checked', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <ActivityFormModal
         open
         activity={null}
@@ -46,7 +48,7 @@ describe('ActivityFormModal (all_day, range toggle & initial fields)', () => {
 
   it('switches label to start/end when range toggle is checked and blocks end_date < due_date (RN-08)', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <ActivityFormModal
         open
         activity={null}
@@ -78,7 +80,7 @@ describe('ActivityFormModal (all_day, range toggle & initial fields)', () => {
 
   it('submits valid exam range 10:00-12:00', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <ActivityFormModal
         open
         activity={null}
@@ -115,7 +117,7 @@ describe('ActivityFormModal (all_day, range toggle & initial fields)', () => {
 
   it('shows course and description in initial quick mode and expands type/priority on Más opciones', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <ActivityFormModal
         open
         activity={null}
@@ -157,7 +159,7 @@ describe('ActivityFormModal (all_day, range toggle & initial fields)', () => {
 
   it('displays live date previews honoring user dateFormat for due date and end date', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <ActivityFormModal
         open
         activity={null}

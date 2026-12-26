@@ -43,6 +43,7 @@ import {
   formatActivitySchedule,
 } from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import {
   computeQueryRangeFromVisibleDates,
   getActivitiesForLocalDay,
@@ -88,6 +89,7 @@ function modeFromViewType(viewType: string): CalendarMode {
 export function CalendarPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { isOnline } = useOnlineStatus();
   const { resolvedTheme } = useTheme();
   const queryClient = useQueryClient();
   const calendarRef = useRef<CalendarRef>(null);
@@ -214,6 +216,10 @@ export function CalendarPage() {
   };
 
   const openCreateForSelectedDay = () => {
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
+      return;
+    }
     setEditingActivity(null);
     setFormError(null);
     setFeedbackMessage(null);
@@ -221,6 +227,10 @@ export function CalendarPage() {
   };
 
   const openEditActivity = (activity: ActivityDto) => {
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
+      return;
+    }
     setEditingActivity(activity);
     setFormError(null);
     setFeedbackMessage(null);
@@ -231,6 +241,10 @@ export function CalendarPage() {
     values: ActivityFormValues,
     meta?: ActivityFormSubmitMeta,
   ) => {
+    if (!isOnline) {
+      setFormError(t('offline.mutationBlocked'));
+      return;
+    }
     setFormError(null);
     setIsSubmitting(true);
     try {
@@ -281,6 +295,10 @@ export function CalendarPage() {
   };
 
   const handleToggleStatus = async (activity: ActivityDto) => {
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
+      return;
+    }
     const isCompleted = normalizeActivityStatus(activity.status) === 'COMPLETADA';
     setActionError(null);
     setFeedbackMessage(null);
@@ -312,6 +330,10 @@ export function CalendarPage() {
 
   const handleDeleteSelected = async () => {
     if (!selectedActivity) {
+      return;
+    }
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
       return;
     }
     setActionError(null);
@@ -425,6 +447,16 @@ export function CalendarPage() {
           >
             ×
           </button>
+        </div>
+      )}
+
+      {!isOnline && !activitiesQuery.data && activitiesQuery.isPending && (
+        <div
+          role="status"
+          data-testid="calendar-offline-uncached-notice"
+          className="rounded-xl bg-amber-500/10 border border-amber-500/40 px-4 py-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-200"
+        >
+          {t('offline.uncachedRange')}
         </div>
       )}
 
@@ -640,9 +672,10 @@ export function CalendarPage() {
                   <div className="space-y-2 pt-2 border-t border-border-subtle">
                     <button
                       type="button"
-                      disabled={isToggling}
+                      disabled={isToggling || !isOnline}
+                      title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                       onClick={() => void handleToggleStatus(selectedActivity)}
-                      className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-60 transition-colors ${
+                      className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
                         isCompleted
                           ? 'border border-border-subtle bg-surface-subtle text-text-primary hover:bg-surface-canvas'
                           : 'bg-emerald-600 hover:bg-emerald-700 text-white'
@@ -664,16 +697,20 @@ export function CalendarPage() {
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
+                        disabled={!isOnline}
+                        title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                         onClick={() => openEditActivity(selectedActivity)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3 py-2 text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed px-3 py-2 text-xs font-semibold cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                         <span>{t('pages.activities.edit')}</span>
                       </button>
                       <button
                         type="button"
+                        disabled={!isOnline}
+                        title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                         onClick={() => setConfirmDeleteOpen((prev) => !prev)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-status-overdue-border bg-status-overdue-bg text-status-overdue hover:opacity-90 px-3 py-2 text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-status-overdue-border bg-status-overdue-bg text-status-overdue hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed px-3 py-2 text-xs font-semibold cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>{t('pages.activities.delete')}</span>
@@ -736,8 +773,10 @@ export function CalendarPage() {
                 </div>
                 <button
                   type="button"
+                  disabled={!isOnline}
+                  title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                   onClick={openCreateForSelectedDay}
-                  className="inline-flex items-center gap-1 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-3 py-1.5 text-xs font-semibold shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3 py-1.5 text-xs font-semibold shrink-0 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{t('pages.calendar.dayPanel.createHere')}</span>
@@ -809,14 +848,15 @@ export function CalendarPage() {
 
                         <button
                           type="button"
-                          disabled={togglingId === item.id}
+                          disabled={togglingId === item.id || !isOnline}
+                          title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                           aria-label={
                             isCompleted
                               ? t('pages.activities.reopenAria', { title: item.title })
                               : t('pages.activities.completeAria', { title: item.title })
                           }
                           onClick={() => void handleToggleStatus(item)}
-                          className={`shrink-0 rounded-lg border p-1.5 cursor-pointer disabled:opacity-60 ${
+                          className={`shrink-0 rounded-lg border p-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                             isCompleted
                               ? 'border-border-subtle bg-surface-card text-text-secondary hover:text-text-primary'
                               : 'border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white'

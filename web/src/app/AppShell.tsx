@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
   CheckCircle2,
@@ -8,6 +9,7 @@ import {
   LogOut,
   Plus,
   UserRound,
+  WifiOff,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -21,11 +23,12 @@ import {
   buildQuickCapturePayload,
 } from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
+import { useLastSyncedAt } from '@/features/offline/PersistedQueryProvider';
 import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto } from '@/lib/api/schema';
-import { DEFAULT_TIMEZONE, resolveDateFormat } from '@/lib/date/utc';
-import { queryClient } from '@/lib/queryClient';
+import { DEFAULT_TIMEZONE, formatUtcInTimeZone, resolveDateFormat } from '@/lib/date/utc';
 import { queryKeys } from '@/lib/queries/queryKeys';
 
 const MOBILE_NAV_ITEMS = [
@@ -48,10 +51,16 @@ const DESKTOP_NAV_ITEMS = [
 export function AppShell() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
+  const { isOnline } = useOnlineStatus();
+  const lastSyncedAt = useLastSyncedAt();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   const timezone = user?.timezone || DEFAULT_TIMEZONE;
   const dateFormat = resolveDateFormat(user?.dateFormat);
+  const formattedLastSynced = lastSyncedAt
+    ? formatUtcInTimeZone(new Date(lastSyncedAt).toISOString(), timezone, dateFormat)
+    : null;
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -59,7 +68,7 @@ export function AppShell() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (createOpen || event.ctrlKey || event.metaKey || event.altKey) {
+      if (!isOnline || createOpen || event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
       if (event.key.toLowerCase() !== 'n') {
@@ -81,7 +90,7 @@ export function AppShell() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [createOpen]);
+  }, [createOpen, isOnline]);
 
   const handleLogout = async () => {
     await logout();
@@ -92,6 +101,10 @@ export function AppShell() {
     values: ActivityFormValues,
     meta?: ActivityFormSubmitMeta,
   ) => {
+    if (!isOnline) {
+      setCreateError(t('offline.mutationBlocked'));
+      return;
+    }
     setCreateError(null);
     setIsCreating(true);
     try {
@@ -168,8 +181,16 @@ export function AppShell() {
               <div className="text-[11px] text-text-muted truncate">{user.email}</div>
             </div>
           )}
-          <div className="rounded-xl bg-surface-subtle p-3 text-xs text-text-muted">
-            {t('app.timezoneLabel', { timezone })}
+          <div className="rounded-xl bg-surface-subtle p-3 text-xs text-text-muted space-y-1">
+            <div>{t('app.timezoneLabel', { timezone })}</div>
+            {isOnline && formattedLastSynced && (
+              <div
+                data-testid="sidebar-last-synced"
+                className="text-[11px] text-text-muted/90 truncate"
+              >
+                {t('offline.lastUpdated', { date: formattedLastSynced })}
+              </div>
+            )}
           </div>
           <button
             type="button"
@@ -199,18 +220,54 @@ export function AppShell() {
             </button>
             <button
               type="button"
-              title={t('pages.activities.quickCapture.shortcutHint')}
+              disabled={!isOnline}
+              title={
+                isOnline
+                  ? t('pages.activities.quickCapture.shortcutHint')
+                  : t('offline.readOnlyActionHint')
+              }
               onClick={() => {
+                if (!isOnline) return;
                 setCreateError(null);
                 setCreateOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>{t('nav.newActivity')}</span>
             </button>
           </div>
         </header>
+
+        {!isOnline && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="offline-readonly-banner"
+            className="bg-amber-500/15 border-b border-amber-500/40 px-4 lg:px-6 py-2.5 text-amber-900 dark:text-amber-200"
+          >
+            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <div className="flex items-start sm:items-center gap-2 min-w-0">
+                <WifiOff className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
+                <div className="min-w-0">
+                  <span className="font-bold">{t('offline.bannerTitle')}</span>
+                  <span className="text-amber-900/85 dark:text-amber-200/85">
+                    {' '}
+                    — {t('offline.bannerDescription')}
+                  </span>
+                </div>
+              </div>
+              <span
+                data-testid="offline-last-synced"
+                className="shrink-0 rounded-full bg-amber-500/20 border border-amber-500/40 px-2.5 py-0.5 text-xs font-semibold tabular-nums"
+              >
+                {formattedLastSynced
+                  ? t('offline.lastUpdated', { date: formattedLastSynced })
+                  : t('offline.neverSynced')}
+              </span>
+            </div>
+          </div>
+        )}
 
         <main className="flex-1 p-4 lg:p-6 max-w-6xl w-full mx-auto space-y-4">
           {recentCreated && (
