@@ -175,7 +175,7 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # 4. Build (and optionally push) Docker Image
-  #    Enable registry push on main and release tags v* with repo variable DOCKER_PUSH_ENABLED=true
+  #    Enable registry push on main (:main, :<sha>) and release tags v* (:<version>, :<sha>, plus :latest on stable SemVer) with repo variable DOCKER_PUSH_ENABLED=true
   # ---------------------------------------------------------------------------
   docker-build:
     name: Docker Build & Push
@@ -210,11 +210,11 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}/backend
           flavor: |
-            latest=false
+            latest=auto
           tags: |
             type=semver,pattern={{version}}
             type=sha,prefix=,format=long
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=main,enable={{is_default_branch}}
 
       - name: Build backend Docker image
         uses: docker/build-push-action@v6
