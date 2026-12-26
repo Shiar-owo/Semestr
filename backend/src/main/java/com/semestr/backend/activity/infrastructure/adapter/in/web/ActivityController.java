@@ -72,7 +72,7 @@ public class ActivityController {
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Listar actividades propias",
-            description = "Devuelve una página de las actividades activas del usuario autenticado. Todos los filtros son opcionales y, si se omiten, no restringen resultados (§8)."
+            description = "Devuelve una página de las actividades activas del usuario autenticado. Todos los filtros son opcionales y, si se omiten, no restringen resultados (§8). Cuando se envían 'from' y/o 'to', incluye cualquier actividad que se solape con el rango (COALESCE(endDate, dueDate) >= from AND dueDate <= to), cubriendo eventos puntuales, todo el día y rangos multi-día (CA-05)."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Página de actividades obtenida correctamente"),
@@ -99,9 +99,9 @@ public class ActivityController {
             @RequestParam(name = "type", required = false) ActivityType type,
             @Parameter(description = "Filtrar por prioridad")
             @RequestParam(name = "priority", required = false) ActivityPriority priority,
-            @Parameter(description = "Inicio del rango UTC (ISO-8601)")
+            @Parameter(description = "Inicio del rango UTC (ISO-8601). Incluye actividades cuya fecha efectiva de fin (COALESCE(endDate, dueDate)) sea >= from.")
             @RequestParam(name = "from", required = false) Instant from,
-            @Parameter(description = "Fin del rango UTC (ISO-8601)")
+            @Parameter(description = "Fin del rango UTC (ISO-8601). Incluye actividades cuya fecha de entrega/inicio (dueDate) sea <= to.")
             @RequestParam(name = "to", required = false) Instant to,
             @Parameter(description = "Búsqueda case-insensitive en título y descripción")
             @RequestParam(name = "q", required = false) String q,

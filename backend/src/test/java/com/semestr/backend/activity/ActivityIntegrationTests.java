@@ -496,6 +496,161 @@ class ActivityIntegrationTests {
         }
     }
 
+    @Test
+    void filtersActivitiesByCalendarDateRangeIncludingMultiDayAndAllDay_CA05() throws Exception {
+        AuthSession alice = registerAndLogin("Alice Calendario", uniqueEmail("calalice"), "ClaveSegura123");
+        AuthSession bob = registerAndLogin("Bob Calendario", uniqueEmail("calbob"), "ClaveSegura123");
+
+        Instant rangeFrom = Instant.parse("2026-12-01T00:00:00Z");
+        Instant rangeTo = Instant.parse("2026-12-31T23:59:59Z");
+
+        try (var client = HttpClient.newHttpClient()) {
+            UUID activeCourse = createCourse(client, alice.accessToken(), "Cálculo III");
+            UUID archivedCourse = createCourse(client, alice.accessToken(), "Historia Archivada");
+
+            // Excluded: completely before range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Antes del rango",
+                      "dueDate": "2026-11-29T10:00:00Z",
+                      "endDate": "2026-11-30T23:59:59Z"
+                    }
+                    """);
+
+            // Excluded: completely after range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Después del rango",
+                      "dueDate": "2027-01-01T00:00:00Z"
+                    }
+                    """);
+
+            // Included: single-instant timed inside range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Entrega puntual diciembre",
+                      "courseId": "%s",
+                      "dueDate": "2026-12-10T15:00:00Z"
+                    }
+                    """.formatted(activeCourse));
+
+            // Included: all_day inside range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Feriado entrega todo el día",
+                      "dueDate": "2026-12-15T05:00:00Z",
+                      "allDay": true
+                    }
+                    """);
+
+            // Included: starts before range, ends inside range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Cruza inicio del rango",
+                      "dueDate": "2026-11-28T10:00:00Z",
+                      "endDate": "2026-12-02T12:00:00Z"
+                    }
+                    """);
+
+            // Included: starts inside range, ends after range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Cruza fin del rango",
+                      "dueDate": "2026-12-30T09:00:00Z",
+                      "endDate": "2027-01-03T18:00:00Z"
+                    }
+                    """);
+
+            // Included: spans the entire range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Proyecto todo el mes",
+                      "dueDate": "2026-11-20T00:00:00Z",
+                      "endDate": "2027-01-10T23:59:59Z"
+                    }
+                    """);
+
+            // Soft-deleted inside range (must be excluded)
+            HttpResponse<String> deletedCreate = postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Eliminada en diciembre",
+                      "dueDate": "2026-12-12T12:00:00Z"
+                    }
+                    """);
+            String deletedId = objectMapper.readTree(deletedCreate.body()).get("id").asString();
+            assertThat(delete(client, "/api/v1/activities/" + deletedId, alice.accessToken()).statusCode())
+                    .isEqualTo(204);
+
+            // Archived course activity inside range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Entrega curso archivado",
+                      "courseId": "%s",
+                      "dueDate": "2026-12-20T18:00:00Z"
+                    }
+                    """.formatted(archivedCourse));
+            assertThat(patchJson(client, "/api/v1/courses/" + archivedCourse, alice.accessToken(), """
+                    { "archived": true }
+                    """).statusCode()).isEqualTo(200);
+
+            // Other user's activity inside range (CA-04 isolation)
+            postJson(client, "/api/v1/activities", bob.accessToken(), """
+                    {
+                      "title": "Actividad de Bob",
+                      "dueDate": "2026-12-10T15:00:00Z"
+                    }
+                    """);
+
+            // Default (unfiltered include_archived_courses) returns 6 active activities for Alice
+            String rangePath = "/api/v1/activities?from=" + rangeFrom + "&to=" + rangeTo + "&size=50";
+            JsonNode allInRange = objectMapper.readTree(get(client, rangePath, alice.accessToken()).body());
+            assertThat(allInRange.get("totalElements").asLong()).isEqualTo(6);
+            assertThat(extractTitles(allInRange)).containsExactlyInAnyOrder(
+                    "Entrega puntual diciembre",
+                    "Feriado entrega todo el día",
+                    "Cruza inicio del rango",
+                    "Cruza fin del rango",
+                    "Proyecto todo el mes",
+                    "Entrega curso archivado"
+            );
+
+            // include_archived_courses=false excludes archived course (CA-06)
+            JsonNode withoutArchived = objectMapper.readTree(get(
+                    client,
+                    rangePath + "&include_archived_courses=false",
+                    alice.accessToken()
+            ).body());
+            assertThat(withoutArchived.get("totalElements").asLong()).isEqualTo(5);
+            assertThat(extractTitles(withoutArchived)).containsExactlyInAnyOrder(
+                    "Entrega puntual diciembre",
+                    "Feriado entrega todo el día",
+                    "Cruza inicio del rango",
+                    "Cruza fin del rango",
+                    "Proyecto todo el mes"
+            );
+
+            // Verify partial expression index from V7 migration exists in PostgreSQL
+            Integer indexCount = jdbcTemplate.queryForObject(
+                    """
+                    SELECT COUNT(*)
+                    FROM pg_indexes
+                    WHERE tablename = 'activities'
+                      AND indexname = 'idx_activities_user_effective_end_active'
+                    """,
+                    Integer.class
+            );
+            assertThat(indexCount).isEqualTo(1);
+        }
+    }
+
+    private static java.util.List<String> extractTitles(JsonNode pagedResponse) {
+        java.util.List<String> titles = new java.util.ArrayList<>();
+        for (JsonNode item : pagedResponse.get("content")) {
+            titles.add(item.get("title").asString());
+        }
+        return titles;
+    }
+
     private UUID createCourse(HttpClient client, String token, String name) throws Exception {
         HttpResponse<String> res = postJson(client, "/api/v1/courses", token, """
                 { "name": "%s" }
