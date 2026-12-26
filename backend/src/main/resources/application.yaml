@@ -62,3 +62,10 @@ logging:
     com.semestr.backend: INFO
   pattern:
     level: "%5p [req:%X{requestId:-none}] [user:%X{userId:-anon}]"
+
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${SENTRY_ENVIRONMENT:local}
+  release: ${SENTRY_RELEASE:}
+  send-default-pii: false
+  traces-sample-rate: ${SENTRY_TRACES_SAMPLE_RATE:0.0}

@@ -63,3 +63,52 @@ Con los servicios desplegados, ejecuta:
 ```
 
 El script valida HTTPS (`RNF-02`), `/actuator/health` (`UP`), `/v3/api-docs`, `/swagger-ui/index.html`, CORS restringido (`RNF-06`) y el rewrite SPA de Vercel (`/agenda`).
+
+---
+
+## 6. Observabilidad: Sentry, Umami y Healthcheck (`SMTR-40` / `SMTR-118`)
+
+Tanto **Sentry** (registro de errores sin PII) como **Umami** (analítica privada sin cookies) son *opt-in* por variables de entorno: si no se configuran, la app opera con normalidad sin enviar eventos.
+
+### Backend en Render (`backend/`)
+
+Configura en **Render → Environment**:
+
+| Variable | Valor recomendado en staging | Notas |
+|---|---|---|
+| `SENTRY_DSN` | `https://<key>@o<org>.ingest.sentry.io/<project>` | Secreto del proyecto Spring Boot en Sentry. Si queda vacío, Sentry permanece deshabilitado. |
+| `SENTRY_ENVIRONMENT` | `staging` | Ya definido en [render.yaml](../../render.yaml). |
+| `SENTRY_RELEASE` | *(opcional)* SHA o tag | Permite correlacionar regresiones con despliegues. |
+| `SENTRY_TRACES_SAMPLE_RATE` | `0.1` | Muestreo bajo para respetar cuota gratuita. |
+
+> **Privacidad (`RNF-21`):** `SentryPrivacyBeforeSendCallback` descarta excepciones 4xx esperadas, elimina `user`/PII, encabezados `Authorization`/`Cookie`/`X-Api-Key`, cuerpo y query string, y enmascara los tokens ICS (`/api/v1/calendar/[REDACTED].ics`) en URLs, transacciones y breadcrumbs.
+
+### Frontend Web en Vercel (`web/`)
+
+Configura en **Vercel → Settings → Environment Variables** (entorno *Preview* / rama `develop`):
+
+| Variable | Valor recomendado en staging | Notas |
+|---|---|---|
+| `VITE_APP_ENV` | `staging` | Etiqueta de entorno enviada a Sentry. |
+| `VITE_APP_RELEASE` | *(opcional)* SHA o tag | Correlación de errores con despliegue web. |
+| `VITE_SENTRY_DSN` | `https://<key>@o<org>.ingest.sentry.io/<project>` | DSN público del proyecto React en Sentry. |
+| `VITE_SENTRY_TRACES_SAMPLE_RATE` | `0.1` | Muestreo de rendimiento opcional (`0`–`1`). |
+| `VITE_UMAMI_SCRIPT_URL` | `https://cloud.umami.is/script.js` | URL del script de tu instancia Umami Cloud o self-hosted. |
+| `VITE_UMAMI_WEBSITE_ID` | `<uuid-sitio-umami>` | ID del sitio creado en Umami. |
+| `VITE_UMAMI_DOMAINS` | `semestr-git-develop-shiar-owo-s-projects.vercel.app` | *(Opcional)* Restringe la recolección a este dominio. |
+
+> Tras añadir o cambiar variables `VITE_*` en Vercel, ejecuta un **Redeploy** para que queden incorporadas en el bundle de Vite. Umami respeta `Do Not Track` (`navigator.doNotTrack === '1'`).
+
+### Monitoreo de disponibilidad (Healthcheck externo)
+
+Configura un monitor gratuito (por ejemplo, **UptimeRobot** o **Better Stack**) haciendo `GET` cada 5–10 minutos a:
+
+- `https://<tu-servicio-render>.onrender.com/actuator/health` (esperado HTTP `200` con `"status":"UP"`).
+
+### Smoke E2E de Etapa 2
+
+```bash
+./scripts/verify-etapa2-staging.sh \
+  "https://<tu-servicio-render>.onrender.com" \
+  "https://<tu-dominio-vercel>.vercel.app"
+```

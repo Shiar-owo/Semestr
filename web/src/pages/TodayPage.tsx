@@ -36,6 +36,7 @@ import {
   getLocalDateKey,
   resolveDateFormat,
 } from '@/lib/date/utc';
+import { trackEvent } from '@/lib/observability/analytics';
 import { queryKeys } from '@/lib/queries/queryKeys';
 import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
 import { useTodayActivitiesQuery } from '@/lib/queries/useTodayActivitiesQuery';
@@ -99,6 +100,7 @@ export function TodayPage() {
         return;
       }
       setLastCompleted(result.data);
+      trackEvent('activity_completed');
       await invalidateActivities();
     } catch {
       setActionError(t('errors.network'));
@@ -159,6 +161,10 @@ export function TodayPage() {
         return;
       }
       setCreateOpen(false);
+      trackEvent('activity_created', {
+        mode: meta?.quickMode ? 'quick' : 'full',
+        allDay: values.allDay,
+      });
       await invalidateActivities();
     } catch {
       setCreateError(t('errors.network'));

@@ -6,6 +6,7 @@ import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.shared.domain.ResourceNotFoundException;
 import com.semestr.backend.shared.domain.TooManyRequestsException;
 import com.semestr.backend.shared.domain.UnauthorizedException;
+import io.sentry.Sentry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Clock;
@@ -161,6 +162,7 @@ public class GlobalExceptionHandler {
                 LogPathSanitizer.sanitize(request.getRequestURI()),
                 ex
         );
+        Sentry.captureException(ex);
         return build(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "INTERNAL_ERROR",

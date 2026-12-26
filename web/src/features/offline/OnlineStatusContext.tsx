@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { onlineManager } from '@tanstack/react-query';
+import { trackEvent } from '@/lib/observability/analytics';
 
 interface OnlineStatusContextValue {
   isOnline: boolean;
@@ -37,6 +38,7 @@ export function OnlineStatusProvider({ children }: { children: ReactNode }) {
     const handleOffline = () => {
       onlineManager.setOnline(false);
       setIsOnline(false);
+      trackEvent('offline_mode_entered');
     };
 
     window.addEventListener('online', handleOnline);

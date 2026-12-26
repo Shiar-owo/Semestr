@@ -630,7 +630,10 @@
   "errors": {
     "generic": "Ocurrió un error inesperado. Inténtalo nuevamente.",
     "network": "No pudimos conectar con el servidor. Verifica tu conexión.",
-    "unauthorized": "Tu sesión expiró. Inicia sesión nuevamente."
+    "unauthorized": "Tu sesión expiró. Inicia sesión nuevamente.",
+    "boundaryTitle": "Algo salió mal al mostrar esta pantalla",
+    "boundarySubtitle": "Recarga la página para volver a intentarlo. Tus datos guardados siguen seguros.",
+    "boundaryReload": "Recargar página"
   },
   "offline": {
     "bannerTitle": "Sin conexión (solo lectura)",

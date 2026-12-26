@@ -29,6 +29,7 @@ import {
   normalizeActivityStatus,
   resolveDateFormat,
 } from '@/lib/date/utc';
+import { trackEvent } from '@/lib/observability/analytics';
 import { queryKeys } from '@/lib/queries/queryKeys';
 import {
   ActivityNotFoundError,
@@ -155,6 +156,9 @@ export function ActivityDetailPage() {
       if (result.error || !result.data) {
         setActionError(parseApiError(result.error, t('errors.generic')));
         return;
+      }
+      if (!isCompleted) {
+        trackEvent('activity_completed');
       }
       queryClient.setQueryData(queryKeys.activityDetail(activity.id), result.data);
       void queryClient.invalidateQueries({

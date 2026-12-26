@@ -18,6 +18,7 @@ import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { CourseDto } from '@/lib/api/schema';
 import type { CourseActivityDeletionAction } from '@/lib/api/types';
+import { trackEvent } from '@/lib/observability/analytics';
 import { queryKeys } from '@/lib/queries/queryKeys';
 import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
 
@@ -148,6 +149,7 @@ export function CoursesPage() {
         if (activeTab !== 'active') {
           setActiveTab('active');
         }
+        trackEvent('course_created');
         setStatusMessage(t('pages.courses.createdSuccess'));
       }
       closeFormModal();

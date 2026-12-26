@@ -9,6 +9,7 @@ import { registerSchema, type RegisterFormValues } from '@/features/auth/registe
 import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { RegisterResponseDto } from '@/lib/api/schema';
+import { trackEvent } from '@/lib/observability/analytics';
 
 export function RegisterPage() {
   const { t } = useTranslation();
@@ -50,6 +51,7 @@ export function RegisterPage() {
       }
 
       setCreatedAccount(data);
+      trackEvent('auth_register_completed');
     } catch {
       setSubmitError(t('errors.network'));
     }
