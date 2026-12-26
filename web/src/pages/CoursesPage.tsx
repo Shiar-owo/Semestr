@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Archive,
   ArchiveRestore,
@@ -12,9 +13,13 @@ import {
 import { useTranslation } from 'react-i18next';
 import { CourseFormModal } from '@/features/courses/CourseFormModal';
 import type { CourseFormValues } from '@/features/courses/courseSchema';
+import { OfflineUncachedCard } from '@/features/offline/OfflineUncachedCard';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { CourseDto } from '@/lib/api/schema';
 import type { CourseActivityDeletionAction } from '@/lib/api/types';
+import { queryKeys } from '@/lib/queries/queryKeys';
+import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
 
 type CourseTab = 'active' | 'archived';
 
@@ -29,10 +34,19 @@ function toOptionalPayloadValue(value: string): string | null {
 
 export function CoursesPage() {
   const { t } = useTranslation();
+  const { isOnline } = useOnlineStatus();
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<CourseTab>('active');
-  const [courses, setCourses] = useState<CourseDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const isArchivedTab = activeTab === 'archived';
+  const coursesQuery = useCoursesQuery({ archived: isArchivedTab });
+  const courses = coursesQuery.data ?? [];
+  const showUncachedOffline = !isOnline && !coursesQuery.data && coursesQuery.isPending;
+  const loading = !showUncachedOffline && coursesQuery.isLoading;
+  const loadError =
+    !showUncachedOffline && coursesQuery.isError
+      ? coursesQuery.error.message || t('pages.courses.loadError')
+      : null;
+
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [togglingCourseId, setTogglingCourseId] = useState<string | null>(null);
@@ -48,33 +62,6 @@ export function CoursesPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const loadCourses = useCallback(
-    async (tab: CourseTab) => {
-      setLoading(true);
-      setLoadError(null);
-      setActionError(null);
-      try {
-        const { data, error } = await apiClient.GET('/courses', {
-          params: { query: { archived: tab === 'archived' } },
-        });
-        if (error || !data) {
-          setLoadError(parseApiError(error, t('pages.courses.loadError')));
-          return;
-        }
-        setCourses(sortCourses(data));
-      } catch {
-        setLoadError(t('errors.network'));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [t],
-  );
-
-  useEffect(() => {
-    void loadCourses(activeTab);
-  }, [activeTab, loadCourses]);
-
   const handleTabChange = (nextTab: CourseTab) => {
     if (nextTab === activeTab) {
       return;
@@ -85,6 +72,10 @@ export function CoursesPage() {
   };
 
   const openCreateModal = () => {
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
+      return;
+    }
     setEditingCourse(null);
     setFormError(null);
     setStatusMessage(null);
@@ -93,6 +84,10 @@ export function CoursesPage() {
   };
 
   const openEditModal = (course: CourseDto) => {
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
+      return;
+    }
     setEditingCourse(course);
     setFormError(null);
     setStatusMessage(null);
@@ -107,6 +102,10 @@ export function CoursesPage() {
   };
 
   const handleSaveCourse = async (values: CourseFormValues) => {
+    if (!isOnline) {
+      setFormError(t('offline.mutationBlocked'));
+      return;
+    }
     setFormError(null);
     setIsSubmitting(true);
 
@@ -129,9 +128,10 @@ export function CoursesPage() {
           setFormError(parseApiError(error, t('errors.generic')));
           return;
         }
-        setCourses((prev) =>
-          sortCourses(prev.map((item) => (item.id === data.id ? data : item))),
+        queryClient.setQueryData<CourseDto[]>(queryKeys.courses(isArchivedTab), (prev) =>
+          sortCourses((prev ?? []).map((item) => (item.id === data.id ? data : item))),
         );
+        queryClient.setQueryData(queryKeys.courseDetail(data.id), data);
         setStatusMessage(t('pages.courses.updatedSuccess'));
       } else {
         const { data, error } = await apiClient.POST('/courses', {
@@ -141,9 +141,11 @@ export function CoursesPage() {
           setFormError(parseApiError(error, t('errors.generic')));
           return;
         }
-        if (activeTab === 'active') {
-          setCourses((prev) => sortCourses([...prev, data]));
-        } else {
+        queryClient.setQueryData<CourseDto[]>(queryKeys.courses(false), (prev) =>
+          sortCourses([...(prev ?? []), data]),
+        );
+        queryClient.setQueryData(queryKeys.courseDetail(data.id), data);
+        if (activeTab !== 'active') {
           setActiveTab('active');
         }
         setStatusMessage(t('pages.courses.createdSuccess'));
@@ -157,6 +159,10 @@ export function CoursesPage() {
   };
 
   const handleToggleArchive = async (course: CourseDto) => {
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
+      return;
+    }
     const nextArchived = !course.archived;
     setActionError(null);
     setStatusMessage(null);
@@ -171,7 +177,11 @@ export function CoursesPage() {
         setActionError(parseApiError(error, t('errors.generic')));
         return;
       }
-      setCourses((prev) => prev.filter((item) => item.id !== course.id));
+      queryClient.setQueryData<CourseDto[]>(queryKeys.courses(isArchivedTab), (prev) =>
+        (prev ?? []).filter((item) => item.id !== course.id),
+      );
+      void queryClient.invalidateQueries({ queryKey: queryKeys.courses(nextArchived) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
       setStatusMessage(
         nextArchived ? t('pages.courses.archivedSuccess') : t('pages.courses.restoredSuccess'),
       );
@@ -183,6 +193,10 @@ export function CoursesPage() {
   };
 
   const openDeleteModal = (course: CourseDto) => {
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
+      return;
+    }
     setDeletingCourse(course);
     setDeleteActivityAction('UNLINK');
     setDeleteError(null);
@@ -199,6 +213,10 @@ export function CoursesPage() {
     if (!deletingCourse) {
       return;
     }
+    if (!isOnline) {
+      setDeleteError(t('offline.mutationBlocked'));
+      return;
+    }
     setDeleteError(null);
     setIsDeleting(true);
 
@@ -213,7 +231,11 @@ export function CoursesPage() {
         setDeleteError(parseApiError(error, t('errors.generic')));
         return;
       }
-      setCourses((prev) => prev.filter((item) => item.id !== deletingCourse.id));
+      queryClient.setQueryData<CourseDto[]>(queryKeys.courses(isArchivedTab), (prev) =>
+        (prev ?? []).filter((item) => item.id !== deletingCourse.id),
+      );
+      queryClient.removeQueries({ queryKey: queryKeys.courseDetail(deletingCourse.id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
       setStatusMessage(t('pages.courses.deletedSuccess'));
       closeDeleteModal();
     } catch {
@@ -232,8 +254,10 @@ export function CoursesPage() {
         </div>
         <button
           type="button"
+          disabled={!isOnline}
+          title={isOnline ? undefined : t('offline.readOnlyActionHint')}
           onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>{t('pages.courses.newCourse')}</span>
@@ -285,7 +309,9 @@ export function CoursesPage() {
         </div>
       )}
 
-      {loading ? (
+      {showUncachedOffline ? (
+        <OfflineUncachedCard />
+      ) : loading ? (
         <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 text-sm text-text-secondary">
           {t('pages.courses.loading')}
         </div>
@@ -297,7 +323,7 @@ export function CoursesPage() {
           <p className="text-sm text-status-overdue">{loadError}</p>
           <button
             type="button"
-            onClick={() => void loadCourses(activeTab)}
+            onClick={() => void coursesQuery.refetch()}
             className="rounded-xl border border-status-overdue-border bg-surface-card px-3.5 py-2 text-xs font-semibold text-status-overdue hover:bg-surface-subtle cursor-pointer"
           >
             {t('pages.courses.retry')}
@@ -327,8 +353,10 @@ export function CoursesPage() {
           {activeTab === 'active' && (
             <button
               type="button"
+              disabled={!isOnline}
+              title={isOnline ? undefined : t('offline.readOnlyActionHint')}
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>{t('pages.courses.emptyCta')}</span>
@@ -390,14 +418,15 @@ export function CoursesPage() {
                 <div className="mt-auto pt-3 border-t border-border-subtle flex flex-wrap items-center justify-end gap-2">
                   <button
                     type="button"
-                    disabled={togglingCourseId === course.id}
+                    disabled={togglingCourseId === course.id || !isOnline}
+                    title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                     onClick={() => void handleToggleArchive(course)}
                     aria-label={
                       course.archived
                         ? t('pages.courses.restoreCourseAria', { name: course.name })
                         : t('pages.courses.archiveCourseAria', { name: course.name })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-subtle hover:text-text-primary disabled:opacity-60 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-subtle hover:text-text-primary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {course.archived ? (
                       <>
@@ -413,18 +442,22 @@ export function CoursesPage() {
                   </button>
                   <button
                     type="button"
+                    disabled={!isOnline}
+                    title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                     onClick={() => openEditModal(course)}
                     aria-label={t('pages.courses.editCourseAria', { name: course.name })}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-subtle hover:text-text-primary cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-subtle hover:text-text-primary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                     <span>{t('pages.courses.edit')}</span>
                   </button>
                   <button
                     type="button"
+                    disabled={!isOnline}
+                    title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                     onClick={() => openDeleteModal(course)}
                     aria-label={t('pages.courses.deleteCourseAria', { name: course.name })}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-status-overdue-border px-3 py-1.5 text-xs font-semibold text-status-overdue hover:bg-status-overdue-bg cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-status-overdue-border px-3 py-1.5 text-xs font-semibold text-status-overdue hover:bg-status-overdue-bg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{t('pages.courses.delete')}</span>

@@ -1,11 +1,13 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { appRoutes } from '@/app/router';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { apiClient } from '@/lib/api/client';
 import type { CourseDto } from '@/lib/api/schema';
+import { createTestQueryClient } from '@/test/queryTestUtils';
 
 const SAMPLE_COURSES: CourseDto[] = [
   {
@@ -55,9 +57,11 @@ function renderCoursesPage() {
     initialEntries: ['/courses'],
   });
   return render(
-    <AuthProvider>
-      <RouterProvider router={memoryRouter} />
-    </AuthProvider>,
+    <QueryClientProvider client={createTestQueryClient()}>
+      <AuthProvider>
+        <RouterProvider router={memoryRouter} />
+      </AuthProvider>
+    </QueryClientProvider>,
   );
 }
 

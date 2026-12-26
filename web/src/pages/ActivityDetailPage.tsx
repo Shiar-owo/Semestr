@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Bell,
@@ -18,8 +19,9 @@ import {
   formatActivitySchedule,
 } from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
+import { OfflineUncachedCard } from '@/features/offline/OfflineUncachedCard';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
-import type { ActivityDto, CourseDto } from '@/lib/api/schema';
 import {
   DEFAULT_TIMEZONE,
   formatUtcInTimeZone,
@@ -27,21 +29,37 @@ import {
   normalizeActivityStatus,
   resolveDateFormat,
 } from '@/lib/date/utc';
+import { queryKeys } from '@/lib/queries/queryKeys';
+import {
+  ActivityNotFoundError,
+  useActivityDetailQuery,
+} from '@/lib/queries/useActivityDetailQuery';
+import { useCourseDetailQuery } from '@/lib/queries/useCourseDetailQuery';
 
 export function ActivityDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { isOnline } = useOnlineStatus();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
   const dateFormat = resolveDateFormat(user?.dateFormat);
 
-  const [activity, setActivity] = useState<ActivityDto | null>(null);
-  const [course, setCourse] = useState<CourseDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const activityQuery = useActivityDetailQuery(id);
+  const activity = activityQuery.data ?? null;
+  const courseQuery = useCourseDetailQuery(activity?.courseId);
+  const course = courseQuery.data ?? null;
+
+  const showUncachedOffline = !isOnline && !activity && activityQuery.isPending;
+  const notFound = !id || activityQuery.error instanceof ActivityNotFoundError;
+  const loading = !showUncachedOffline && !activity && activityQuery.isLoading;
+  const loadError =
+    !showUncachedOffline && activityQuery.isError && !notFound
+      ? activityQuery.error.message || t('pages.activities.detail.loadError')
+      : null;
+
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const [editOpen, setEditOpen] = useState(false);
@@ -54,58 +72,12 @@ export function ActivityDetailPage() {
   const [isTogglingStatus, setIsTogglingStatus] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const loadCourse = useCallback(async (courseId: string | null | undefined) => {
-    if (!courseId) {
-      setCourse(null);
-      return;
-    }
-    try {
-      const { data } = await apiClient.GET('/courses/{id}', {
-        params: { path: { id: courseId } },
-      });
-      setCourse(data ?? null);
-    } catch {
-      setCourse(null);
-    }
-  }, []);
-
-  const loadActivity = useCallback(async () => {
-    if (!id) {
-      setNotFound(true);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setNotFound(false);
-    setLoadError(null);
-    try {
-      const { data, error, response } = await apiClient.GET('/activities/{id}', {
-        params: { path: { id } },
-      });
-      if (response.status === 404) {
-        setNotFound(true);
-        setActivity(null);
-        return;
-      }
-      if (error || !data) {
-        setLoadError(parseApiError(error, t('pages.activities.detail.loadError')));
-        return;
-      }
-      setActivity(data);
-      await loadCourse(data.courseId);
-    } catch {
-      setLoadError(t('errors.network'));
-    } finally {
-      setLoading(false);
-    }
-  }, [id, loadCourse, t]);
-
-  useEffect(() => {
-    void loadActivity();
-  }, [loadActivity]);
-
   const handleSaveEdit = async (values: ActivityFormValues) => {
     if (!activity) {
+      return;
+    }
+    if (!isOnline) {
+      setFormError(t('offline.mutationBlocked'));
       return;
     }
     setFormError(null);
@@ -119,8 +91,10 @@ export function ActivityDetailPage() {
         setFormError(parseApiError(error, t('errors.generic')));
         return;
       }
-      setActivity(data);
-      await loadCourse(data.courseId);
+      queryClient.setQueryData(queryKeys.activityDetail(activity.id), data);
+      void queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === 'activities' && query.queryKey[1] !== 'detail',
+      });
       setStatusMessage(t('pages.activities.updatedSuccess'));
       setEditOpen(false);
     } catch {
@@ -134,6 +108,10 @@ export function ActivityDetailPage() {
     if (!activity) {
       return;
     }
+    if (!isOnline) {
+      setDeleteError(t('offline.mutationBlocked'));
+      return;
+    }
     setDeleteError(null);
     setIsDeleting(true);
     try {
@@ -144,6 +122,8 @@ export function ActivityDetailPage() {
         setDeleteError(parseApiError(error, t('errors.generic')));
         return;
       }
+      queryClient.removeQueries({ queryKey: queryKeys.activityDetail(activity.id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
       navigate('/agenda', { replace: true });
     } catch {
       setDeleteError(t('errors.network'));
@@ -154,6 +134,10 @@ export function ActivityDetailPage() {
 
   const handleToggleStatus = async () => {
     if (!activity) {
+      return;
+    }
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
       return;
     }
     const isCompleted = normalizeActivityStatus(activity.status) === 'COMPLETADA';
@@ -172,7 +156,10 @@ export function ActivityDetailPage() {
         setActionError(parseApiError(result.error, t('errors.generic')));
         return;
       }
-      setActivity(result.data);
+      queryClient.setQueryData(queryKeys.activityDetail(activity.id), result.data);
+      void queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === 'activities' && query.queryKey[1] !== 'detail',
+      });
       setStatusMessage(
         isCompleted
           ? t('pages.activities.reopenedSuccess')
@@ -196,6 +183,21 @@ export function ActivityDetailPage() {
     }
     return t('pages.profile.reminderCustomMinutes', { count: minutes });
   };
+
+  if (showUncachedOffline) {
+    return (
+      <section className="space-y-4">
+        <Link
+          to="/agenda"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-text-secondary hover:text-text-primary"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>{t('pages.activities.backToAgenda')}</span>
+        </Link>
+        <OfflineUncachedCard />
+      </section>
+    );
+  }
 
   if (loading) {
     return (
@@ -265,9 +267,10 @@ export function ActivityDetailPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={isTogglingStatus}
+            disabled={isTogglingStatus || !isOnline}
+            title={isOnline ? undefined : t('offline.readOnlyActionHint')}
             onClick={() => void handleToggleStatus()}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer disabled:opacity-60 ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
               isCompleted
                 ? 'border border-border-subtle bg-surface-card hover:bg-surface-subtle'
                 : 'bg-emerald-600 hover:bg-emerald-700 text-white'
@@ -290,23 +293,29 @@ export function ActivityDetailPage() {
           </button>
           <button
             type="button"
+            disabled={!isOnline}
+            title={isOnline ? undefined : t('offline.readOnlyActionHint')}
             onClick={() => {
+              if (!isOnline) return;
               setFormError(null);
               setStatusMessage(null);
               setEditOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3.5 py-2 text-sm font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-2 text-sm font-semibold cursor-pointer"
           >
             <Pencil className="w-4 h-4" />
             <span>{t('pages.activities.edit')}</span>
           </button>
           <button
             type="button"
+            disabled={!isOnline}
+            title={isOnline ? undefined : t('offline.readOnlyActionHint')}
             onClick={() => {
+              if (!isOnline) return;
               setDeleteError(null);
               setConfirmDeleteOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-status-overdue-border bg-status-overdue-bg text-status-overdue hover:opacity-90 px-3.5 py-2 text-sm font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-status-overdue-border bg-status-overdue-bg text-status-overdue hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-2 text-sm font-semibold cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
             <span>{t('pages.activities.delete')}</span>

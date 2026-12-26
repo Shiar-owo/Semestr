@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { appRoutes } from '@/app/router';
@@ -7,6 +8,7 @@ import { AuthProvider } from '@/features/auth/AuthContext';
 import { ThemeProvider } from '@/features/theme/ThemeContext';
 import { apiClient } from '@/lib/api/client';
 import type { UserProfileDto } from '@/lib/api/schema';
+import { createTestQueryClient } from '@/test/queryTestUtils';
 
 const BASE_USER: UserProfileDto = {
   id: '11111111-1111-1111-1111-111111111111',
@@ -37,9 +39,11 @@ function renderProfilePage() {
   });
   return render(
     <ThemeProvider>
-      <AuthProvider>
-        <RouterProvider router={memoryRouter} />
-      </AuthProvider>
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={memoryRouter} />
+        </AuthProvider>
+      </QueryClientProvider>
     </ThemeProvider>,
   );
 }

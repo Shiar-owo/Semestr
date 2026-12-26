@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestQueryClient } from '@/test/queryTestUtils';
 import { QuickCaptureBar } from './QuickCaptureBar';
 import '@/i18n';
 
@@ -53,9 +55,11 @@ describe('QuickCaptureBar (ACT-10)', () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter>
-        <QuickCaptureBar />
-      </MemoryRouter>,
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter>
+          <QuickCaptureBar />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     expect(screen.getByText('Agregar actividad rápida')).toBeInTheDocument();
@@ -91,9 +95,11 @@ describe('QuickCaptureBar (ACT-10)', () => {
   it('shows validation error when title is empty', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter>
-        <QuickCaptureBar />
-      </MemoryRouter>,
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter>
+          <QuickCaptureBar />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     await user.click(screen.getByRole('button', { name: 'Agregar actividad' }));

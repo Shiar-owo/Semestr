@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestQueryClient } from '@/test/queryTestUtils';
 import { ActivityDetailPage } from './ActivityDetailPage';
 import '@/i18n';
 
@@ -39,7 +41,11 @@ function renderDetail(id = 'act-1') {
     ],
     { initialEntries: [`/activities/${id}`] },
   );
-  return render(<RouterProvider router={router} />);
+  return render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
 }
 
 describe('ActivityDetailPage', () => {
@@ -104,7 +110,7 @@ describe('ActivityDetailPage', () => {
     renderDetail();
 
     expect(await screen.findByRole('heading', { name: 'Práctica calificada 2' })).toBeInTheDocument();
-    expect(screen.getByText('Cálculo II')).toBeInTheDocument();
+    expect(await screen.findByText('Cálculo II')).toBeInTheDocument();
     expect(screen.getByText('Capítulos 4 y 5')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Editar' }));

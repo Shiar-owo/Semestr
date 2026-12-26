@@ -1,16 +1,34 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   apiClient,
+  OFFLINE_MUTATION_ERROR_MESSAGE,
   setAccessTokenProvider,
   setRefreshSessionHandler,
   setUnauthorizedHandler,
 } from './client';
+
+const ORIGINAL_ON_LINE_DESCRIPTOR = Object.getOwnPropertyDescriptor(
+  window.navigator,
+  'onLine',
+);
+
+function setNavigatorOnline(value: boolean) {
+  Object.defineProperty(window.navigator, 'onLine', {
+    configurable: true,
+    get: () => value,
+  });
+}
 
 describe('apiClient auto-refresh interceptor', () => {
   afterEach(() => {
     setAccessTokenProvider(() => null);
     setRefreshSessionHandler(null);
     setUnauthorizedHandler(null);
+    if (ORIGINAL_ON_LINE_DESCRIPTOR) {
+      Object.defineProperty(window.navigator, 'onLine', ORIGINAL_ON_LINE_DESCRIPTOR);
+    } else {
+      Reflect.deleteProperty(window.navigator, 'onLine');
+    }
     vi.restoreAllMocks();
   });
 
@@ -81,5 +99,42 @@ describe('apiClient auto-refresh interceptor', () => {
 
     expect(response.status).toBe(401);
     expect(refreshHandler).not.toHaveBeenCalled();
+  });
+
+  it('blocks non-auth mutations when browser is offline without invoking fetch', async () => {
+    setNavigatorOnline(false);
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    const { error, response } = await apiClient.POST('/activities', {
+      body: {
+        title: 'Tarea sin red',
+        dueDate: '2026-12-30T23:59:00Z',
+      },
+    });
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(response.status).toBe(503);
+    expect(error).toMatchObject({
+      status: 503,
+      error: 'OFFLINE_READ_ONLY',
+      message: OFFLINE_MUTATION_ERROR_MESSAGE,
+    });
+  });
+
+  it('does not trigger refresh or unauthorizedHandler on 401 while offline', async () => {
+    setNavigatorOnline(false);
+    setAccessTokenProvider(() => 'expired-token');
+    const refreshHandler = vi.fn().mockResolvedValue('fresh-token');
+    const unauthorizedHandler = vi.fn();
+    setRefreshSessionHandler(refreshHandler);
+    setUnauthorizedHandler(unauthorizedHandler);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 401 }));
+
+    const { response } = await apiClient.GET('/users/me');
+
+    expect(response.status).toBe(401);
+    expect(refreshHandler).not.toHaveBeenCalled();
+    expect(unauthorizedHandler).not.toHaveBeenCalled();
   });
 });
