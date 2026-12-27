@@ -467,29 +467,36 @@
       "badge": "Agenda académica para educación superior y posgrado",
       "titleStart": "Tu semestre entero,",
       "titleAccent": "en claro y sin caos.",
-      "subtitle": "Centraliza tareas, exámenes y entregas en una sola agenda con vista Hoy, calendario por curso, enlace ICS privado y lectura sin conexión.",
+      "subtitle": "Reúne tus tareas, exámenes y entregas en una sola agenda. Mira qué vence hoy, organiza cada curso por color, lleva tus fechas a Google Calendar u Outlook y consulta tu semana incluso sin internet.",
       "primaryCta": "Crear cuenta gratis",
       "secondaryCta": "Iniciar sesión",
       "exploreCta": "Explorar vista previa",
       "goToAppCta": "Ir a mi agenda",
-      "levelsLabel": "Pensado para estudiantes de:"
+      "levelsLabel": "Pensado para estudiantes de:",
+      "levels": {
+        "university": "Universidad",
+        "institute": "Instituto",
+        "masters": "Maestría",
+        "doctorate": "Doctorado",
+        "continuing": "Posgrado y cursos"
+      }
     },
     "preview": {
       "eyebrow": "Conoce el espacio de trabajo",
       "title": "Diseñado para ver qué vence hoy en segundos",
-      "subtitle": "Cambia entre las vistas clave del MVP antes de crear tu cuenta. Datos de ejemplo ilustrativos.",
+      "subtitle": "Explora cómo se organiza tu semana en Semestr antes de crear tu cuenta.",
       "windowUrl": "semestr.app",
       "tabsAria": "Vistas previas de Semestr",
       "tabs": {
         "today": "Hoy",
         "calendar": "Calendario",
-        "sync": "ICS y sin conexión"
+        "sync": "Sincronización y sin internet"
       },
       "today": {
         "heading": "Hoy",
-        "dateLabel": "Viernes, 26 dic. 2026 · America/Lima",
-        "quickCapturePlaceholder": "Agregar actividad rápida (Ej. Informe de laboratorio)",
-        "quickCaptureHint": "Atajo: N",
+        "dateLabel": "Viernes, 26 dic. 2026 · Hora local",
+        "quickCapturePlaceholder": "Anota una entrega rápida (Ej. Informe de laboratorio)",
+        "quickCaptureHint": "Registro rápido",
         "kpis": {
           "overdue": "Atrasadas",
           "today": "Para hoy",
@@ -532,46 +539,47 @@
         "panelTime": "14:00 – 16:00"
       },
       "sync": {
-        "icsTitle": "Calendario externo (ICS)",
-        "icsStatus": "Enlace activo",
-        "icsSubtitle": "Suscribe tus entregas pendientes en solo lectura desde Google Calendar, Outlook o Apple Calendar.",
-        "icsUrlLabel": "URL privada de suscripción",
-        "icsUrlMask": "https://api.semestr.app/api/v1/calendar/••••••••.ics",
-        "icsRegenerate": "Regenerable",
-        "icsRevoke": "Revocable",
-        "offlineBannerTitle": "Sin conexión (solo lectura)",
+        "icsTitle": "Conecta tu calendario favorito",
+        "icsStatus": "Conectado",
+        "icsSubtitle": "Ve tus entregas pendientes automáticamente en Google Calendar, Outlook o Apple Calendar sin duplicar fechas a mano.",
+        "icsUrlLabel": "Enlace privado de tu calendario",
+        "icsUrlMask": "semestr.app/calendario/••••••••",
+        "icsRegenerate": "Cambiar enlace",
+        "icsRevoke": "Desactivar",
+        "offlineBannerTitle": "Sin internet · Modo consulta",
         "offlineTimestamp": "Última actualización: 26 dic. 2026, 17:04",
-        "offlineSubtitle": "Reabre tu última agenda guardada incluso sin internet. Las ediciones se bloquean hasta recuperar conexión para evitar conflictos."
+        "offlineSubtitle": "Abre tu última agenda guardada en el aula, el bus o sin señal. Cuando vuelvas a tener internet, todo se actualiza solo.",
+        "offlinePrivacyNote": "Al cerrar sesión se borra toda copia en este navegador"
       }
     },
     "features": {
-      "eyebrow": "Todo lo esencial del MVP",
-      "title": "Menos fricción administrativa, más foco en estudiar",
-      "subtitle": "Cada herramienta responde a un problema real de quienes llevan múltiples cursos y fechas límite simultáneas.",
+      "eyebrow": "Todo lo que necesitas cada semana",
+      "title": "Menos tiempo organizando, más foco en estudiar",
+      "subtitle": "Pensado para el ritmo real de quienes llevan varios cursos, prácticas y entregas a la vez.",
       "items": {
         "today": {
-          "title": "Vista Hoy y resumen semanal",
-          "description": "Abre directo en lo urgente: entregas atrasadas, pendientes de hoy y tu progreso de la semana en una sola pantalla."
+          "title": "Empieza el día con claridad",
+          "description": "Al abrir Semestr ves primero lo urgente: tus entregas de hoy, lo que quedó atrasado y cuánto avanzaste en la semana."
         },
         "quickCapture": {
-          "title": "Captura rápida con atajo N",
-          "description": "Registra una tarea o examen en segundos desde cualquier vista indicando solo título y fecha de entrega."
+          "title": "Anota entregas en segundos",
+          "description": "Agrega una tarea o examen apenas lo anuncie tu profesor: solo escribe el título y la fecha, o pulsa la tecla N desde tu computadora."
         },
         "calendar": {
-          "title": "Calendario por color de curso",
-          "description": "Alterna entre vista mensual, semanal o diaria con diferenciación visual por curso y panel lateral de detalle."
+          "title": "Calendario visual por curso",
+          "description": "Cambia entre mes, semana o día, identifica cada materia por su color y revisa los detalles de cualquier entrega sin salir del calendario."
         },
         "ics": {
-          "title": "Enlace ICS privado",
-          "description": "Conecta Semestr a Google Calendar, Outlook o Apple Calendar mediante un token secreto de solo lectura revocable al instante."
+          "title": "Sincroniza con tu calendario favorito",
+          "description": "Lleva tus entregas a Google Calendar, Outlook o Apple Calendar con un enlace privado que puedes renovar o desactivar cuando quieras."
         },
         "offline": {
-          "title": "Caché de lectura sin conexión",
-          "description": "Consulta la última agenda guardada aunque pierdas señal, con hora de actualización visible y protección de solo lectura."
+          "title": "Consulta tu agenda sin internet",
+          "description": "¿Te quedaste sin señal en el aula o en el transporte? Igual puedes abrir tu última agenda guardada y ver cuándo se actualizó por última vez."
         },
         "timezone": {
-          "title": "Zona horaria exacta (UTC)",
-          "description": "Las fechas se almacenan en UTC y se evalúan en tu zona horaria configurada para que ninguna entrega cambie de día."
+          "title": "Fechas siempre en tu hora local",
+          "description": "Configura tu ciudad y formato de fecha preferido para que tus entregas y plazos de todo el día coincidan siempre con tu reloj."
         }
       }
     },
@@ -581,43 +589,43 @@
       "items": {
         "one": {
           "number": "01",
-          "title": "Crea tus cursos con color",
-          "description": "Registra cada asignatura, código, profesor y período informativo para distinguir tus entregas al instante."
+          "title": "Agrega tus cursos",
+          "description": "Elige un color para cada materia y anota su código, profesor o ciclo para reconocer tus entregas de un vistazo."
         },
         "two": {
           "number": "02",
-          "title": "Registra entregas en segundos",
-          "description": "Usa la barra de captura rápida o el atajo N. Elige hora exacta, rango horario o todo el día."
+          "title": "Anota tus tareas y exámenes",
+          "description": "Registra cada entrega con fecha y hora exacta, horario de inicio y fin (ideal para exámenes) o para todo el día."
         },
         "three": {
           "number": "03",
-          "title": "Revisa Hoy o suscríbete por ICS",
-          "description": "Empieza el día con prioridades claras, mira el calendario completo y lleva tus fechas a tu calendario favorito."
+          "title": "Mantén tu semana al día",
+          "description": "Abre tu vista de Hoy cada mañana, revisa tu calendario completo y, si lo prefieres, míralo también en Google Calendar u Outlook."
         }
       }
     },
     "privacy": {
       "eyebrow": "Privacidad y control",
       "title": "Tus datos académicos son solo tuyos",
-      "subtitle": "Diseñado desde la arquitectura con aislamiento por cuenta y prácticas seguras de autenticación.",
+      "subtitle": "Pensado para cuidar tu información personal desde el primer día.",
       "items": {
         "isolation": {
-          "title": "Aislamiento estricto por usuario",
-          "description": "Cada curso, actividad y caché local pertenece exclusivamente a tu cuenta y se purga del navegador al cerrar sesión."
+          "title": "Tu espacio es solo tuyo",
+          "description": "Solo tú puedes ver tus cursos y entregas. Además, si usas una computadora compartida, al cerrar sesión se borra toda copia guardada en ese navegador."
         },
         "security": {
-          "title": "Sesiones y enlaces protegidos",
-          "description": "Contraseñas con hash seguro, tokens de acceso cortos, refresh tokens rotativos y enlace ICS guardado como hash revocable."
+          "title": "Cuenta siempre protegida",
+          "description": "Tu contraseña se guarda cifrada, tu sesión se protege automáticamente y puedes desactivar el enlace con otros calendarios en un clic si ya no lo necesitas."
         },
         "noTracking": {
-          "title": "Sin publicidad ni rastreo invasivo",
-          "description": "Tus entregas, correos y calendarios no se comparten con terceros ni se usan para anuncios."
+          "title": "Sin anuncios ni venta de datos",
+          "description": "No mostramos publicidad ni compartimos tus entregas, correos o calendarios con terceros."
         }
       }
     },
     "finalCta": {
-      "title": "Organiza tu próximo semestre desde hoy",
-      "subtitle": "Crea tu cuenta gratuita y empieza con tus cursos y entregas actuales en cuestión de minutos.",
+      "title": "Empieza tu semestre con todo bajo control",
+      "subtitle": "Crea tu cuenta gratis y organiza tus cursos y entregas en menos de dos minutos.",
       "primaryCta": "Crear cuenta gratis",
       "secondaryCta": "Ya tengo cuenta",
       "goToAppCta": "Ir a mi agenda"

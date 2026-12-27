@@ -16,7 +16,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { LandingProductPreview } from '@/features/landing/LandingProductPreview';
 import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 
-const EDUCATION_LEVELS = ['UNIVERSIDAD', 'INSTITUTO', 'MAESTRIA', 'DOCTORADO', 'OTRO'] as const;
+const LANDING_LEVEL_KEYS = ['university', 'institute', 'masters', 'doctorate', 'continuing'] as const;
 
 const FEATURES = [
   { key: 'today', icon: CheckSquare },
@@ -154,12 +154,12 @@ export function LandingPage() {
             <div className="pt-6 space-y-2.5">
               <p className="text-xs font-medium text-text-muted">{t('landing.hero.levelsLabel')}</p>
               <div className="flex flex-wrap items-center justify-center gap-2">
-                {EDUCATION_LEVELS.map((level) => (
+                {LANDING_LEVEL_KEYS.map((level) => (
                   <span
                     key={level}
                     className="rounded-full border border-border-subtle bg-surface-card/90 px-3 py-1 text-xs font-medium text-text-secondary"
                   >
-                    {t(`educationLevel.${level}`)}
+                    {t(`landing.hero.levels.${level}`)}
                   </span>
                 ))}
               </div>

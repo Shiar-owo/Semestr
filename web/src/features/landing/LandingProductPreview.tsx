@@ -385,7 +385,7 @@ export function LandingProductPreview() {
                 </p>
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-status-done">
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t('landing.privacy.items.isolation.title')}</span>
+                  <span>{t('landing.preview.sync.offlinePrivacyNote')}</span>
                 </div>
               </div>
             </div>

@@ -84,7 +84,7 @@ describe('LandingPage & smart routing (VIS-12, CA-15, CA-09)', () => {
     renderAt('/');
 
     expect(await screen.findByRole('heading', { name: /Tu semestre entero/i })).toBeInTheDocument();
-    expect(screen.getByText('Vista Hoy y resumen semanal')).toBeInTheDocument();
+    expect(screen.getByText('Empieza el día con claridad')).toBeInTheDocument();
     expect(screen.getByText('Tus datos académicos son solo tuyos')).toBeInTheDocument();
 
     const registerLinks = screen.getAllByRole('link', { name: 'Crear cuenta gratis' });
@@ -106,13 +106,13 @@ describe('LandingPage & smart routing (VIS-12, CA-15, CA-09)', () => {
     expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
   });
 
-  it('switches interactive product preview tabs between Hoy, Calendario and ICS/offline', async () => {
+  it('switches interactive product preview tabs between Hoy, Calendario and sync/offline', async () => {
     const user = userEvent.setup();
     renderAt('/');
 
     const todayTab = await screen.findByRole('tab', { name: 'Hoy' });
     const calendarTab = screen.getByRole('tab', { name: 'Calendario' });
-    const syncTab = screen.getByRole('tab', { name: 'ICS y sin conexión' });
+    const syncTab = screen.getByRole('tab', { name: 'Sincronización y sin internet' });
 
     expect(todayTab).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Práctica calificada 2')).toBeInTheDocument();
@@ -124,8 +124,37 @@ describe('LandingPage & smart routing (VIS-12, CA-15, CA-09)', () => {
 
     await user.click(syncTab);
     expect(syncTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Calendario externo (ICS)')).toBeInTheDocument();
-    expect(screen.getByText('Sin conexión (solo lectura)')).toBeInTheDocument();
+    expect(screen.getByText('Conecta tu calendario favorito')).toBeInTheDocument();
+    expect(screen.getByText('Sin internet · Modo consulta')).toBeInTheDocument();
+  });
+
+  it('avoids technical developer jargon across landing copy and all preview tabs', async () => {
+    const user = userEvent.setup();
+    const { container } = renderAt('/');
+    await screen.findByRole('heading', { name: /Tu semestre entero/i });
+
+    const forbiddenTerms = [
+      /\bMVP\b/i,
+      /\bICS\b/i,
+      /\bUTC\b/i,
+      /token secreto/i,
+      /caché de lectura/i,
+      /refresh tokens/i,
+      /hash/i,
+    ];
+
+    const assertCleanText = () => {
+      const text = container.textContent ?? '';
+      for (const pattern of forbiddenTerms) {
+        expect(text).not.toMatch(pattern);
+      }
+    };
+
+    assertCleanText();
+    await user.click(screen.getByRole('tab', { name: 'Calendario' }));
+    assertCleanText();
+    await user.click(screen.getByRole('tab', { name: 'Sincronización y sin internet' }));
+    assertCleanText();
   });
 
   it('toggles light and dark theme on LandingPage', async () => {
