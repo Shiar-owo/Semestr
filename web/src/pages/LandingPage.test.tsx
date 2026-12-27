@@ -84,8 +84,8 @@ describe('LandingPage & smart routing (VIS-12, CA-15, CA-09)', () => {
     renderAt('/');
 
     expect(await screen.findByRole('heading', { name: /Tu semestre entero/i })).toBeInTheDocument();
-    expect(screen.getByText('Empieza el día con claridad')).toBeInTheDocument();
-    expect(screen.getByText('Tus datos académicos son solo tuyos')).toBeInTheDocument();
+    expect(screen.getByText('Empieza por lo urgente')).toBeInTheDocument();
+    expect(screen.getByText('Tu agenda, solo tuya')).toBeInTheDocument();
 
     const registerLinks = screen.getAllByRole('link', { name: 'Crear cuenta gratis' });
     expect(registerLinks[0]).toHaveAttribute('href', '/register');
@@ -106,7 +106,7 @@ describe('LandingPage & smart routing (VIS-12, CA-15, CA-09)', () => {
     expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
   });
 
-  it('switches interactive product preview tabs between Hoy, Calendario and sync/offline', async () => {
+  it('switches interactive product preview tabs and supports live mini-demo interactions', async () => {
     const user = userEvent.setup();
     renderAt('/');
 
@@ -115,17 +115,31 @@ describe('LandingPage & smart routing (VIS-12, CA-15, CA-09)', () => {
     const syncTab = screen.getByRole('tab', { name: 'Sincronización y sin internet' });
 
     expect(todayTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Práctica calificada 2')).toBeInTheDocument();
+    expect(screen.getByTestId('preview-kpi-overdue')).toHaveTextContent('1');
+    expect(screen.getByTestId('preview-kpi-done')).toHaveTextContent('4');
 
+    // Tocar una actividad de ejemplo actualiza los contadores en vivo.
+    await user.click(screen.getByRole('button', { name: /Práctica calificada 2/i }));
+    expect(screen.getByTestId('preview-kpi-overdue')).toHaveTextContent('0');
+    expect(screen.getByTestId('preview-kpi-done')).toHaveTextContent('5');
+
+    // Cambiar de día en el calendario actualiza el panel lateral de detalle.
     await user.click(calendarTab);
     expect(calendarTab).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Diciembre 2026')).toBeInTheDocument();
-    expect(screen.getByText('Examen Cálculo II')).toBeInTheDocument();
+    expect(screen.getByTestId('preview-calendar-detail')).toHaveTextContent('Proyecto Grafos');
+    await user.click(screen.getByRole('button', { name: /15\s*Examen Cálculo II/i }));
+    expect(screen.getByTestId('preview-calendar-detail')).toHaveTextContent('Examen Cálculo II');
+    expect(screen.getByTestId('preview-calendar-detail')).toHaveTextContent('09:00 – 11:00');
 
+    // Alternar la simulación sin internet en la pestaña de sincronización.
     await user.click(syncTab);
     expect(syncTab).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Conecta tu calendario favorito')).toBeInTheDocument();
-    expect(screen.getByText('Sin internet · Modo consulta')).toBeInTheDocument();
+    expect(screen.getAllByText('Sin internet · Modo consulta').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Simular sin internet' }));
+    expect(screen.getByText('Conectado · Todo al día')).toBeInTheDocument();
   });
 
   it('avoids technical developer jargon across landing copy and all preview tabs', async () => {

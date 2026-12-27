@@ -484,7 +484,7 @@
     "preview": {
       "eyebrow": "Conoce el espacio de trabajo",
       "title": "Diseñado para ver qué vence hoy en segundos",
-      "subtitle": "Explora cómo se organiza tu semana en Semestr antes de crear tu cuenta.",
+      "subtitle": "Haz clic en los elementos y prueba cómo se organiza tu semana.",
       "windowUrl": "semestr.app",
       "tabsAria": "Vistas previas de Semestr",
       "tabs": {
@@ -497,11 +497,13 @@
         "dateLabel": "Viernes, 26 dic. 2026 · Hora local",
         "quickCapturePlaceholder": "Anota una entrega rápida (Ej. Informe de laboratorio)",
         "quickCaptureHint": "Registro rápido",
+        "clickToToggleHint": "Toca una actividad para completarla",
+        "sidebarTitle": "Semestr",
         "kpis": {
           "overdue": "Atrasadas",
           "today": "Para hoy",
           "pending": "Pendientes",
-          "completedWeek": "Completadas esta semana"
+          "completedWeek": "Hechas esta semana"
         },
         "items": {
           "item1Title": "Práctica calificada 2",
@@ -515,7 +517,8 @@
           "item3Title": "Lectura: grafos y caminos",
           "item3Course": "Estructuras de Datos",
           "item3Meta": "Todo el día",
-          "item3Status": "Pendiente"
+          "item3Status": "Pendiente",
+          "doneStatus": "Hecha"
         }
       },
       "calendar": {
@@ -526,106 +529,154 @@
           "day": "Día"
         },
         "weekdays": ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"],
+        "panelTitle": "Entregas del día",
         "events": {
           "calcExam": "Examen Cálculo II",
           "physicsLab": "Lab. Física I",
           "algoProject": "Proyecto Grafos",
           "seminarPaper": "Avance Seminario"
         },
-        "panelTitle": "Entregas del día",
-        "panelDate": "Jueves, 17 dic. 2026",
-        "panelCourse": "Estructuras de Datos",
-        "panelType": "Proyecto · Alta",
-        "panelTime": "14:00 – 16:00"
+        "dayDetails": {
+          "15": {
+            "title": "Examen Cálculo II",
+            "course": "Cálculo II",
+            "date": "Martes, 15 dic. 2026",
+            "time": "09:00 – 11:00",
+            "badge": "Examen · Alta"
+          },
+          "17": {
+            "title": "Proyecto Grafos",
+            "course": "Estructuras de Datos",
+            "date": "Jueves, 17 dic. 2026",
+            "time": "14:00 – 16:00",
+            "badge": "Proyecto · Alta"
+          },
+          "22": {
+            "title": "Lab. Física I",
+            "course": "Física I",
+            "date": "Martes, 22 dic. 2026",
+            "time": "18:00",
+            "badge": "Tarea · Media"
+          },
+          "25": {
+            "title": "Avance Seminario",
+            "course": "Seminario",
+            "date": "Viernes, 25 dic. 2026",
+            "time": "Todo el día",
+            "badge": "Entrega · Media"
+          }
+        }
       },
       "sync": {
         "icsTitle": "Conecta tu calendario favorito",
         "icsStatus": "Conectado",
-        "icsSubtitle": "Ve tus entregas pendientes automáticamente en Google Calendar, Outlook o Apple Calendar sin duplicar fechas a mano.",
-        "icsUrlLabel": "Enlace privado de tu calendario",
+        "icsSubtitle": "Tus entregas aparecen solas en tu calendario sin copiarlas a mano.",
+        "icsUrlLabel": "Enlace privado",
         "icsUrlMask": "semestr.app/calendario/••••••••",
         "icsRegenerate": "Cambiar enlace",
         "icsRevoke": "Desactivar",
+        "connectedApps": ["Google Calendar", "Outlook", "Apple Calendar"],
+        "simulateOfflineLabel": "Simular sin internet",
         "offlineBannerTitle": "Sin internet · Modo consulta",
         "offlineTimestamp": "Última actualización: 26 dic. 2026, 17:04",
-        "offlineSubtitle": "Abre tu última agenda guardada en el aula, el bus o sin señal. Cuando vuelvas a tener internet, todo se actualiza solo.",
+        "offlineSubtitle": "Consulta tu última agenda aunque pierdas señal en el campus.",
+        "onlineBannerTitle": "Conectado · Todo al día",
+        "onlineStatusNote": "Tus cambios se guardan y sincronizan al instante.",
         "offlinePrivacyNote": "Al cerrar sesión se borra toda copia en este navegador"
       }
     },
     "features": {
-      "eyebrow": "Todo lo que necesitas cada semana",
-      "title": "Menos tiempo organizando, más foco en estudiar",
-      "subtitle": "Pensado para el ritmo real de quienes llevan varios cursos, prácticas y entregas a la vez.",
+      "eyebrow": "Diseñado para tu ritmo",
+      "title": "Todo lo esencial, sin ruido",
+      "subtitle": "Visual, rápido y pensado para llevar varios cursos a la vez.",
       "items": {
         "today": {
-          "title": "Empieza el día con claridad",
-          "description": "Al abrir Semestr ves primero lo urgente: tus entregas de hoy, lo que quedó atrasado y cuánto avanzaste en la semana."
+          "title": "Empieza por lo urgente",
+          "description": "Lo atrasado y lo de hoy siempre primero, con tu avance semanal.",
+          "progressLabel": "Avance semanal",
+          "progressValue": "4 de 6",
+          "sampleOverdue": "Práctica 2 · Ayer",
+          "sampleToday": "Laboratorio · Hoy 18:00"
         },
         "quickCapture": {
-          "title": "Anota entregas en segundos",
-          "description": "Agrega una tarea o examen apenas lo anuncie tu profesor: solo escribe el título y la fecha, o pulsa la tecla N desde tu computadora."
+          "title": "Anota en segundos",
+          "description": "Solo título y fecha, o pulsa N desde tu computadora.",
+          "sampleInput": "Examen parcial · Vie 10:00",
+          "keyHint": "Pulsa N"
         },
         "calendar": {
-          "title": "Calendario visual por curso",
-          "description": "Cambia entre mes, semana o día, identifica cada materia por su color y revisa los detalles de cualquier entrega sin salir del calendario."
+          "title": "Un color por curso",
+          "description": "Distingue cada materia de un vistazo en toda tu agenda.",
+          "courses": ["Cálculo II", "Física I", "Estructuras", "Seminario"]
         },
         "ics": {
-          "title": "Sincroniza con tu calendario favorito",
-          "description": "Lleva tus entregas a Google Calendar, Outlook o Apple Calendar con un enlace privado que puedes renovar o desactivar cuando quieras."
+          "title": "En tu calendario favorito",
+          "description": "Lleva tus entregas a Google Calendar, Outlook o Apple Calendar.",
+          "badge": "Enlace privado desactivable",
+          "apps": ["Google Calendar", "Outlook", "Apple Calendar"]
         },
         "offline": {
-          "title": "Consulta tu agenda sin internet",
-          "description": "¿Te quedaste sin señal en el aula o en el transporte? Igual puedes abrir tu última agenda guardada y ver cuándo se actualizó por última vez."
+          "title": "Disponible sin internet",
+          "description": "Consulta tu última agenda aunque pierdas señal en el campus.",
+          "banner": "Sin internet · Modo consulta",
+          "timestamp": "Actualizado 17:04"
         },
         "timezone": {
-          "title": "Fechas siempre en tu hora local",
-          "description": "Configura tu ciudad y formato de fecha preferido para que tus entregas y plazos de todo el día coincidan siempre con tu reloj."
+          "title": "Siempre en tu hora local",
+          "description": "Tus entregas y fechas de todo el día coinciden con tu reloj.",
+          "sampleTime": "23:59",
+          "sampleDate": "Vie, 26 dic.",
+          "badge": "Hora local"
         }
       }
     },
     "steps": {
-      "eyebrow": "Empieza en menos de 2 minutos",
-      "title": "Tres pasos para tomar el control del ciclo",
+      "eyebrow": "Así de simple",
+      "title": "Empieza en menos de 2 minutos",
       "items": {
         "one": {
           "number": "01",
           "title": "Agrega tus cursos",
-          "description": "Elige un color para cada materia y anota su código, profesor o ciclo para reconocer tus entregas de un vistazo."
+          "description": "Asigna un color a cada materia del ciclo.",
+          "chip": "4 cursos activos"
         },
         "two": {
           "number": "02",
-          "title": "Anota tus tareas y exámenes",
-          "description": "Registra cada entrega con fecha y hora exacta, horario de inicio y fin (ideal para exámenes) o para todo el día."
+          "title": "Anota tus entregas",
+          "description": "Fecha exacta, rango horario o todo el día.",
+          "chip": "Vie · 23:59"
         },
         "three": {
           "number": "03",
-          "title": "Mantén tu semana al día",
-          "description": "Abre tu vista de Hoy cada mañana, revisa tu calendario completo y, si lo prefieres, míralo también en Google Calendar u Outlook."
+          "title": "Sigue tu semana",
+          "description": "Revisa Hoy y conéctalo con tu calendario.",
+          "chip": "Al día"
         }
       }
     },
     "privacy": {
       "eyebrow": "Privacidad y control",
-      "title": "Tus datos académicos son solo tuyos",
-      "subtitle": "Pensado para cuidar tu información personal desde el primer día.",
+      "title": "Tu agenda, solo tuya",
+      "subtitle": "Cuidamos tu información personal desde el primer día.",
+      "badges": ["Solo visible para ti", "Sin anuncios", "Control total"],
       "items": {
         "isolation": {
-          "title": "Tu espacio es solo tuyo",
-          "description": "Solo tú puedes ver tus cursos y entregas. Además, si usas una computadora compartida, al cerrar sesión se borra toda copia guardada en ese navegador."
+          "title": "Espacio privado por cuenta",
+          "description": "Al cerrar sesión se borra toda copia guardada en ese navegador."
         },
         "security": {
-          "title": "Cuenta siempre protegida",
-          "description": "Tu contraseña se guarda cifrada, tu sesión se protege automáticamente y puedes desactivar el enlace con otros calendarios en un clic si ya no lo necesitas."
+          "title": "Acceso y enlaces protegidos",
+          "description": "Contraseña cifrada y enlace de calendario desactivable en un clic."
         },
         "noTracking": {
-          "title": "Sin anuncios ni venta de datos",
-          "description": "No mostramos publicidad ni compartimos tus entregas, correos o calendarios con terceros."
+          "title": "Cero publicidad ni terceros",
+          "description": "Tus entregas y correos nunca se comparten ni se usan para anuncios."
         }
       }
     },
     "finalCta": {
       "title": "Empieza tu semestre con todo bajo control",
-      "subtitle": "Crea tu cuenta gratis y organiza tus cursos y entregas en menos de dos minutos.",
+      "subtitle": "Crea tu cuenta gratis y organiza tus cursos en menos de dos minutos.",
       "primaryCta": "Crear cuenta gratis",
       "secondaryCta": "Ya tengo cuenta",
       "goToAppCta": "Ir a mi agenda"
