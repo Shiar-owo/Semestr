@@ -1,23 +1,94 @@
 /* Estética arquitectónica sutil para la página inicial pública (VIS-12, CA-15) */
 .semestr-landing-grid {
   background-image:
-    linear-gradient(to right, var(--color-border-subtle) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px);
+    linear-gradient(to right, #cbd5e1 1px, transparent 1px),
+    linear-gradient(to bottom, #cbd5e1 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 45%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 45%, transparent 100%);
-  opacity: 0.45;
+  opacity: 0.65;
 }
 
 .semestr-landing-glow {
   background: radial-gradient(
-    ellipse 60% 45% at 50% 0%,
-    color-mix(in srgb, var(--color-brand-500) 20%, transparent),
+    ellipse 60% 48% at 50% 0%,
+    color-mix(in srgb, var(--color-brand-500) 24%, transparent),
     transparent 70%
   );
 }
 
+.semestr-hero-wash {
+  background: linear-gradient(180deg, #eef2ff 0%, #ffffff 52%, #f1f5f9 100%);
+}
+
+.semestr-showcase-surface {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgba(99, 102, 241, 0.24), transparent 65%),
+    #0b1120;
+}
+
+.semestr-preview-halo {
+  background: radial-gradient(
+    ellipse 68% 58% at 50% 45%,
+    color-mix(in srgb, var(--color-brand-500) 20%, transparent),
+    color-mix(in srgb, var(--color-course-3) 12%, transparent) 46%,
+    transparent 74%
+  );
+}
+
+.semestr-bento-card {
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.06),
+    0 10px 26px -16px rgba(15, 23, 42, 0.16);
+  transition:
+    border-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.semestr-bento-card:hover {
+  border-color: color-mix(in srgb, var(--color-brand-500) 60%, #cbd5e1);
+  box-shadow:
+    0 4px 12px rgba(15, 23, 42, 0.08),
+    0 18px 34px -18px color-mix(in srgb, var(--color-brand-500) 35%, transparent);
+  transform: translateY(-2px);
+}
+
+.semestr-privacy-glow {
+  background: radial-gradient(
+    ellipse 85% 75% at 20% 20%,
+    rgba(16, 185, 129, 0.22),
+    rgba(99, 102, 241, 0.18) 48%,
+    transparent 78%
+  );
+}
+
+.semestr-cta-surface {
+  background:
+    radial-gradient(ellipse 65% 70% at 50% 0%, rgba(99, 102, 241, 0.32), transparent 65%),
+    linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+}
+
+.semestr-keycap {
+  box-shadow:
+    0 3px 0 0 #cbd5e1,
+    inset 0 1px 0 0 #ffffff;
+}
+
+.semestr-keycap-dark {
+  box-shadow:
+    0 3px 0 0 #020617,
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+}
+
+:root.dark .semestr-hero-wash {
+  background: var(--color-surface-canvas);
+}
+
 :root.dark .semestr-landing-grid {
+  background-image:
+    linear-gradient(to right, var(--color-border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px);
   opacity: 0.28;
 }
 
@@ -27,4 +98,28 @@
     color-mix(in srgb, var(--color-brand-500) 28%, transparent),
     transparent 72%
   );
+}
+
+:root.dark .semestr-preview-halo {
+  background: radial-gradient(
+    ellipse 65% 55% at 50% 45%,
+    color-mix(in srgb, var(--color-brand-500) 24%, transparent),
+    color-mix(in srgb, var(--color-course-3) 14%, transparent) 46%,
+    transparent 74%
+  );
+}
+
+:root.dark .semestr-bento-card {
+  box-shadow: none;
+}
+
+:root.dark .semestr-bento-card:hover {
+  border-color: color-mix(in srgb, var(--color-brand-500) 55%, var(--color-border-subtle));
+  box-shadow: 0 14px 36px -20px color-mix(in srgb, var(--color-brand-500) 45%, transparent);
+}
+
+:root.dark .semestr-keycap {
+  box-shadow:
+    0 3px 0 0 #020617,
+    inset 0 1px 0 0 color-mix(in srgb, #ffffff 12%, transparent);
 }

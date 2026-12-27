@@ -1,31 +1,18 @@
 import {
   ArrowRight,
-  Calendar,
-  CheckSquare,
+  Check,
   EyeOff,
-  Globe,
-  Link2,
   Lock,
   ShieldCheck,
-  WifiOff,
-  Zap,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useAuth } from '@/features/auth/AuthContext';
+import { LandingBentoGrid } from '@/features/landing/LandingBentoGrid';
 import { LandingProductPreview } from '@/features/landing/LandingProductPreview';
 import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 
-const EDUCATION_LEVELS = ['UNIVERSIDAD', 'INSTITUTO', 'MAESTRIA', 'DOCTORADO', 'OTRO'] as const;
-
-const FEATURES = [
-  { key: 'today', icon: CheckSquare },
-  { key: 'quickCapture', icon: Zap },
-  { key: 'calendar', icon: Calendar },
-  { key: 'ics', icon: Link2 },
-  { key: 'offline', icon: WifiOff },
-  { key: 'timezone', icon: Globe },
-] as const;
+const LANDING_LEVEL_KEYS = ['university', 'institute', 'masters', 'doctorate', 'continuing'] as const;
 
 const STEPS = ['one', 'two', 'three'] as const;
 
@@ -38,11 +25,12 @@ const PRIVACY_ITEMS = [
 export function LandingPage() {
   const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
+  const privacyBadges = t('landing.privacy.badges', { returnObjects: true }) as string[];
 
   return (
-    <div className="min-h-screen bg-surface-canvas text-text-primary flex flex-col">
+    <div className="min-h-screen bg-white dark:bg-surface-canvas text-text-primary flex flex-col">
       {/* Navbar sticky glassmorphic */}
-      <header className="sticky top-0 z-40 border-b border-border-subtle/80 bg-surface-canvas/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-slate-200/90 dark:border-border-subtle/80 bg-white/85 dark:bg-surface-canvas/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
             <span className="w-8 h-8 rounded-lg bg-brand-600 text-white grid place-items-center font-bold text-sm">
@@ -80,13 +68,13 @@ export function LandingPage() {
               <>
                 <Link
                   to="/login"
-                  className="hidden sm:inline-flex items-center rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3.5 py-2 text-xs sm:text-sm font-semibold text-text-primary transition-colors"
+                  className="hidden sm:inline-flex items-center rounded-xl border border-slate-300 dark:border-border-subtle bg-white dark:bg-surface-card hover:bg-slate-50 dark:hover:bg-surface-subtle px-3.5 py-2 text-xs sm:text-sm font-semibold text-text-primary shadow-2xs transition-colors"
                 >
                   {t('landing.nav.login')}
                 </Link>
                 <Link
                   to="/register"
-                  className="inline-flex items-center rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors"
+                  className="inline-flex items-center rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 text-xs sm:text-sm font-semibold shadow-sm transition-colors"
                 >
                   {t('landing.nav.register')}
                 </Link>
@@ -97,13 +85,13 @@ export function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Hero */}
-        <section className="relative overflow-hidden border-b border-border-subtle/70">
+        {/* Sección 1: Hero */}
+        <section className="semestr-hero-wash relative overflow-hidden border-b border-slate-200/90 dark:border-border-subtle/70">
           <div className="semestr-landing-grid pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="semestr-landing-glow pointer-events-none absolute inset-0" aria-hidden="true" />
 
           <div className="relative max-w-5xl mx-auto px-4 sm:px-6 pt-16 pb-16 sm:pt-24 sm:pb-20 text-center space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-brand-500/30 bg-brand-50/90 px-3.5 py-1 text-xs font-semibold text-brand-text">
+            <div className="inline-flex items-center gap-2 rounded-full border border-brand-500/35 bg-brand-50 px-3.5 py-1 text-xs font-semibold text-brand-text shadow-2xs">
               <span className="w-1.5 h-1.5 rounded-full bg-brand-500" aria-hidden="true" />
               <span>{t('landing.hero.badge')}</span>
             </div>
@@ -137,7 +125,7 @@ export function LandingPage() {
                   </Link>
                   <Link
                     to="/login"
-                    className="inline-flex items-center justify-center rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle text-text-primary px-6 py-3 text-sm font-semibold transition-colors"
+                    className="inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-border-subtle bg-white dark:bg-surface-card hover:bg-slate-50 dark:hover:bg-surface-subtle text-text-primary px-6 py-3 text-sm font-semibold shadow-2xs transition-colors"
                   >
                     {t('landing.hero.secondaryCta')}
                   </Link>
@@ -145,7 +133,7 @@ export function LandingPage() {
               )}
               <a
                 href="#preview"
-                className="inline-flex items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold text-text-secondary hover:text-text-primary transition-colors"
+                className="inline-flex items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:text-slate-950 dark:text-text-secondary dark:hover:text-text-primary transition-colors"
               >
                 {t('landing.hero.exploreCta')}
               </a>
@@ -154,12 +142,12 @@ export function LandingPage() {
             <div className="pt-6 space-y-2.5">
               <p className="text-xs font-medium text-text-muted">{t('landing.hero.levelsLabel')}</p>
               <div className="flex flex-wrap items-center justify-center gap-2">
-                {EDUCATION_LEVELS.map((level) => (
+                {LANDING_LEVEL_KEYS.map((level) => (
                   <span
                     key={level}
-                    className="rounded-full border border-border-subtle bg-surface-card/90 px-3 py-1 text-xs font-medium text-text-secondary"
+                    className="rounded-full border border-indigo-200/80 bg-indigo-50/80 text-indigo-950 shadow-2xs dark:border-border-subtle dark:bg-surface-card/90 px-3 py-1 text-xs font-medium dark:text-text-secondary"
                   >
-                    {t(`educationLevel.${level}`)}
+                    {t(`landing.hero.levels.${level}`)}
                   </span>
                 ))}
               </div>
@@ -167,30 +155,35 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Vista previa interactiva */}
-        <section id="preview" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
-          <div className="text-center max-w-2xl mx-auto space-y-2.5">
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-text">
-              {t('landing.preview.eyebrow')}
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              {t('landing.preview.title')}
-            </h2>
-            <p className="text-sm sm:text-base text-text-secondary">
-              {t('landing.preview.subtitle')}
-            </p>
-          </div>
-
-          <LandingProductPreview />
-        </section>
-
-        {/* Bento Grid de funciones del MVP */}
+        {/* Sección 2: Vista previa interactiva */}
         <section
-          id="features"
-          className="border-y border-border-subtle/70 bg-surface-card/50"
+          id="preview"
+          className="semestr-showcase-surface text-white border-b border-slate-800"
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
-            <div className="text-center max-w-2xl mx-auto space-y-2.5">
+            <div className="text-center max-w-2xl mx-auto space-y-2">
+              <p className="text-xs font-bold uppercase tracking-widest text-indigo-300">
+                {t('landing.preview.eyebrow')}
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                {t('landing.preview.title')}
+              </h2>
+              <p className="text-sm sm:text-base text-slate-300">
+                {t('landing.preview.subtitle')}
+              </p>
+            </div>
+
+            <LandingProductPreview />
+          </div>
+        </section>
+
+        {/* Sección 3: Bento Grid visual asimétrico */}
+        <section
+          id="features"
+          className="bg-slate-100 dark:bg-surface-canvas border-b border-slate-200 dark:border-border-subtle/70"
+        >
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
+            <div className="text-center max-w-xl mx-auto space-y-2">
               <p className="text-xs font-bold uppercase tracking-widest text-brand-text">
                 {t('landing.features.eyebrow')}
               </p>
@@ -202,139 +195,155 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {FEATURES.map(({ key, icon: Icon }) => (
-                <article
-                  key={key}
-                  className="rounded-2xl border border-border-subtle bg-surface-card p-6 space-y-3 hover:border-brand-500/50 transition-colors"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-text grid place-items-center">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-base font-bold tracking-tight">
-                    {t(`landing.features.items.${key}.title`)}
-                  </h3>
-                  <p className="text-sm text-text-secondary leading-relaxed">
-                    {t(`landing.features.items.${key}.description`)}
-                  </p>
-                </article>
-              ))}
-            </div>
+            <LandingBentoGrid />
           </div>
         </section>
 
-        {/* Cómo funciona en 3 pasos */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
-          <div className="text-center max-w-2xl mx-auto space-y-2.5">
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-text">
-              {t('landing.steps.eyebrow')}
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              {t('landing.steps.title')}
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {STEPS.map((step) => (
-              <div
-                key={step}
-                className="rounded-2xl border border-border-subtle bg-surface-card p-6 space-y-2.5"
-              >
-                <span className="inline-block font-mono text-xs font-bold text-brand-text bg-brand-50 rounded-lg px-2.5 py-1">
-                  {t(`landing.steps.items.${step}.number`)}
-                </span>
-                <h3 className="text-base font-bold tracking-tight">
-                  {t(`landing.steps.items.${step}.title`)}
-                </h3>
-                <p className="text-sm text-text-secondary leading-relaxed">
-                  {t(`landing.steps.items.${step}.description`)}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Privacidad y control */}
-        <section
-          id="privacy"
-          className="border-t border-border-subtle/70 bg-surface-subtle/50"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
-            <div className="text-center max-w-2xl mx-auto space-y-2.5">
+        {/* Sección 4: Línea de tiempo conectada en 3 pasos */}
+        <section className="bg-indigo-50/75 dark:bg-surface-card/45 border-b border-indigo-200/70 dark:border-border-subtle/70">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-12">
+            <div className="text-center max-w-xl mx-auto space-y-2">
               <p className="text-xs font-bold uppercase tracking-widest text-brand-text">
-                {t('landing.privacy.eyebrow')}
+                {t('landing.steps.eyebrow')}
               </p>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                {t('landing.privacy.title')}
+                {t('landing.steps.title')}
               </h2>
-              <p className="text-sm sm:text-base text-text-secondary">
-                {t('landing.privacy.subtitle')}
-              </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {PRIVACY_ITEMS.map(({ key, icon: Icon }) => (
-                <article
-                  key={key}
-                  className="rounded-2xl border border-border-subtle bg-surface-card p-6 space-y-3"
+            <div className="relative grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8">
+              <div
+                className="hidden md:block pointer-events-none absolute top-7 left-[16%] right-[16%] h-0.5 bg-gradient-to-r from-brand-500/45 via-brand-500 to-status-done/80"
+                aria-hidden="true"
+              />
+              {STEPS.map((step) => (
+                <div
+                  key={step}
+                  className="relative flex flex-col items-center text-center space-y-3"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-status-done-bg border border-status-done-border text-status-done grid place-items-center">
-                    <Icon className="w-5 h-5" />
+                  <div className="w-14 h-14 rounded-2xl bg-brand-600 text-white shadow-md shadow-brand-600/25 ring-4 ring-white dark:ring-brand-500/20 grid place-items-center font-mono text-sm font-extrabold">
+                    {t(`landing.steps.items.${step}.number`)}
                   </div>
-                  <h3 className="text-base font-bold tracking-tight">
-                    {t(`landing.privacy.items.${key}.title`)}
-                  </h3>
-                  <p className="text-sm text-text-secondary leading-relaxed">
-                    {t(`landing.privacy.items.${key}.description`)}
-                  </p>
-                </article>
+                  <div className="space-y-1 max-w-xs">
+                    <h3 className="text-base font-bold tracking-tight">
+                      {t(`landing.steps.items.${step}.title`)}
+                    </h3>
+                    <p className="text-sm text-text-secondary">
+                      {t(`landing.steps.items.${step}.description`)}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center rounded-full border border-indigo-200/80 bg-white text-indigo-950 shadow-2xs dark:border-border-subtle dark:bg-surface-subtle dark:text-text-secondary px-3 py-1 text-[11px] font-semibold">
+                    {t(`landing.steps.items.${step}.chip`)}
+                  </span>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* CTA de cierre */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
-          <div className="rounded-3xl border border-brand-500/30 bg-brand-50/80 px-6 py-12 sm:px-12 sm:py-16 text-center space-y-5">
-            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight max-w-2xl mx-auto">
-              {t('landing.finalCta.title')}
-            </h2>
-            <p className="text-sm sm:text-base text-text-secondary max-w-xl mx-auto">
-              {t('landing.finalCta.subtitle')}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              {isAuthenticated ? (
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-6 py-3 text-sm font-semibold transition-colors"
-                >
-                  <span>{t('landing.finalCta.goToAppCta')}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    to="/register"
-                    className="inline-flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-6 py-3 text-sm font-semibold transition-colors"
-                  >
-                    <span>{t('landing.finalCta.primaryCta')}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle text-text-primary px-6 py-3 text-sm font-semibold transition-colors"
-                  >
-                    {t('landing.finalCta.secondaryCta')}
-                  </Link>
-                </>
-              )}
+        {/* Sección 5: Panel dividido de privacidad y control + CTA de cierre */}
+        <section id="privacy" className="bg-slate-100 dark:bg-surface-canvas">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 sm:pt-20 pb-12 sm:pb-14">
+            <div className="rounded-3xl border border-slate-300/80 dark:border-border-subtle bg-white dark:bg-surface-card overflow-hidden grid grid-cols-1 lg:grid-cols-[0.95fr_1.15fr] shadow-lg shadow-slate-900/6 dark:shadow-none">
+              <div className="relative bg-slate-900 text-white p-8 sm:p-10 flex flex-col justify-between gap-6">
+                <div
+                  className="semestr-privacy-glow pointer-events-none absolute inset-0"
+                  aria-hidden="true"
+                />
+                <div className="relative space-y-4">
+                  <div className="w-12 h-12 rounded-2xl border border-emerald-400/35 bg-emerald-500/15 text-emerald-300 grid place-items-center">
+                    <ShieldCheck className="w-6 h-6" />
+                  </div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-indigo-300">
+                    {t('landing.privacy.eyebrow')}
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                    {t('landing.privacy.title')}
+                  </h2>
+                  <p className="text-sm text-slate-300 max-w-sm">
+                    {t('landing.privacy.subtitle')}
+                  </p>
+                </div>
+
+                <div className="relative flex flex-wrap gap-2">
+                  {Array.isArray(privacyBadges) &&
+                    privacyBadges.map((badge) => (
+                      <span
+                        key={badge}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300"
+                      >
+                        <Check className="w-3.5 h-3.5 shrink-0" />
+                        <span>{badge}</span>
+                      </span>
+                    ))}
+                </div>
+              </div>
+
+              <div className="divide-y divide-slate-200 dark:divide-border-subtle bg-white dark:bg-surface-card">
+                {PRIVACY_ITEMS.map(({ key, icon: Icon }) => (
+                  <div key={key} className="p-6 sm:px-8 flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-brand-50 border border-brand-500/20 text-brand-text grid place-items-center shrink-0">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-0.5 min-w-0">
+                      <h3 className="text-base font-bold tracking-tight">
+                        {t(`landing.privacy.items.${key}.title`)}
+                      </h3>
+                      <p className="text-sm text-text-secondary">
+                        {t(`landing.privacy.items.${key}.description`)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* CTA de cierre de alto contraste */}
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-20">
+            <div className="semestr-cta-surface relative overflow-hidden rounded-3xl border border-slate-800 px-6 py-12 sm:px-12 sm:py-14 text-center shadow-xl shadow-slate-900/15">
+              <div className="relative space-y-4">
+                <h2 className="text-2xl sm:text-4xl font-bold tracking-tight max-w-2xl mx-auto text-white">
+                  {t('landing.finalCta.title')}
+                </h2>
+                <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto">
+                  {t('landing.finalCta.subtitle')}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  {isAuthenticated ? (
+                    <Link
+                      to="/"
+                      className="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-slate-100 text-slate-950 px-6 py-3 text-sm font-semibold shadow-md transition-colors"
+                    >
+                      <span>{t('landing.finalCta.goToAppCta')}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  ) : (
+                    <>
+                      <Link
+                        to="/register"
+                        className="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-slate-100 text-slate-950 px-6 py-3 text-sm font-semibold shadow-md transition-colors"
+                      >
+                        <span>{t('landing.finalCta.primaryCta')}</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                      <Link
+                        to="/login"
+                        className="inline-flex items-center rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 text-white px-6 py-3 text-sm font-semibold transition-colors"
+                      >
+                        {t('landing.finalCta.secondaryCta')}
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border-subtle bg-surface-card">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-text-muted">
+      <footer className="border-t border-slate-800 bg-slate-950 text-slate-400">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div className="flex items-center gap-2.5">
             <span className="w-6 h-6 rounded-md bg-brand-600 text-white grid place-items-center font-bold text-[11px]">
               S
