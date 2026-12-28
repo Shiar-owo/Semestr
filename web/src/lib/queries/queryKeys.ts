@@ -10,8 +10,8 @@ export const queryKeys = {
   activitiesCalendar: (from: string, to: string, includeArchivedCourses: boolean) =>
     ['activities', 'calendar', { from, to, includeArchivedCourses }] as const,
   activitiesAgenda: (query: AgendaQueryKeyParams) => ['activities', 'agenda', query] as const,
-  activitiesCompleted: (page = 0, size = 50) =>
-    ['activities', 'completed', { page, size }] as const,
+  activitiesCompleted: (params: AgendaQueryKeyParams = { page: 0, size: 50 }) =>
+    ['activities', 'completed', params] as const,
   activityDetail: (id: string) => ['activities', 'detail', id] as const,
   profile: ['users', 'me'] as const,
 };
