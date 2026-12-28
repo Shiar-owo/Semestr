@@ -157,6 +157,7 @@ describe('Offline read cache (VIS-11, RN-13, CA-14, RNF-04)', () => {
     expect(offlineGetSpy).not.toHaveBeenCalled();
 
     // Acciones de escritura deshabilitadas y atajo N bloqueado.
+    expect(screen.getByRole('button', { name: 'Nuevo curso' })).toBeDisabled();
     const newActivityButtons = screen.getAllByRole('button', { name: 'Nueva actividad' });
     for (const button of newActivityButtons) {
       expect(button).toBeDisabled();

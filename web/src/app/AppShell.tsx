@@ -23,11 +23,13 @@ import {
   buildQuickCapturePayload,
 } from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
+import { CourseFormModal } from '@/features/courses/CourseFormModal';
+import type { CourseFormValues } from '@/features/courses/courseSchema';
 import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { useLastSyncedAt } from '@/features/offline/PersistedQueryProvider';
 import { ThemeToggleButton } from '@/features/theme/ThemeToggleButton';
 import { apiClient, parseApiError } from '@/lib/api/client';
-import type { ActivityDto } from '@/lib/api/schema';
+import type { ActivityDto, CourseDto } from '@/lib/api/schema';
 import { DEFAULT_TIMEZONE, formatUtcInTimeZone, resolveDateFormat } from '@/lib/date/utc';
 import { trackEvent } from '@/lib/observability/analytics';
 import { queryKeys } from '@/lib/queries/queryKeys';
@@ -67,9 +69,21 @@ export function AppShell() {
   const [isCreating, setIsCreating] = useState(false);
   const [recentCreated, setRecentCreated] = useState<ActivityDto | null>(null);
 
+  const [createCourseOpen, setCreateCourseOpen] = useState(false);
+  const [createCourseError, setCreateCourseError] = useState<string | null>(null);
+  const [isCreatingCourse, setIsCreatingCourse] = useState(false);
+  const [recentCreatedCourse, setRecentCreatedCourse] = useState<CourseDto | null>(null);
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!isOnline || createOpen || event.ctrlKey || event.metaKey || event.altKey) {
+      if (
+        !isOnline ||
+        createOpen ||
+        createCourseOpen ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      ) {
         return;
       }
       if (event.key.toLowerCase() !== 'n') {
@@ -91,7 +105,7 @@ export function AppShell() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [createOpen, isOnline]);
+  }, [createCourseOpen, createOpen, isOnline]);
 
   const handleLogout = async () => {
     await logout();
@@ -133,6 +147,7 @@ export function AppShell() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
       window.dispatchEvent(new CustomEvent('semestr:activity-created', { detail: data }));
       if (meta?.quickMode) {
+        setRecentCreatedCourse(null);
         setRecentCreated(data);
       } else {
         setRecentCreated(null);
@@ -142,6 +157,45 @@ export function AppShell() {
       setCreateError(t('errors.network'));
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  const handleCreateCourse = async (values: CourseFormValues) => {
+    if (!isOnline) {
+      setCreateCourseError(t('offline.mutationBlocked'));
+      return;
+    }
+    setCreateCourseError(null);
+    setIsCreatingCourse(true);
+    const toOptional = (value: string): string | null => {
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    };
+    try {
+      const { data, error } = await apiClient.POST('/courses', {
+        body: {
+          name: values.name.trim(),
+          code: toOptional(values.code),
+          professor: toOptional(values.professor),
+          period: toOptional(values.period),
+          description: toOptional(values.description),
+          color: values.color.trim().toUpperCase(),
+        },
+      });
+      if (error || !data) {
+        setCreateCourseError(parseApiError(error, t('errors.generic')));
+        return;
+      }
+      setCreateCourseOpen(false);
+      trackEvent('course_created');
+      queryClient.setQueryData(queryKeys.courseDetail(data.id), data);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.coursesAll });
+      setRecentCreated(null);
+      setRecentCreatedCourse(data);
+    } catch {
+      setCreateCourseError(t('errors.network'));
+    } finally {
+      setIsCreatingCourse(false);
     }
   };
 
@@ -226,6 +280,20 @@ export function AppShell() {
             <button
               type="button"
               disabled={!isOnline}
+              title={isOnline ? undefined : t('offline.readOnlyActionHint')}
+              onClick={() => {
+                if (!isOnline) return;
+                setCreateCourseError(null);
+                setCreateCourseOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>{t('nav.newCourse')}</span>
+            </button>
+            <button
+              type="button"
+              disabled={!isOnline}
               title={
                 isOnline
                   ? t('pages.activities.quickCapture.shortcutHint')
@@ -236,9 +304,9 @@ export function AppShell() {
                 setCreateError(null);
                 setCreateOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 shrink-0" />
               <span>{t('nav.newActivity')}</span>
             </button>
           </div>
@@ -304,6 +372,35 @@ export function AppShell() {
               </div>
             </div>
           )}
+          {recentCreatedCourse && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300"
+            >
+              <span className="inline-flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>
+                  {t('pages.courses.createdToast', { name: recentCreatedCourse.name })}
+                </span>
+              </span>
+              <div className="flex items-center gap-3">
+                <Link
+                  to="/courses"
+                  onClick={() => setRecentCreatedCourse(null)}
+                  className="font-semibold underline hover:opacity-80"
+                >
+                  {t('pages.courses.viewCourses')}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setRecentCreatedCourse(null)}
+                  className="text-xs opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          )}
           <Outlet />
         </main>
       </div>
@@ -340,6 +437,15 @@ export function AppShell() {
         isSubmitting={isCreating}
         onClose={() => setCreateOpen(false)}
         onSubmit={handleCreateActivity}
+      />
+
+      <CourseFormModal
+        open={createCourseOpen}
+        course={null}
+        submitError={createCourseError}
+        isSubmitting={isCreatingCourse}
+        onClose={() => setCreateCourseOpen(false)}
+        onSubmit={handleCreateCourse}
       />
     </div>
   );

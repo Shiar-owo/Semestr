@@ -122,7 +122,9 @@ describe('CoursesPage (CUR-01, CUR-02)', () => {
     renderCoursesPage();
 
     await screen.findByText('Aún no tienes cursos');
-    await user.click(screen.getByRole('button', { name: 'Nuevo curso' }));
+    await user.click(
+      within(screen.getByRole('main')).getByRole('button', { name: 'Nuevo curso' }),
+    );
 
     const dialog = screen.getByRole('dialog');
     await user.type(within(dialog).getByLabelText('Nombre del curso'), 'Estructuras de Datos');
@@ -163,7 +165,9 @@ describe('CoursesPage (CUR-01, CUR-02)', () => {
     renderCoursesPage();
 
     await screen.findByText('Aún no tienes cursos');
-    await user.click(screen.getByRole('button', { name: 'Nuevo curso' }));
+    await user.click(
+      within(screen.getByRole('main')).getByRole('button', { name: 'Nuevo curso' }),
+    );
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Crear curso' }));
 
     expect(await screen.findByText('El nombre del curso es obligatorio')).toBeInTheDocument();

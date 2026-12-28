@@ -127,6 +127,8 @@ describe('CalendarPage', () => {
     expect(await screen.findByText('Cálculo II')).toBeInTheDocument();
     expect(screen.getByText('Sin curso')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Enlace ICS' })).toHaveAttribute('href', '/profile#ics');
+    expect(document.querySelector('.semestr-cal-cell--today')).toBeInTheDocument();
+    expect(document.querySelector('.semestr-cal-day-num--today')).toBeInTheDocument();
   });
 
   it('switches modes (Semana / Día) and navigates ranges triggering new from/to queries (CA-05)', async () => {

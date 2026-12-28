@@ -129,6 +129,7 @@ describe('AppShell & i18n navigation', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Hoy' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nuevo curso' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nueva actividad' })).toBeInTheDocument();
 
     const agendaLinks = screen.getAllByRole('link', { name: 'Agenda' });
@@ -191,5 +192,70 @@ describe('AppShell & i18n navigation', () => {
     await user.keyboard('n');
 
     expect(await screen.findByRole('heading', { name: 'Nueva actividad' })).toBeInTheDocument();
+  });
+
+  it('opens create course modal from header button and displays success toast with link to /courses', async () => {
+    window.localStorage.setItem(
+      'semestr.auth.session',
+      JSON.stringify({
+        accessToken: 'jwt-123',
+        tokenType: 'Bearer',
+        expiresInSeconds: 900,
+        refreshToken: 'refresh-123',
+        user: {
+          id: '11111111-1111-1111-1111-111111111111',
+          name: 'Lucía Paredes',
+          email: 'lucia@universidad.edu.pe',
+          timezone: 'America/Lima',
+          educationLevel: null,
+          defaultReminderMinutes: null,
+        },
+      }),
+    );
+
+    const postSpy = vi.spyOn(apiClient, 'POST').mockResolvedValue({
+      data: {
+        id: 'course-1',
+        name: 'Física Moderna',
+        color: '#2563EB',
+        archived: false,
+      },
+      response: new Response(null, { status: 201 }),
+    } as never);
+
+    const user = userEvent.setup();
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/'],
+    });
+
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={memoryRouter} />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Nuevo curso' }));
+    expect(await screen.findByRole('heading', { name: 'Nuevo curso' })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Nombre del curso/i), 'Física Moderna');
+    await user.click(screen.getByRole('button', { name: 'Crear curso' }));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith('/courses', {
+        body: {
+          name: 'Física Moderna',
+          code: null,
+          professor: null,
+          period: null,
+          description: null,
+          color: '#2563EB',
+        },
+      });
+    });
+
+    expect(await screen.findByText('Curso "Física Moderna" creado.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver cursos' })).toHaveAttribute('href', '/courses');
   });
 });
