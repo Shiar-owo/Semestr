@@ -496,6 +496,341 @@ class ActivityIntegrationTests {
         }
     }
 
+    @Test
+    void filtersActivitiesByCalendarDateRangeIncludingMultiDayAndAllDay_CA05() throws Exception {
+        AuthSession alice = registerAndLogin("Alice Calendario", uniqueEmail("calalice"), "ClaveSegura123");
+        AuthSession bob = registerAndLogin("Bob Calendario", uniqueEmail("calbob"), "ClaveSegura123");
+
+        Instant rangeFrom = Instant.parse("2026-12-01T00:00:00Z");
+        Instant rangeTo = Instant.parse("2026-12-31T23:59:59Z");
+
+        try (var client = HttpClient.newHttpClient()) {
+            UUID activeCourse = createCourse(client, alice.accessToken(), "Cálculo III");
+            UUID archivedCourse = createCourse(client, alice.accessToken(), "Historia Archivada");
+
+            // Excluded: completely before range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Antes del rango",
+                      "dueDate": "2026-11-29T10:00:00Z",
+                      "endDate": "2026-11-30T23:59:59Z"
+                    }
+                    """);
+
+            // Excluded: completely after range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Después del rango",
+                      "dueDate": "2027-01-01T00:00:00Z"
+                    }
+                    """);
+
+            // Included: single-instant timed inside range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Entrega puntual diciembre",
+                      "courseId": "%s",
+                      "dueDate": "2026-12-10T15:00:00Z"
+                    }
+                    """.formatted(activeCourse));
+
+            // Included: all_day inside range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Feriado entrega todo el día",
+                      "dueDate": "2026-12-15T05:00:00Z",
+                      "allDay": true
+                    }
+                    """);
+
+            // Included: starts before range, ends inside range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Cruza inicio del rango",
+                      "dueDate": "2026-11-28T10:00:00Z",
+                      "endDate": "2026-12-02T12:00:00Z"
+                    }
+                    """);
+
+            // Included: starts inside range, ends after range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Cruza fin del rango",
+                      "dueDate": "2026-12-30T09:00:00Z",
+                      "endDate": "2027-01-03T18:00:00Z"
+                    }
+                    """);
+
+            // Included: spans the entire range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Proyecto todo el mes",
+                      "dueDate": "2026-11-20T00:00:00Z",
+                      "endDate": "2027-01-10T23:59:59Z"
+                    }
+                    """);
+
+            // Soft-deleted inside range (must be excluded)
+            HttpResponse<String> deletedCreate = postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Eliminada en diciembre",
+                      "dueDate": "2026-12-12T12:00:00Z"
+                    }
+                    """);
+            String deletedId = objectMapper.readTree(deletedCreate.body()).get("id").asString();
+            assertThat(delete(client, "/api/v1/activities/" + deletedId, alice.accessToken()).statusCode())
+                    .isEqualTo(204);
+
+            // Archived course activity inside range
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Entrega curso archivado",
+                      "courseId": "%s",
+                      "dueDate": "2026-12-20T18:00:00Z"
+                    }
+                    """.formatted(archivedCourse));
+            assertThat(patchJson(client, "/api/v1/courses/" + archivedCourse, alice.accessToken(), """
+                    { "archived": true }
+                    """).statusCode()).isEqualTo(200);
+
+            // Other user's activity inside range (CA-04 isolation)
+            postJson(client, "/api/v1/activities", bob.accessToken(), """
+                    {
+                      "title": "Actividad de Bob",
+                      "dueDate": "2026-12-10T15:00:00Z"
+                    }
+                    """);
+
+            // Default (unfiltered include_archived_courses) returns 6 active activities for Alice
+            String rangePath = "/api/v1/activities?from=" + rangeFrom + "&to=" + rangeTo + "&size=50";
+            JsonNode allInRange = objectMapper.readTree(get(client, rangePath, alice.accessToken()).body());
+            assertThat(allInRange.get("totalElements").asLong()).isEqualTo(6);
+            assertThat(extractTitles(allInRange)).containsExactlyInAnyOrder(
+                    "Entrega puntual diciembre",
+                    "Feriado entrega todo el día",
+                    "Cruza inicio del rango",
+                    "Cruza fin del rango",
+                    "Proyecto todo el mes",
+                    "Entrega curso archivado"
+            );
+
+            // include_archived_courses=false excludes archived course (CA-06)
+            JsonNode withoutArchived = objectMapper.readTree(get(
+                    client,
+                    rangePath + "&include_archived_courses=false",
+                    alice.accessToken()
+            ).body());
+            assertThat(withoutArchived.get("totalElements").asLong()).isEqualTo(5);
+            assertThat(extractTitles(withoutArchived)).containsExactlyInAnyOrder(
+                    "Entrega puntual diciembre",
+                    "Feriado entrega todo el día",
+                    "Cruza inicio del rango",
+                    "Cruza fin del rango",
+                    "Proyecto todo el mes"
+            );
+
+            // Verify partial expression index from V7 migration exists in PostgreSQL
+            Integer indexCount = jdbcTemplate.queryForObject(
+                    """
+                    SELECT COUNT(*)
+                    FROM pg_indexes
+                    WHERE tablename = 'activities'
+                      AND indexname = 'idx_activities_user_effective_end_active'
+                    """,
+                    Integer.class
+            );
+            assertThat(indexCount).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void returnsTodayActivitiesAndWeeklySummaryRespectingTimezoneAndIsolation_CA09() throws Exception {
+        AuthSession alice = registerAndLogin("Alice Hoy", uniqueEmail("todayalice"), "ClaveSegura123");
+        AuthSession bob = registerAndLogin("Bob Hoy", uniqueEmail("todaybob"), "ClaveSegura123");
+
+        java.time.ZoneId limaZone = java.time.ZoneId.of("America/Lima");
+        Instant now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        java.time.LocalDate todayLima = now.atZone(limaZone).toLocalDate();
+        Instant startOfTodayLima = todayLima.atStartOfDay(limaZone).toInstant();
+        Instant startOfTomorrowLima = todayLima.plusDays(1).atStartOfDay(limaZone).toInstant();
+        Instant startOfYesterdayLima = todayLima.minusDays(1).atStartOfDay(limaZone).toInstant();
+
+        try (var client = HttpClient.newHttpClient()) {
+            UUID activeCourse = createCourse(client, alice.accessToken(), "Física II");
+            UUID archivedCourse = createCourse(client, alice.accessToken(), "Curso Archivado");
+
+            // 1. Overdue timed (2 hours ago)
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Atrasada con hora",
+                      "courseId": "%s",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(activeCourse, now.minusSeconds(7200)));
+
+            // 2. Overdue all_day (yesterday in Lima)
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Atrasada todo el día",
+                      "dueDate": "%s",
+                      "allDay": true
+                    }
+                    """.formatted(startOfYesterdayLima));
+
+            // 3. Today upcoming timed (end of day Lima, strictly >= now)
+            Instant todayLater = startOfTomorrowLima.minusSeconds(60);
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Entrega de hoy",
+                      "courseId": "%s",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(activeCourse, todayLater));
+
+            // 4. Today all_day
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Todo el día hoy",
+                      "dueDate": "%s",
+                      "allDay": true
+                    }
+                    """.formatted(startOfTodayLima));
+
+            // 5. Multi-day spanning yesterday..tomorrow (not overdue, appears in today)
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Proyecto multi-día vigente",
+                      "dueDate": "%s",
+                      "endDate": "%s"
+                    }
+                    """.formatted(startOfYesterdayLima.plusSeconds(3600), startOfTomorrowLima.plusSeconds(3600)));
+
+            // 6. Tomorrow upcoming (counted in pendingCount only)
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Entrega mañana",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(startOfTomorrowLima.plusSeconds(3600)));
+
+            // 7. Completed this week (counts in completedThisWeekCount)
+            HttpResponse<String> compThisWeekRes = postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Completada esta semana",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(todayLater));
+            String compThisWeekId = objectMapper.readTree(compThisWeekRes.body()).get("id").asString();
+            assertThat(postJson(client, "/api/v1/activities/" + compThisWeekId + "/complete", alice.accessToken(), "{}")
+                    .statusCode()).isEqualTo(200);
+
+            // 8. Completed 10 days ago (must NOT count in completedThisWeekCount)
+            HttpResponse<String> compOldRes = postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Completada semana pasada",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(now.minusSeconds(12 * 86400L)));
+            String compOldId = objectMapper.readTree(compOldRes.body()).get("id").asString();
+            assertThat(postJson(client, "/api/v1/activities/" + compOldId + "/complete", alice.accessToken(), "{}")
+                    .statusCode()).isEqualTo(200);
+            jdbcTemplate.update(
+                    "UPDATE activities SET completed_at = ? WHERE id = ?",
+                    Timestamp.from(now.minusSeconds(10 * 86400L)),
+                    UUID.fromString(compOldId)
+            );
+
+            // 9. Soft-deleted activity (excluded everywhere)
+            HttpResponse<String> deletedRes = postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Borrada hoy",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(todayLater));
+            String deletedId = objectMapper.readTree(deletedRes.body()).get("id").asString();
+            assertThat(delete(client, "/api/v1/activities/" + deletedId, alice.accessToken()).statusCode())
+                    .isEqualTo(204);
+
+            // 10. Archived course pending activity (excluded by default, included with flag)
+            postJson(client, "/api/v1/activities", alice.accessToken(), """
+                    {
+                      "title": "Hoy curso archivado",
+                      "courseId": "%s",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(archivedCourse, todayLater));
+            assertThat(patchJson(client, "/api/v1/courses/" + archivedCourse, alice.accessToken(), """
+                    { "archived": true }
+                    """).statusCode()).isEqualTo(200);
+
+            // Other user's activity (CA-04 isolation)
+            postJson(client, "/api/v1/activities", bob.accessToken(), """
+                    {
+                      "title": "Hoy de Bob",
+                      "dueDate": "%s"
+                    }
+                    """.formatted(todayLater));
+
+            // Default: exclude archived courses
+            HttpResponse<String> todayRes = get(client, "/api/v1/activities/today", alice.accessToken());
+            assertThat(todayRes.statusCode()).isEqualTo(200);
+            JsonNode payload = objectMapper.readTree(todayRes.body());
+            assertThat(payload.get("timezone").asString()).isEqualTo("America/Lima");
+            assertThat(payload.get("date").asString()).isEqualTo(todayLima.toString());
+
+            JsonNode summary = payload.get("summary");
+            assertThat(summary.get("overdueCount").asLong()).isEqualTo(2);
+            assertThat(summary.get("todayCount").asLong()).isEqualTo(3);
+            assertThat(summary.get("pendingCount").asLong()).isEqualTo(6);
+            assertThat(summary.get("completedThisWeekCount").asLong()).isEqualTo(1);
+
+            assertThat(extractTitlesFromArray(payload.get("overdue"))).containsExactlyInAnyOrder(
+                    "Atrasada con hora",
+                    "Atrasada todo el día"
+            );
+            assertThat(extractTitlesFromArray(payload.get("today"))).containsExactlyInAnyOrder(
+                    "Entrega de hoy",
+                    "Todo el día hoy",
+                    "Proyecto multi-día vigente"
+            );
+
+            // include_archived_courses=true includes archived course item
+            JsonNode withArchived = objectMapper.readTree(
+                    get(client, "/api/v1/activities/today?include_archived_courses=true", alice.accessToken()).body()
+            );
+            assertThat(withArchived.get("summary").get("todayCount").asLong()).isEqualTo(4);
+            assertThat(withArchived.get("summary").get("pendingCount").asLong()).isEqualTo(7);
+
+            // Verify partial index from V8 migration exists
+            Integer indexCount = jdbcTemplate.queryForObject(
+                    """
+                    SELECT COUNT(*)
+                    FROM pg_indexes
+                    WHERE tablename = 'activities'
+                      AND indexname = 'idx_activities_user_completed_at_active'
+                    """,
+                    Integer.class
+            );
+            assertThat(indexCount).isEqualTo(1);
+        }
+    }
+
+    private static java.util.List<String> extractTitlesFromArray(JsonNode arrayNode) {
+        java.util.List<String> titles = new java.util.ArrayList<>();
+        for (JsonNode item : arrayNode) {
+            titles.add(item.get("title").asString());
+        }
+        return titles;
+    }
+
+    private static java.util.List<String> extractTitles(JsonNode pagedResponse) {
+        java.util.List<String> titles = new java.util.ArrayList<>();
+        for (JsonNode item : pagedResponse.get("content")) {
+            titles.add(item.get("title").asString());
+        }
+        return titles;
+    }
+
     private UUID createCourse(HttpClient client, String token, String name) throws Exception {
         HttpResponse<String> res = postJson(client, "/api/v1/courses", token, """
                 { "name": "%s" }

@@ -171,6 +171,7 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 | VIS-09 | **Vista "Hoy":** actividades de hoy y atrasadas, como pantalla de inicio | S |
 | VIS-10 | **Enlace ICS:** obtener un enlace privado de suscripción para ver las actividades pendientes en Google Calendar, Outlook u otros calendarios (solo lectura) | S |
 | VIS-11 | **Caché de lectura:** la aplicación guarda la última agenda consultada para abrir rápido y mostrarla sin conexión, en solo lectura y con la hora de la última actualización | S |
+| VIS-12 | **Página inicial pública (Landing web):** página informativa y atractiva en la raíz web (`/`) para visitantes sin sesión, presentando la propuesta de valor, vistas clave de Semestr y accesos directos a inicio de sesión (`/login`) y registro (`/register`); los usuarios con sesión activa acceden directamente a la vista **Hoy** (`VIS-09`) | S |
 
 ### 4.6 Recordatorios (`REC`)
 | ID | Requerimiento | Prioridad |
@@ -241,6 +242,10 @@ Lo que queda para más adelante pero sin fecha está en el backlog (sección 3.2
 
 **CA-14: Caché de lectura**
 - Dado un usuario que ya abrió la agenda, cuando abre la aplicación sin conexión, entonces ve la última agenda con la hora de su actualización y no puede editarla.
+
+**CA-15: Página inicial pública (Landing web)**
+- Dado un visitante sin sesión iniciada, cuando abre la raíz web (`/`), entonces visualiza la página inicial informativa de Semestr (en español, responsiva y compatible con modo claro/oscuro) con accesos directos a `/login` y `/register`, sin ser redirigido de golpe al formulario de inicio de sesión.
+- Dado un usuario con sesión activa, cuando abre la raíz web (`/`), entonces accede directamente a la vista **Hoy** (`CA-09`); las rutas protegidas (`/agenda`, `/calendar`, `/courses`, `/profile`) siguen requiriendo autenticación y redirigen a `/login` si no hay sesión.
 
 ---
 
@@ -1572,7 +1577,7 @@ Cada etapa deja algo que funciona de punta a punta y se puede probar con usuario
 |---|---|---|---|
 | **0. Fundamentos** | 1–2 (ref.) | Validación y decisiones §10 cerradas; pendientes wireframes de 4 pantallas (Hoy, agenda, crear actividad, calendario), proyecto `web/`, CI y despliegue de prueba en Render + Neon + Vercel | Wireframes validados, `web/` inicializado y "hola mundo" desplegado |
 | **1. Núcleo web** | 3–5 (ref.) | Registro con términos y edad mínima 18 años (`AUT-08`), login, cursos, actividades, completar y atrasadas, lista | 5 usuarios crean y completan actividades sin ayuda |
-| **2. Calendario y uso diario** | 6–7 (ref.) | Calendario, filtros, vista Hoy, captura rápida, todo el día y hora de fin, enlace ICS | Tu uso diario durante una semana sin fricciones graves |
+| **2. Calendario y uso diario** | 6–7 (ref.) | Calendario, filtros, vista Hoy, captura rápida, todo el día y hora de fin, enlace ICS, caché de lectura web y página inicial pública (landing web) | Tu uso diario durante una semana sin fricciones graves |
 | **3. Móvil núcleo** | 8–10 (ref.) | Flutter con las mismas pantallas y caché de lectura | El mismo flujo completo funciona en el móvil |
 | **4. Recordatorios y privacidad** | 11–12 (ref.) | Recordatorios locales (móvil) y en pestaña abierta (web), exportar datos, eliminar cuenta con período de gracia (30 días), cambiar contraseña | Probado en web y al menos 3 dispositivos Android y 1 iPhone |
 | **5. Beta y lanzamiento** | 13–14 (ref.) | Beta cerrada, corrección de errores, fichas en las tiendas | Cumplir las metas de 11.2 en la beta |

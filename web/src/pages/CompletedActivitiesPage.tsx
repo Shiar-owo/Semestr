@@ -1,51 +1,44 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, CheckCircle2, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { formatActivitySchedule } from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
+import { OfflineUncachedCard } from '@/features/offline/OfflineUncachedCard';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
-import type { ActivityDto } from '@/lib/api/schema';
+import type { ActivityDto, PagedActivitiesDto } from '@/lib/api/schema';
 import { DEFAULT_TIMEZONE, formatUtcInTimeZone, resolveDateFormat } from '@/lib/date/utc';
+import { queryKeys } from '@/lib/queries/queryKeys';
+import { useCompletedActivitiesQuery } from '@/lib/queries/useCompletedActivitiesQuery';
 
 export function CompletedActivitiesPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { isOnline } = useOnlineStatus();
+  const queryClient = useQueryClient();
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
   const dateFormat = resolveDateFormat(user?.dateFormat);
 
-  const [activities, setActivities] = useState<ActivityDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const completedQuery = useCompletedActivitiesQuery();
+  const activities = completedQuery.data?.content ?? [];
+  const showUncachedOffline = !isOnline && !completedQuery.data && completedQuery.isPending;
+  const loading = !showUncachedOffline && completedQuery.isLoading;
+  const loadError =
+    !showUncachedOffline && completedQuery.isError
+      ? completedQuery.error.message || t('pages.completed.loadError')
+      : null;
+
   const [actionError, setActionError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [reopeningId, setReopeningId] = useState<string | null>(null);
 
-  const loadCompleted = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    setActionError(null);
-    try {
-      const { data, error } = await apiClient.GET('/activities', {
-        params: { query: { status: 'COMPLETADA', page: 0, size: 50 } },
-      });
-      if (error || !data) {
-        setLoadError(parseApiError(error, t('pages.completed.loadError')));
-        return;
-      }
-      setActivities(data.content);
-    } catch {
-      setLoadError(t('errors.network'));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    void loadCompleted();
-  }, [loadCompleted]);
-
   const handleReopen = async (activity: ActivityDto) => {
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
+      return;
+    }
     setActionError(null);
     setStatusMessage(null);
     setReopeningId(activity.id);
@@ -57,7 +50,20 @@ export function CompletedActivitiesPage() {
         setActionError(parseApiError(error, t('errors.generic')));
         return;
       }
-      setActivities((prev) => prev.filter((item) => item.id !== activity.id));
+      queryClient.setQueryData<PagedActivitiesDto>(queryKeys.activitiesCompleted(), (prev) =>
+        prev
+          ? {
+              ...prev,
+              content: prev.content.filter((item) => item.id !== activity.id),
+              totalElements: Math.max(0, prev.totalElements - 1),
+            }
+          : prev,
+      );
+      queryClient.setQueryData(queryKeys.activityDetail(activity.id), data);
+      void queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'activities' && query.queryKey[1] !== 'completed',
+      });
       setStatusMessage(t('pages.completed.reopenedSuccess'));
     } catch {
       setActionError(t('errors.network'));
@@ -92,13 +98,15 @@ export function CompletedActivitiesPage() {
         </div>
       )}
 
+      {showUncachedOffline && <OfflineUncachedCard />}
+
       {loading && (
         <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 text-sm text-text-muted">
           {t('pages.completed.loading')}
         </div>
       )}
 
-      {!loading && loadError && (
+      {!showUncachedOffline && !loading && loadError && (
         <div
           role="alert"
           className="rounded-2xl bg-status-overdue-bg border border-status-overdue-border p-5 text-sm text-status-overdue"
@@ -107,14 +115,14 @@ export function CompletedActivitiesPage() {
         </div>
       )}
 
-      {!loading && !loadError && activities.length === 0 && (
+      {!showUncachedOffline && !loading && !loadError && activities.length === 0 && (
         <div className="rounded-2xl bg-surface-card border border-border-subtle p-8 text-center space-y-2">
           <h2 className="text-base font-bold">{t('pages.completed.emptyTitle')}</h2>
           <p className="text-sm text-text-secondary">{t('pages.completed.emptySubtitle')}</p>
         </div>
       )}
 
-      {!loading && !loadError && activities.length > 0 && (
+      {!showUncachedOffline && !loading && !loadError && activities.length > 0 && (
         <ul className="space-y-2.5">
           {activities.map((item) => {
             const isReopening = reopeningId === item.id;
@@ -160,10 +168,11 @@ export function CompletedActivitiesPage() {
 
                 <button
                   type="button"
-                  disabled={isReopening}
+                  disabled={isReopening || !isOnline}
+                  title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                   aria-label={t('pages.completed.reopenAria', { title: item.title })}
                   onClick={() => void handleReopen(item)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>

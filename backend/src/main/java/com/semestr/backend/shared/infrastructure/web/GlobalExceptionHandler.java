@@ -6,6 +6,7 @@ import com.semestr.backend.shared.domain.ConflictException;
 import com.semestr.backend.shared.domain.ResourceNotFoundException;
 import com.semestr.backend.shared.domain.TooManyRequestsException;
 import com.semestr.backend.shared.domain.UnauthorizedException;
+import io.sentry.Sentry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Clock;
@@ -14,6 +15,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -154,7 +156,13 @@ public class GlobalExceptionHandler {
             Exception ex,
             HttpServletRequest request
     ) {
-        log.error("Unexpected error on {} {}", request.getMethod(), request.getRequestURI(), ex);
+        log.error(
+                "Unexpected error on {} {}",
+                request.getMethod(),
+                LogPathSanitizer.sanitize(request.getRequestURI()),
+                ex
+        );
+        Sentry.captureException(ex);
         return build(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "INTERNAL_ERROR",
@@ -180,9 +188,14 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         if (status.is4xxClientError()) {
-            log.warn("api_error status={} code={} path={}", status.value(), errorCode, request.getRequestURI());
+            log.warn(
+                    "api_error status={} code={} path={}",
+                    status.value(),
+                    errorCode,
+                    LogPathSanitizer.sanitize(request.getRequestURI())
+            );
         }
-        return ResponseEntity.status(status);
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON);
     }
 
     private ApiErrorResponse errorBody(
@@ -196,7 +209,7 @@ public class GlobalExceptionHandler {
                 status.value(),
                 errorCode,
                 message,
-                request.getRequestURI()
+                LogPathSanitizer.sanitize(request.getRequestURI())
         );
     }
 }

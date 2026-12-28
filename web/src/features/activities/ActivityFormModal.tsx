@@ -4,10 +4,11 @@ import { Calendar, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
-import { apiClient } from '@/lib/api/client';
-import type { ActivityDto, CourseDto } from '@/lib/api/schema';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
+import type { ActivityDto } from '@/lib/api/schema';
 import type { ActivityPriority, ActivityType, DateFormatPreference } from '@/lib/api/types';
 import { DEFAULT_DATE_FORMAT, DEFAULT_TIMEZONE } from '@/lib/date/utc';
+import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
 import { activitySchema, type ActivityFormValues } from './activitySchema';
 import {
   formatLocalDatePreview,
@@ -29,6 +30,7 @@ interface ActivityFormModalProps {
   open: boolean;
   activity: ActivityDto | null;
   initialMode?: 'quick' | 'full';
+  defaultDateKey?: string;
   timeZone?: string;
   dateFormat?: DateFormatPreference;
   submitError: string | null;
@@ -40,14 +42,21 @@ interface ActivityFormModalProps {
 function getDefaultValues(
   activity: ActivityDto | null,
   timeZone: string,
+  defaultDateKey?: string,
 ): ActivityFormValues {
   if (!activity) {
-    const defaultLocal = getDefaultDueDateLocal(timeZone);
+    const validDateKey =
+      defaultDateKey && /^\d{4}-\d{2}-\d{2}$/.test(defaultDateKey)
+        ? defaultDateKey
+        : null;
+    const defaultLocal = validDateKey
+      ? `${validDateKey}T23:59`
+      : getDefaultDueDateLocal(timeZone);
     return {
       title: '',
       allDay: false,
       dueDateLocal: defaultLocal,
-      dueDateOnly: defaultLocal.slice(0, 10),
+      dueDateOnly: validDateKey ?? defaultLocal.slice(0, 10),
       endDateLocal: '',
       courseId: '',
       type: 'TAREA',
@@ -78,6 +87,7 @@ export function ActivityFormModal({
   open,
   activity,
   initialMode = 'full',
+  defaultDateKey,
   timeZone = DEFAULT_TIMEZONE,
   dateFormat = DEFAULT_DATE_FORMAT,
   submitError,
@@ -86,8 +96,10 @@ export function ActivityFormModal({
   onSubmit,
 }: ActivityFormModalProps) {
   const { t } = useTranslation();
+  const { isOnline } = useOnlineStatus();
   const isEditing = Boolean(activity);
-  const [courses, setCourses] = useState<CourseDto[]>([]);
+  const coursesQuery = useCoursesQuery({ archived: false, enabled: open });
+  const courses = coursesQuery.data ?? [];
   const [expanded, setExpanded] = useState<boolean>(isEditing || initialMode !== 'quick');
   const [hasEndDate, setHasEndDate] = useState<boolean>(Boolean(activity?.endDate));
 
@@ -101,7 +113,7 @@ export function ActivityFormModal({
     formState: { errors },
   } = useForm<ActivityFormValues>({
     resolver: zodResolver(activitySchema),
-    defaultValues: getDefaultValues(activity, timeZone),
+    defaultValues: getDefaultValues(activity, timeZone, defaultDateKey),
   });
 
   const allDay = watch('allDay');
@@ -140,33 +152,11 @@ export function ActivityFormModal({
 
   useEffect(() => {
     if (open) {
-      reset(getDefaultValues(activity, timeZone));
+      reset(getDefaultValues(activity, timeZone, defaultDateKey));
       setExpanded(Boolean(activity) || initialMode !== 'quick');
       setHasEndDate(Boolean(activity?.endDate));
     }
-  }, [activity, initialMode, open, reset, timeZone]);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      try {
-        const result = await apiClient.GET('/courses', {
-          params: { query: { archived: false } },
-        });
-        if (!cancelled && result?.data) {
-          setCourses([...result.data].sort((a, b) => a.name.localeCompare(b.name, 'es')));
-        }
-      } catch {
-        // Silencioso: el curso es opcional y el usuario puede guardar sin él.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [open]);
+  }, [activity, defaultDateKey, initialMode, open, reset, timeZone]);
 
   useEffect(() => {
     if (!open) {
@@ -189,8 +179,12 @@ export function ActivityFormModal({
   const isQuickMode = !isEditing && !expanded;
   const showEndDateInput = !allDay && hasEndDate;
 
-  const handleFormSubmit = (values: ActivityFormValues) =>
-    onSubmit(values, { quickMode: isQuickMode && !hasEndDate });
+  const handleFormSubmit = (values: ActivityFormValues) => {
+    if (!isOnline) {
+      return Promise.resolve();
+    }
+    return onSubmit(values, { quickMode: isQuickMode && !hasEndDate });
+  };
 
   return (
     <div
@@ -232,6 +226,14 @@ export function ActivityFormModal({
 
         <form onSubmit={handleSubmit(handleFormSubmit)} noValidate className="space-y-4">
           <RequiredFieldsNote />
+          {!isOnline && (
+            <div
+              role="alert"
+              className="rounded-xl bg-amber-500/15 border border-amber-500/40 px-3.5 py-2.5 text-sm text-amber-900 dark:text-amber-200"
+            >
+              {t('offline.mutationBlocked')}
+            </div>
+          )}
           {submitError && (
             <div
               role="alert"
@@ -535,8 +537,9 @@ export function ActivityFormModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white px-4 py-2 text-sm font-semibold transition-colors cursor-pointer"
+              disabled={isSubmitting || !isOnline}
+              title={isOnline ? undefined : t('offline.readOnlyActionHint')}
+              className="rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-sm font-semibold transition-colors cursor-pointer"
             >
               {isSubmitting
                 ? t('pages.activities.saving')

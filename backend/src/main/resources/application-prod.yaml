@@ -35,3 +35,7 @@ logging:
       console: ecs
   level:
     com.semestr.backend: INFO
+
+sentry:
+  environment: ${SENTRY_ENVIRONMENT:prod}
+  traces-sample-rate: ${SENTRY_TRACES_SAMPLE_RATE:0.1}

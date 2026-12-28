@@ -10,6 +10,7 @@ import com.semestr.backend.activity.domain.port.in.CompleteActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.CreateActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.DeleteActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.GetActivityUseCase;
+import com.semestr.backend.activity.domain.port.in.GetTodayActivitiesUseCase;
 import com.semestr.backend.activity.domain.port.in.ListActivitiesUseCase;
 import com.semestr.backend.activity.domain.port.in.ReopenActivityUseCase;
 import com.semestr.backend.activity.domain.port.in.UpdateActivityUseCase;
@@ -45,6 +46,7 @@ public class ActivityController {
 
     private final CreateActivityUseCase createActivityUseCase;
     private final GetActivityUseCase getActivityUseCase;
+    private final GetTodayActivitiesUseCase getTodayActivitiesUseCase;
     private final ListActivitiesUseCase listActivitiesUseCase;
     private final UpdateActivityUseCase updateActivityUseCase;
     private final DeleteActivityUseCase deleteActivityUseCase;
@@ -54,6 +56,7 @@ public class ActivityController {
     public ActivityController(
             CreateActivityUseCase createActivityUseCase,
             GetActivityUseCase getActivityUseCase,
+            GetTodayActivitiesUseCase getTodayActivitiesUseCase,
             ListActivitiesUseCase listActivitiesUseCase,
             UpdateActivityUseCase updateActivityUseCase,
             DeleteActivityUseCase deleteActivityUseCase,
@@ -62,6 +65,7 @@ public class ActivityController {
     ) {
         this.createActivityUseCase = createActivityUseCase;
         this.getActivityUseCase = getActivityUseCase;
+        this.getTodayActivitiesUseCase = getTodayActivitiesUseCase;
         this.listActivitiesUseCase = listActivitiesUseCase;
         this.updateActivityUseCase = updateActivityUseCase;
         this.deleteActivityUseCase = deleteActivityUseCase;
@@ -72,7 +76,7 @@ public class ActivityController {
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Listar actividades propias",
-            description = "Devuelve una página de las actividades activas del usuario autenticado. Todos los filtros son opcionales y, si se omiten, no restringen resultados (§8)."
+            description = "Devuelve una página de las actividades activas del usuario autenticado. Todos los filtros son opcionales y, si se omiten, no restringen resultados (§8). Cuando se envían 'from' y/o 'to', incluye cualquier actividad que se solape con el rango (COALESCE(endDate, dueDate) >= from AND dueDate <= to), cubriendo eventos puntuales, todo el día y rangos multi-día (CA-05)."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Página de actividades obtenida correctamente"),
@@ -99,9 +103,9 @@ public class ActivityController {
             @RequestParam(name = "type", required = false) ActivityType type,
             @Parameter(description = "Filtrar por prioridad")
             @RequestParam(name = "priority", required = false) ActivityPriority priority,
-            @Parameter(description = "Inicio del rango UTC (ISO-8601)")
+            @Parameter(description = "Inicio del rango UTC (ISO-8601). Incluye actividades cuya fecha efectiva de fin (COALESCE(endDate, dueDate)) sea >= from.")
             @RequestParam(name = "from", required = false) Instant from,
-            @Parameter(description = "Fin del rango UTC (ISO-8601)")
+            @Parameter(description = "Fin del rango UTC (ISO-8601). Incluye actividades cuya fecha de entrega/inicio (dueDate) sea <= to.")
             @RequestParam(name = "to", required = false) Instant to,
             @Parameter(description = "Búsqueda case-insensitive en título y descripción")
             @RequestParam(name = "q", required = false) String q,
@@ -170,6 +174,31 @@ public class ActivityController {
         ActivityView created = createActivityUseCase.createActivity(request.toCommand(userId));
         URI location = URI.create("/api/v1/activities/" + created.activity().id());
         return ResponseEntity.created(location).body(ActivityResponse.from(created));
+    }
+
+    @GetMapping(path = "/today", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Obtener vista Hoy y resumen semanal",
+            description = "Devuelve las actividades atrasadas (RN-04), las actividades pendientes de hoy y las métricas de resumen semanal (VIS-08, VIS-09) calculadas según la zona horaria IANA del usuario (RNF-15)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Vista Hoy obtenida correctamente"),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autenticado o token inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
+            )
+    })
+    public ResponseEntity<TodayActivitiesResponse> getTodayActivities(
+            @CurrentUserId UUID userId,
+            @Parameter(description = "Incluir actividades de cursos archivados (por defecto false, coherente con la agenda)")
+            @RequestParam(name = "include_archived_courses", defaultValue = "false") boolean includeArchivedCourses
+    ) {
+        return ResponseEntity.ok(
+                TodayActivitiesResponse.from(
+                        getTodayActivitiesUseCase.getTodayActivities(userId, includeArchivedCourses)
+                )
+        );
     }
 
     @GetMapping(path = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)

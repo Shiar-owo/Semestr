@@ -1,11 +1,16 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Calendar, CheckCircle2, Plus, Zap } from 'lucide-react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
-import type { ActivityDto, CourseDto } from '@/lib/api/schema';
+import type { ActivityDto } from '@/lib/api/schema';
 import { DEFAULT_TIMEZONE, resolveDateFormat } from '@/lib/date/utc';
+import { trackEvent } from '@/lib/observability/analytics';
+import { queryKeys } from '@/lib/queries/queryKeys';
+import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
 import {
   buildQuickCapturePayload,
   formatLocalDateTimePreview,
@@ -19,42 +24,33 @@ interface QuickCaptureBarProps {
 export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { isOnline } = useOnlineStatus();
+  const queryClient = useQueryClient();
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
   const dateFormat = resolveDateFormat(user?.dateFormat);
 
   const [title, setTitle] = useState('');
   const [dueDateLocal, setDueDateLocal] = useState(() => getDefaultDueDateLocal(timeZone));
   const [courseId, setCourseId] = useState('');
-  const [courses, setCourses] = useState<CourseDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [createdActivity, setCreatedActivity] = useState<ActivityDto | null>(null);
 
-  const dueDatePreview = formatLocalDateTimePreview(dueDateLocal, timeZone, dateFormat);
+  const coursesQuery = useCoursesQuery({ archived: false });
+  const courses = coursesQuery.data ?? [];
+  const controlsDisabled = submitting || !isOnline;
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const result = await apiClient.GET('/courses', {
-          params: { query: { archived: false } },
-        });
-        if (!cancelled && result?.data) {
-          setCourses([...result.data].sort((a, b) => a.name.localeCompare(b.name, 'es')));
-        }
-      } catch {
-        // Silencioso: el curso es opcional en captura rápida.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const dueDatePreview = formatLocalDateTimePreview(dueDateLocal, timeZone, dateFormat);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     setCreatedActivity(null);
+
+    if (!isOnline) {
+      setError(t('offline.mutationBlocked'));
+      return;
+    }
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
@@ -90,6 +86,8 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
       setCourseId('');
       setDueDateLocal(getDefaultDueDateLocal(timeZone));
       setCreatedActivity(data);
+      trackEvent('activity_created', { mode: 'quick', allDay: false });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
       window.dispatchEvent(new CustomEvent('semestr:activity-created', { detail: data }));
       onCreated?.(data);
     } catch {
@@ -107,7 +105,7 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
           <span>{t('pages.activities.quickCapture.inlineTitle')}</span>
         </div>
         <span className="text-[11px] text-text-muted hidden sm:inline">
-          {t('pages.activities.quickCapture.shortcutHint')}
+          {isOnline ? t('pages.activities.quickCapture.shortcutHint') : t('offline.readOnlyActionHint')}
         </span>
       </div>
 
@@ -122,15 +120,15 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
           placeholder={t('pages.activities.quickCapture.inlinePlaceholder')}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          disabled={submitting}
-          className="flex-1 rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          disabled={controlsDisabled}
+          className="flex-1 rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
         />
         <select
           aria-label={t('pages.activities.form.courseLabel')}
           value={courseId}
           onChange={(e) => setCourseId(e.target.value)}
-          disabled={submitting}
-          className="rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          disabled={controlsDisabled}
+          className="rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
         >
           <option value="">{t('pages.activities.form.courseNone')}</option>
           {courses.map((course) => (
@@ -145,8 +143,8 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
             aria-label={t('pages.activities.form.dueDateLabel')}
             value={dueDateLocal}
             onChange={(e) => setDueDateLocal(e.target.value)}
-            disabled={submitting}
-            className="rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            disabled={controlsDisabled}
+            className="rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
           />
           {dueDatePreview && (
             <span
@@ -160,8 +158,9 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
         </div>
         <button
           type="submit"
-          disabled={submitting}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white px-4 py-2 text-sm font-semibold transition-colors cursor-pointer shrink-0"
+          disabled={controlsDisabled}
+          title={isOnline ? undefined : t('offline.readOnlyActionHint')}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-sm font-semibold transition-colors cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>

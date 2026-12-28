@@ -78,7 +78,23 @@
     "today": {
       "title": "Hoy",
       "subtitle": "Entregas de hoy y actividades atrasadas en tu zona horaria",
-      "empty": "Día despejado. No tienes entregas pendientes para hoy."
+      "empty": "Día despejado. No tienes entregas pendientes para hoy.",
+      "emptyCta": "Nueva actividad",
+      "todayEmptyWithOverdue": "No tienes entregas programadas para hoy. Concéntrate en las atrasadas.",
+      "viewAgenda": "Ver agenda completa",
+      "loading": "Cargando tu resumen de hoy...",
+      "loadError": "No se pudo cargar tu vista de hoy. Inténtalo nuevamente.",
+      "retry": "Reintentar",
+      "overdueSection": "Atrasadas",
+      "todaySection": "Para hoy",
+      "completedFeedback": "Completaste \"{{title}}\".",
+      "undoComplete": "Reabrir",
+      "summary": {
+        "overdue": "Atrasadas",
+        "today": "Para hoy",
+        "pending": "Pendientes",
+        "completedThisWeek": "Completadas esta semana"
+      }
     },
     "agenda": {
       "title": "Agenda",
@@ -216,7 +232,45 @@
         "week": "Semana",
         "day": "Día"
       },
-      "icsAction": "Enlace ICS"
+      "icsAction": "Enlace ICS",
+      "nav": {
+        "prev": "Anterior",
+        "today": "Hoy",
+        "next": "Siguiente"
+      },
+      "loading": "Cargando actividades del calendario...",
+      "loadError": "No se pudieron cargar las actividades del calendario.",
+      "retry": "Reintentar",
+      "legendTitle": "Cursos:",
+      "legendNoCourse": "Sin curso",
+      "legendOverdue": "Atrasada",
+      "moreEvents": "+{{count}} más",
+      "dayPanel": {
+        "title": "Entregas del día",
+        "count_one": "{{count}} actividad",
+        "count_other": "{{count}} actividades",
+        "empty": "No tienes actividades programadas para este día.",
+        "createHere": "Nueva actividad"
+      },
+      "detailPanel": {
+        "backToDay": "Volver al día",
+        "viewFullPage": "Ver página completa",
+        "scheduleLabel": "Horario",
+        "courseLabel": "Curso",
+        "typeLabel": "Tipo",
+        "priorityLabel": "Prioridad",
+        "statusLabel": "Estado",
+        "descriptionLabel": "Descripción",
+        "noDescription": "Sin descripción adicional.",
+        "confirmDeletePrompt": "¿Eliminar \"{{title}}\" de tu calendario?"
+      },
+      "feedback": {
+        "created": "Actividad creada en el calendario.",
+        "updated": "Actividad actualizada correctamente.",
+        "deleted": "Actividad eliminada del calendario.",
+        "completed": "Actividad marcada como completada.",
+        "reopened": "Actividad reabierta correctamente."
+      }
     },
     "courses": {
       "title": "Cursos",
@@ -316,11 +370,40 @@
       "reminderCustomMinutes": "{{count}} minutos antes",
       "save": "Guardar cambios",
       "saving": "Guardando...",
-      "success": "Perfil actualizado correctamente."
+      "success": "Perfil actualizado correctamente.",
+      "ics": {
+        "title": "Calendario externo (ICS)",
+        "subtitle": "Suscribe tus actividades pendientes y atrasadas en Google Calendar, Outlook o Apple Calendar en modo solo lectura.",
+        "statusActive": "Enlace activo",
+        "statusInactive": "Sin enlace activo",
+        "privacyNotice": "Este enlace es secreto y no requiere iniciar sesión. No lo compartas públicamente; si se filtra, regénéralo o revócalo al instante.",
+        "generate": "Generar enlace ICS",
+        "generating": "Generando...",
+        "regenerate": "Regenerar enlace",
+        "regenerating": "Regenerando...",
+        "revoke": "Revocar enlace",
+        "revoking": "Revocando...",
+        "copy": "Copiar enlace",
+        "copied": "Enlace copiado",
+        "oneTimeNotice": "Por seguridad, esta URL completa se muestra una sola vez. Cópiala ahora para suscribirte desde tu calendario externo.",
+        "urlLabel": "URL privada de suscripción ICS",
+        "generatedSuccess": "Enlace ICS generado correctamente.",
+        "regeneratedSuccess": "Enlace ICS regenerado. El enlace anterior dejó de funcionar inmediatamente.",
+        "revokedSuccess": "Enlace ICS revocado. Ya no es accesible desde calendarios externos.",
+        "confirmRegeneratePrompt": "¿Regenerar el enlace ICS? Tu suscripción actual dejará de actualizarse inmediatamente.",
+        "confirmRegenerateAction": "Sí, regenerar",
+        "confirmRevokePrompt": "¿Revocar el enlace ICS? Google Calendar, Outlook u otro calendario externo dejarán de sincronizar tus entregas.",
+        "confirmRevokeAction": "Sí, revocar",
+        "instructionsTitle": "Cómo suscribirlo",
+        "instructionsGoogle": "Google Calendar: Otros calendarios (+) → Desde URL → pega el enlace.",
+        "instructionsOutlook": "Outlook: Agregar calendario → Suscribirse desde la web → pega el enlace.",
+        "instructionsApple": "Apple Calendar: Archivo → Nueva suscripción a calendario → pega el enlace."
+      }
     }
   },
   "auth": {
     "logout": "Cerrar sesión",
+    "backToHome": "Volver al inicio",
     "login": {
       "title": "Iniciar sesión en Semestr",
       "subtitle": "Accede a tus cursos y entregas académicas",
@@ -370,10 +453,257 @@
       }
     }
   },
+  "landing": {
+    "nav": {
+      "navAria": "Navegación de la página inicial",
+      "features": "Funciones",
+      "preview": "Vista previa",
+      "privacy": "Privacidad",
+      "login": "Iniciar sesión",
+      "register": "Crear cuenta gratis",
+      "goToApp": "Ir a mi agenda"
+    },
+    "hero": {
+      "badge": "Agenda académica para educación superior y posgrado",
+      "titleStart": "Tu semestre entero,",
+      "titleAccent": "en claro y sin caos.",
+      "subtitle": "Reúne tus tareas, exámenes y entregas en una sola agenda. Mira qué vence hoy, organiza cada curso por color, lleva tus fechas a Google Calendar u Outlook y consulta tu semana incluso sin internet.",
+      "primaryCta": "Crear cuenta gratis",
+      "secondaryCta": "Iniciar sesión",
+      "exploreCta": "Explorar vista previa",
+      "goToAppCta": "Ir a mi agenda",
+      "levelsLabel": "Pensado para estudiantes de:",
+      "levels": {
+        "university": "Universidad",
+        "institute": "Instituto",
+        "masters": "Maestría",
+        "doctorate": "Doctorado",
+        "continuing": "Posgrado y cursos"
+      }
+    },
+    "preview": {
+      "eyebrow": "Conoce el espacio de trabajo",
+      "title": "Diseñado para ver qué vence hoy en segundos",
+      "subtitle": "Haz clic en los elementos y prueba cómo se organiza tu semana.",
+      "windowUrl": "semestr.app",
+      "tabsAria": "Vistas previas de Semestr",
+      "tabs": {
+        "today": "Hoy",
+        "calendar": "Calendario",
+        "sync": "Sincronización y sin internet"
+      },
+      "today": {
+        "heading": "Hoy",
+        "dateLabel": "Viernes, 26 dic. 2026 · Hora local",
+        "quickCapturePlaceholder": "Anota una entrega rápida (Ej. Informe de laboratorio)",
+        "quickCaptureHint": "Registro rápido",
+        "clickToToggleHint": "Toca una actividad para completarla",
+        "sidebarTitle": "Semestr",
+        "kpis": {
+          "overdue": "Atrasadas",
+          "today": "Para hoy",
+          "pending": "Pendientes",
+          "completedWeek": "Hechas esta semana"
+        },
+        "items": {
+          "item1Title": "Práctica calificada 2",
+          "item1Course": "Cálculo II",
+          "item1Meta": "Ayer · 23:59",
+          "item1Status": "Atrasada",
+          "item2Title": "Laboratorio de óptica",
+          "item2Course": "Física I",
+          "item2Meta": "Hoy · 18:00",
+          "item2Status": "Hoy",
+          "item3Title": "Lectura: grafos y caminos",
+          "item3Course": "Estructuras de Datos",
+          "item3Meta": "Todo el día",
+          "item3Status": "Pendiente",
+          "doneStatus": "Hecha"
+        }
+      },
+      "calendar": {
+        "heading": "Diciembre 2026",
+        "modes": {
+          "month": "Mes",
+          "week": "Semana",
+          "day": "Día"
+        },
+        "weekdays": ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"],
+        "panelTitle": "Entregas del día",
+        "events": {
+          "calcExam": "Examen Cálculo II",
+          "physicsLab": "Lab. Física I",
+          "algoProject": "Proyecto Grafos",
+          "seminarPaper": "Avance Seminario"
+        },
+        "dayDetails": {
+          "15": {
+            "title": "Examen Cálculo II",
+            "course": "Cálculo II",
+            "date": "Martes, 15 dic. 2026",
+            "time": "09:00 – 11:00",
+            "badge": "Examen · Alta"
+          },
+          "17": {
+            "title": "Proyecto Grafos",
+            "course": "Estructuras de Datos",
+            "date": "Jueves, 17 dic. 2026",
+            "time": "14:00 – 16:00",
+            "badge": "Proyecto · Alta"
+          },
+          "22": {
+            "title": "Lab. Física I",
+            "course": "Física I",
+            "date": "Martes, 22 dic. 2026",
+            "time": "18:00",
+            "badge": "Tarea · Media"
+          },
+          "25": {
+            "title": "Avance Seminario",
+            "course": "Seminario",
+            "date": "Viernes, 25 dic. 2026",
+            "time": "Todo el día",
+            "badge": "Entrega · Media"
+          }
+        }
+      },
+      "sync": {
+        "icsTitle": "Conecta tu calendario favorito",
+        "icsStatus": "Conectado",
+        "icsSubtitle": "Tus entregas aparecen solas en tu calendario sin copiarlas a mano.",
+        "icsUrlLabel": "Enlace privado",
+        "icsUrlMask": "semestr.app/calendario/••••••••",
+        "icsRegenerate": "Cambiar enlace",
+        "icsRevoke": "Desactivar",
+        "connectedApps": ["Google Calendar", "Outlook", "Apple Calendar"],
+        "simulateOfflineLabel": "Simular sin internet",
+        "offlineBannerTitle": "Sin internet · Modo consulta",
+        "offlineTimestamp": "Última actualización: 26 dic. 2026, 17:04",
+        "offlineSubtitle": "Consulta tu última agenda aunque pierdas señal en el campus.",
+        "onlineBannerTitle": "Conectado · Todo al día",
+        "onlineStatusNote": "Tus cambios se guardan y sincronizan al instante.",
+        "offlinePrivacyNote": "Al cerrar sesión se borra toda copia en este navegador"
+      }
+    },
+    "features": {
+      "eyebrow": "Diseñado para tu ritmo",
+      "title": "Todo lo esencial, sin ruido",
+      "subtitle": "Visual, rápido y pensado para llevar varios cursos a la vez.",
+      "items": {
+        "today": {
+          "title": "Empieza por lo urgente",
+          "description": "Lo atrasado y lo de hoy siempre primero, con tu avance semanal.",
+          "progressLabel": "Avance semanal",
+          "progressValue": "4 de 6",
+          "sampleOverdue": "Práctica 2 · Ayer",
+          "sampleToday": "Laboratorio · Hoy 18:00"
+        },
+        "quickCapture": {
+          "title": "Anota en segundos",
+          "description": "Solo título y fecha, o pulsa N desde tu computadora.",
+          "sampleInput": "Examen parcial · Vie 10:00",
+          "keyHint": "Pulsa N"
+        },
+        "calendar": {
+          "title": "Un color por curso",
+          "description": "Distingue cada materia de un vistazo en toda tu agenda.",
+          "courses": ["Cálculo II", "Física I", "Estructuras", "Seminario"]
+        },
+        "ics": {
+          "title": "En tu calendario favorito",
+          "description": "Lleva tus entregas a Google Calendar, Outlook o Apple Calendar.",
+          "badge": "Enlace privado desactivable",
+          "apps": ["Google Calendar", "Outlook", "Apple Calendar"]
+        },
+        "offline": {
+          "title": "Disponible sin internet",
+          "description": "Consulta tu última agenda aunque pierdas señal en el campus.",
+          "banner": "Sin internet · Modo consulta",
+          "timestamp": "Actualizado 17:04"
+        },
+        "timezone": {
+          "title": "Siempre en tu hora local",
+          "description": "Tus entregas y fechas de todo el día coinciden con tu reloj.",
+          "sampleTime": "23:59",
+          "sampleDate": "Vie, 26 dic.",
+          "badge": "Hora local"
+        }
+      }
+    },
+    "steps": {
+      "eyebrow": "Así de simple",
+      "title": "Empieza en menos de 2 minutos",
+      "items": {
+        "one": {
+          "number": "01",
+          "title": "Agrega tus cursos",
+          "description": "Asigna un color a cada materia del ciclo.",
+          "chip": "4 cursos activos"
+        },
+        "two": {
+          "number": "02",
+          "title": "Anota tus entregas",
+          "description": "Fecha exacta, rango horario o todo el día.",
+          "chip": "Vie · 23:59"
+        },
+        "three": {
+          "number": "03",
+          "title": "Sigue tu semana",
+          "description": "Revisa Hoy y conéctalo con tu calendario.",
+          "chip": "Al día"
+        }
+      }
+    },
+    "privacy": {
+      "eyebrow": "Privacidad y control",
+      "title": "Tu agenda, solo tuya",
+      "subtitle": "Cuidamos tu información personal desde el primer día.",
+      "badges": ["Solo visible para ti", "Sin anuncios", "Control total"],
+      "items": {
+        "isolation": {
+          "title": "Espacio privado por cuenta",
+          "description": "Al cerrar sesión se borra toda copia guardada en ese navegador."
+        },
+        "security": {
+          "title": "Acceso y enlaces protegidos",
+          "description": "Contraseña cifrada y enlace de calendario desactivable en un clic."
+        },
+        "noTracking": {
+          "title": "Cero publicidad ni terceros",
+          "description": "Tus entregas y correos nunca se comparten ni se usan para anuncios."
+        }
+      }
+    },
+    "finalCta": {
+      "title": "Empieza tu semestre con todo bajo control",
+      "subtitle": "Crea tu cuenta gratis y organiza tus cursos en menos de dos minutos.",
+      "primaryCta": "Crear cuenta gratis",
+      "secondaryCta": "Ya tengo cuenta",
+      "goToAppCta": "Ir a mi agenda"
+    },
+    "footer": {
+      "tagline": "Agenda académica para universidad, instituto, maestría y doctorado.",
+      "rights": "© 2026 Semestr. Hecho para estudiantes."
+    }
+  },
   "errors": {
     "generic": "Ocurrió un error inesperado. Inténtalo nuevamente.",
     "network": "No pudimos conectar con el servidor. Verifica tu conexión.",
-    "unauthorized": "Tu sesión expiró. Inicia sesión nuevamente."
+    "unauthorized": "Tu sesión expiró. Inicia sesión nuevamente.",
+    "boundaryTitle": "Algo salió mal al mostrar esta pantalla",
+    "boundarySubtitle": "Recarga la página para volver a intentarlo. Tus datos guardados siguen seguros.",
+    "boundaryReload": "Recargar página"
+  },
+  "offline": {
+    "bannerTitle": "Sin conexión (solo lectura)",
+    "bannerDescription": "Mostrando la última agenda guardada. No puedes crear ni modificar datos hasta recuperar la conexión.",
+    "lastUpdated": "Última actualización: {{date}}",
+    "neverSynced": "Sin datos sincronizados todavía",
+    "readOnlyActionHint": "Sin conexión: disponible al recuperar internet",
+    "mutationBlocked": "Sin conexión (solo lectura): esta acción requiere conexión a internet.",
+    "uncachedTitle": "Vista no disponible sin conexión",
+    "uncachedDescription": "Esta pantalla aún no se ha guardado en este dispositivo. Conéctate a internet para cargarla.",
+    "uncachedRange": "Sin conexión: este rango del calendario aún no está guardado en caché."
   },
   "vocabulary": {
     "DEFAULT": {

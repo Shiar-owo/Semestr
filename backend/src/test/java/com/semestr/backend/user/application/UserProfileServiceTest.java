@@ -47,6 +47,7 @@ class UserProfileServiceTest {
                 "WEEKDAY_LONG",
                 "UNIVERSIDAD",
                 60,
+                null,
                 CREATED_AT,
                 CREATED_AT,
                 null

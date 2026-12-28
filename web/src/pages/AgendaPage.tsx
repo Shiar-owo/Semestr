@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   CalendarClock,
   Check,
@@ -24,8 +25,10 @@ import {
 import { groupAgendaActivities } from '@/features/agenda/groupActivities';
 import { useAgendaFilters } from '@/features/agenda/useAgendaFilters';
 import { useAuth } from '@/features/auth/AuthContext';
+import { OfflineUncachedCard } from '@/features/offline/OfflineUncachedCard';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
-import type { ActivityDto, CourseDto } from '@/lib/api/schema';
+import type { ActivityDto, CourseDto, PagedActivitiesDto } from '@/lib/api/schema';
 import type { ActivityPriority, ActivityStatus, ActivityType } from '@/lib/api/types';
 import {
   DEFAULT_TIMEZONE,
@@ -33,6 +36,10 @@ import {
   normalizeActivityStatus,
   resolveDateFormat,
 } from '@/lib/date/utc';
+import { trackEvent } from '@/lib/observability/analytics';
+import { queryKeys } from '@/lib/queries/queryKeys';
+import { useAgendaActivitiesQuery } from '@/lib/queries/useAgendaActivitiesQuery';
+import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
 
 const ACTIVITY_TYPES: ActivityType[] = ['TAREA', 'EXAMEN', 'PROYECTO', 'EXPOSICION', 'OTRO'];
 const ACTIVITY_PRIORITIES: ActivityPriority[] = ['ALTA', 'MEDIA', 'BAJA'];
@@ -41,17 +48,14 @@ const ACTIVITY_STATUSES: ActivityStatus[] = ['PENDIENTE', 'COMPLETADA'];
 export function AgendaPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { isOnline } = useOnlineStatus();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { filters, setFilter, resetFilters, activeFilterCount, toQueryParams } =
     useAgendaFilters();
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
   const dateFormat = resolveDateFormat(user?.dateFormat);
 
-  const [activities, setActivities] = useState<ActivityDto[]>([]);
-  const [courses, setCourses] = useState<CourseDto[]>([]);
-  const [totalPages, setTotalPages] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState(filters.q ?? '');
   const [completedExpanded, setCompletedExpanded] = useState(filters.status === 'COMPLETADA');
 
@@ -60,6 +64,32 @@ export function AgendaPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const agendaQueryParams = useMemo(() => {
+    const apiQuery = toQueryParams();
+    return {
+      ...apiQuery,
+      page: filters.page ?? 0,
+      size: filters.size ?? 50,
+      include_archived_courses: filters.courseId ? undefined : false,
+    };
+  }, [filters.courseId, filters.page, filters.size, toQueryParams]);
+
+  const coursesQuery = useCoursesQuery({ archived: false });
+  const activitiesQuery = useAgendaActivitiesQuery({ query: agendaQueryParams });
+
+  const courses = useMemo(() => coursesQuery.data ?? [], [coursesQuery.data]);
+  const activities = useMemo(
+    () => activitiesQuery.data?.content ?? [],
+    [activitiesQuery.data?.content],
+  );
+  const totalPages = activitiesQuery.data?.totalPages ?? 0;
+  const showUncachedOffline = !isOnline && !activitiesQuery.data && activitiesQuery.isPending;
+  const loading = !showUncachedOffline && activitiesQuery.isLoading;
+  const loadError =
+    !showUncachedOffline && activitiesQuery.isError
+      ? activitiesQuery.error.message || t('pages.agenda.loadError')
+      : null;
 
   const courseMap = useMemo(() => {
     const map = new Map<string, CourseDto>();
@@ -88,65 +118,6 @@ export function AgendaPage() {
   }, [filters.q, searchInput, setFilter]);
 
   useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const result = await apiClient.GET('/courses', {
-          params: { query: { archived: false } },
-        });
-        if (!cancelled && result?.data) {
-          setCourses([...result.data].sort((a, b) => a.name.localeCompare(b.name, 'es')));
-        }
-      } catch {
-        // Silencioso: el listado de actividades funciona incluso sin selector de cursos.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const loadActivities = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const apiQuery = toQueryParams();
-      const result = await apiClient.GET('/activities', {
-        params: {
-          query: {
-            ...apiQuery,
-            page: filters.page ?? 0,
-            size: filters.size ?? 50,
-            include_archived_courses: filters.courseId ? undefined : false,
-          },
-        },
-      });
-      if (!result || result.error || !result.data) {
-        setLoadError(parseApiError(result?.error, t('pages.agenda.loadError')));
-        return;
-      }
-      setActivities(result.data.content);
-      setTotalPages(result.data.totalPages);
-    } catch {
-      setLoadError(t('errors.network'));
-    } finally {
-      setLoading(false);
-    }
-  }, [filters.courseId, filters.page, filters.size, t, toQueryParams]);
-
-  useEffect(() => {
-    void loadActivities();
-  }, [loadActivities]);
-
-  useEffect(() => {
-    const handleCreated = () => {
-      void loadActivities();
-    };
-    window.addEventListener('semestr:activity-created', handleCreated);
-    return () => window.removeEventListener('semestr:activity-created', handleCreated);
-  }, [loadActivities]);
-
-  useEffect(() => {
     if (filters.status === 'COMPLETADA') {
       setCompletedExpanded(true);
     }
@@ -161,6 +132,10 @@ export function AgendaPage() {
     values: ActivityFormValues,
     meta?: ActivityFormSubmitMeta,
   ) => {
+    if (!isOnline) {
+      setCreateError(t('offline.mutationBlocked'));
+      return;
+    }
     setCreateError(null);
     setIsCreating(true);
     try {
@@ -181,9 +156,12 @@ export function AgendaPage() {
         return;
       }
       setCreateOpen(false);
-      if (meta?.quickMode) {
-        void loadActivities();
-      } else {
+      trackEvent('activity_created', {
+        mode: meta?.quickMode ? 'quick' : 'full',
+        allDay: values.allDay,
+      });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
+      if (!meta?.quickMode) {
         navigate(`/activities/${data.id}`);
       }
     } catch {
@@ -194,6 +172,10 @@ export function AgendaPage() {
   };
 
   const handleToggleActivityStatus = async (item: ActivityDto) => {
+    if (!isOnline) {
+      setActionError(t('offline.mutationBlocked'));
+      return;
+    }
     const isCompleted = normalizeActivityStatus(item.status) === 'COMPLETADA';
     setActionError(null);
     setTogglingId(item.id);
@@ -209,9 +191,26 @@ export function AgendaPage() {
         setActionError(parseApiError(result.error, t('errors.generic')));
         return;
       }
-      setActivities((prev) =>
-        prev.map((current) => (current.id === result.data.id ? result.data : current)),
+      const updatedActivity = result.data;
+      if (!isCompleted) {
+        trackEvent('activity_completed');
+      }
+      queryClient.setQueryData<PagedActivitiesDto>(
+        queryKeys.activitiesAgenda(agendaQueryParams),
+        (prev) =>
+          prev
+            ? {
+                ...prev,
+                content: prev.content.map((current) =>
+                  current.id === updatedActivity.id ? updatedActivity : current,
+                ),
+              }
+            : prev,
       );
+      queryClient.setQueryData(queryKeys.activityDetail(updatedActivity.id), updatedActivity);
+      void queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === 'activities' && query.queryKey[1] !== 'agenda',
+      });
     } catch {
       setActionError(t('errors.network'));
     } finally {
@@ -289,19 +288,21 @@ export function AgendaPage() {
 
         <button
           type="button"
-          disabled={isToggling}
+          disabled={isToggling || !isOnline}
           aria-label={
             isCompleted
               ? t('pages.activities.reopenAria', { title: item.title })
               : t('pages.activities.completeAria', { title: item.title })
           }
           title={
-            isCompleted
-              ? t('pages.activities.reopenAction')
-              : t('pages.activities.completeAction')
+            !isOnline
+              ? t('offline.readOnlyActionHint')
+              : isCompleted
+                ? t('pages.activities.reopenAction')
+                : t('pages.activities.completeAction')
           }
           onClick={() => void handleToggleActivityStatus(item)}
-          className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-60 transition-colors ${
+          className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
             isCompleted
               ? 'border-border-subtle bg-surface-subtle text-text-secondary hover:text-text-primary'
               : 'border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-600'
@@ -342,11 +343,14 @@ export function AgendaPage() {
           </Link>
           <button
             type="button"
+            disabled={!isOnline}
+            title={isOnline ? undefined : t('offline.readOnlyActionHint')}
             onClick={() => {
+              if (!isOnline) return;
               setCreateError(null);
               setCreateOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{t('nav.newActivity')}</span>
@@ -472,13 +476,15 @@ export function AgendaPage() {
         </div>
       )}
 
+      {showUncachedOffline && <OfflineUncachedCard />}
+
       {loading && (
         <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 text-sm text-text-muted">
           {t('pages.agenda.loading')}
         </div>
       )}
 
-      {!loading && loadError && (
+      {!showUncachedOffline && !loading && loadError && (
         <div
           role="alert"
           className="rounded-2xl bg-status-overdue-bg border border-status-overdue-border p-5 text-sm text-status-overdue"
@@ -487,7 +493,7 @@ export function AgendaPage() {
         </div>
       )}
 
-      {!loading && !loadError && activities.length === 0 && (
+      {!showUncachedOffline && !loading && !loadError && activities.length === 0 && (
         <div className="rounded-2xl bg-surface-card border border-border-subtle p-8 text-center space-y-3">
           {activeFilterCount > 0 ? (
             <>
@@ -512,11 +518,14 @@ export function AgendaPage() {
               <p className="text-sm text-text-secondary">{t('pages.agenda.emptySubtitle')}</p>
               <button
                 type="button"
+                disabled={!isOnline}
+                title={isOnline ? undefined : t('offline.readOnlyActionHint')}
                 onClick={() => {
+                  if (!isOnline) return;
                   setCreateError(null);
                   setCreateOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 text-sm font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-sm font-semibold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>{t('pages.agenda.emptyCta')}</span>
@@ -526,7 +535,7 @@ export function AgendaPage() {
         </div>
       )}
 
-      {!loading && !loadError && activities.length > 0 && (
+      {!showUncachedOffline && !loading && !loadError && activities.length > 0 && (
         <div className="space-y-6">
           {grouped.overdue.length > 0 && (
             <section aria-label={t('pages.agenda.groups.overdue')} className="space-y-2.5">

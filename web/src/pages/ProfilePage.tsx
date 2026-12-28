@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, Globe, Monitor, Moon, Sun } from 'lucide-react';
+import { CheckCircle2, Copy, Globe, Link2, Monitor, Moon, RefreshCw, ShieldAlert, Sun, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
 import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import {
   DATE_FORMAT_OPTION_VALUES,
   EDUCATION_LEVEL_VALUES,
@@ -17,11 +20,15 @@ import type { ThemePreference } from '@/features/theme/themeStorage';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { UserProfileDto } from '@/lib/api/schema';
 import type { EducationLevel } from '@/lib/api/types';
+import { buildCalendarFeedUrl } from '@/lib/env';
+import { trackEvent } from '@/lib/observability/analytics';
 import {
   DEFAULT_TIMEZONE,
   formatUtcInTimeZone,
   resolveDateFormat,
 } from '@/lib/date/utc';
+import { queryKeys } from '@/lib/queries/queryKeys';
+import { useProfileQuery } from '@/lib/queries/useProfileQuery';
 
 const PRESET_REMINDER_MINUTES = [15, 30, 60, 120, 1440, 2880, 10080] as const;
 const DATE_FORMAT_PREVIEW_ISO = '2026-12-26T04:59:00Z'; // Viernes 25 dic 2026, 23:59 en America/Lima
@@ -52,12 +59,30 @@ function toFormValues(profile: UserProfileDto): ProfileFormValues {
 export function ProfilePage() {
   const { t } = useTranslation();
   const { user, updateUser } = useAuth();
+  const { isOnline } = useOnlineStatus();
+  const queryClient = useQueryClient();
   const { theme, setTheme } = useTheme();
-  const [email, setEmail] = useState<string>(user?.email ?? '');
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const location = useLocation();
+  const profileQuery = useProfileQuery();
+  const effectiveProfile = profileQuery.data ?? (!isOnline ? user : null);
+  const loading = isOnline && !profileQuery.data && profileQuery.isLoading;
+  const loadError =
+    !effectiveProfile && profileQuery.isError
+      ? profileQuery.error.message || t('pages.profile.loadError')
+      : null;
+
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [generatedFeedUrl, setGeneratedFeedUrl] = useState<string | null>(null);
+  const [icsBusy, setIcsBusy] = useState<'generate' | 'revoke' | null>(null);
+  const [icsError, setIcsError] = useState<string | null>(null);
+  const [icsSuccess, setIcsSuccess] = useState<string | null>(null);
+  const [icsCopied, setIcsCopied] = useState(false);
+  const [icsConfirm, setIcsConfirm] = useState<'regenerate' | 'revoke' | null>(null);
+  const lastSyncedProfileKeyRef = useRef<string | null>(null);
+
+  const email = effectiveProfile?.email ?? user?.email ?? '';
+  const hasCalendarToken = Boolean(effectiveProfile?.hasCalendarToken ?? user?.hasCalendarToken);
 
   const {
     register,
@@ -69,14 +94,15 @@ export function ProfilePage() {
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      name: user?.name ?? '',
-      timezone: user?.timezone || DEFAULT_TIMEZONE,
-      dateFormat: resolveDateFormat(user?.dateFormat),
-      educationLevel: user?.educationLevel ?? '',
+      name: effectiveProfile?.name ?? user?.name ?? '',
+      timezone: effectiveProfile?.timezone || user?.timezone || DEFAULT_TIMEZONE,
+      dateFormat: resolveDateFormat(effectiveProfile?.dateFormat ?? user?.dateFormat),
+      educationLevel: effectiveProfile?.educationLevel ?? user?.educationLevel ?? '',
       defaultReminderMinutes:
-        user?.defaultReminderMinutes === null || user?.defaultReminderMinutes === undefined
+        effectiveProfile?.defaultReminderMinutes === null ||
+        effectiveProfile?.defaultReminderMinutes === undefined
           ? ''
-          : String(user.defaultReminderMinutes),
+          : String(effectiveProfile.defaultReminderMinutes),
     },
   });
 
@@ -116,47 +142,119 @@ export function ProfilePage() {
   }, [currentReminder, t]);
 
   useEffect(() => {
-    let active = true;
-
-    async function loadProfile() {
-      setLoading(true);
-      setLoadError(null);
-      try {
-        const { data, error } = await apiClient.GET('/users/me');
-        if (!active) {
-          return;
-        }
-        if (error || !data) {
-          setLoadError(parseApiError(error, t('pages.profile.loadError')));
-          return;
-        }
-        setEmail(data.email);
-        reset(toFormValues(data));
-        updateUser(data);
-      } catch {
-        if (active) {
-          setLoadError(t('errors.network'));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
+    const data = profileQuery.data;
+    if (!data) {
+      return;
     }
+    const syncKey = `${data.id}:${profileQuery.dataUpdatedAt}`;
+    if (lastSyncedProfileKeyRef.current === syncKey) {
+      return;
+    }
+    lastSyncedProfileKeyRef.current = syncKey;
+    reset(toFormValues(data));
+    updateUser(data);
+  }, [profileQuery.data, profileQuery.dataUpdatedAt, reset, updateUser]);
 
-    void loadProfile();
-
-    return () => {
-      active = false;
-    };
-  }, [reset, t, updateUser]);
+  useEffect(() => {
+    if (location.hash === '#ics' && !loading) {
+      document.getElementById('ics')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }
+  }, [loading, location.hash]);
 
   const handleUseDeviceTimezone = () => {
+    if (!isOnline) {
+      return;
+    }
     setValue('timezone', getDeviceTimezone(), { shouldDirty: true, shouldValidate: true });
     setSuccessMessage(null);
   };
 
+  const syncHasCalendarToken = (active: boolean) => {
+    const baseProfile = profileQuery.data ?? user;
+    if (!baseProfile) {
+      return;
+    }
+    const next: UserProfileDto = { ...baseProfile, hasCalendarToken: active };
+    queryClient.setQueryData<UserProfileDto>(queryKeys.profile, next);
+    updateUser(next);
+  };
+
+  const handleGenerateIcs = async () => {
+    if (!isOnline) {
+      setIcsError(t('offline.mutationBlocked'));
+      return;
+    }
+    const isRegenerate = hasCalendarToken;
+    setIcsError(null);
+    setIcsSuccess(null);
+    setIcsCopied(false);
+    setIcsConfirm(null);
+    setIcsBusy('generate');
+    try {
+      const { data, error } = await apiClient.POST('/users/me/calendar-token');
+      if (error || !data) {
+        setIcsError(parseApiError(error, t('errors.generic')));
+        return;
+      }
+      setGeneratedFeedUrl(buildCalendarFeedUrl(data.feedPath));
+      syncHasCalendarToken(true);
+      trackEvent('ics_link_generated', { regenerated: isRegenerate });
+      setIcsSuccess(
+        isRegenerate
+          ? t('pages.profile.ics.regeneratedSuccess')
+          : t('pages.profile.ics.generatedSuccess'),
+      );
+    } catch {
+      setIcsError(t('errors.network'));
+    } finally {
+      setIcsBusy(null);
+    }
+  };
+
+  const handleRevokeIcs = async () => {
+    if (!isOnline) {
+      setIcsError(t('offline.mutationBlocked'));
+      return;
+    }
+    setIcsError(null);
+    setIcsSuccess(null);
+    setIcsCopied(false);
+    setIcsConfirm(null);
+    setIcsBusy('revoke');
+    try {
+      const { error } = await apiClient.DELETE('/users/me/calendar-token');
+      if (error) {
+        setIcsError(parseApiError(error, t('errors.generic')));
+        return;
+      }
+      setGeneratedFeedUrl(null);
+      syncHasCalendarToken(false);
+      trackEvent('ics_link_revoked');
+      setIcsSuccess(t('pages.profile.ics.revokedSuccess'));
+    } catch {
+      setIcsError(t('errors.network'));
+    } finally {
+      setIcsBusy(null);
+    }
+  };
+
+  const handleCopyIcsUrl = async () => {
+    if (!generatedFeedUrl) {
+      return;
+    }
+    try {
+      await navigator.clipboard?.writeText(generatedFeedUrl);
+      setIcsCopied(true);
+    } catch {
+      setIcsCopied(false);
+    }
+  };
+
   const onSubmit = async (values: ProfileFormValues) => {
+    if (!isOnline) {
+      setSubmitError(t('offline.mutationBlocked'));
+      return;
+    }
     setSubmitError(null);
     setSuccessMessage(null);
 
@@ -178,7 +276,7 @@ export function ProfilePage() {
         return;
       }
 
-      setEmail(data.email);
+      queryClient.setQueryData<UserProfileDto>(queryKeys.profile, data);
       reset(toFormValues(data));
       updateUser(data);
       setSuccessMessage(t('pages.profile.success'));
@@ -362,8 +460,9 @@ export function ProfilePage() {
             <div className="pt-2">
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white px-5 py-2.5 text-sm font-semibold transition-colors cursor-pointer"
+                disabled={isSubmitting || !isOnline}
+                title={isOnline ? undefined : t('offline.readOnlyActionHint')}
+                className="rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2.5 text-sm font-semibold transition-colors cursor-pointer"
               >
                 {isSubmitting ? t('pages.profile.saving') : t('pages.profile.save')}
               </button>
@@ -404,6 +503,182 @@ export function ProfilePage() {
           })}
         </div>
       </div>
+
+      <section
+        id="ics"
+        aria-labelledby="profile-ics-heading"
+        className="rounded-2xl bg-surface-card border border-border-subtle p-6 shadow-sm space-y-4"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-brand-text shrink-0" />
+              <h2 id="profile-ics-heading" className="text-base font-bold tracking-tight">
+                {t('pages.profile.ics.title')}
+              </h2>
+            </div>
+            <p className="text-xs text-text-secondary">{t('pages.profile.ics.subtitle')}</p>
+          </div>
+          <span
+            data-testid="ics-status-badge"
+            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
+              hasCalendarToken
+                ? 'bg-status-done-bg border-status-done-border text-status-done'
+                : 'bg-surface-subtle border-border-subtle text-text-secondary'
+            }`}
+          >
+            {hasCalendarToken
+              ? t('pages.profile.ics.statusActive')
+              : t('pages.profile.ics.statusInactive')}
+          </span>
+        </div>
+
+        <div className="flex items-start gap-2 rounded-xl bg-surface-subtle border border-border-subtle px-3.5 py-2.5 text-xs text-text-secondary">
+          <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <span>{t('pages.profile.ics.privacyNotice')}</span>
+        </div>
+
+        {icsError && (
+          <div
+            role="alert"
+            className="rounded-xl bg-status-overdue-bg border border-status-overdue-border px-3.5 py-2.5 text-sm text-status-overdue"
+          >
+            {icsError}
+          </div>
+        )}
+
+        {icsSuccess && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl bg-status-done-bg border border-status-done-border px-3.5 py-2.5 text-sm text-status-done font-medium"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{icsSuccess}</span>
+          </div>
+        )}
+
+        {generatedFeedUrl && (
+          <div className="space-y-2 rounded-xl border border-brand-500/30 bg-brand-50/60 p-3.5">
+            <label htmlFor="ics-feed-url-input" className="block text-xs font-semibold text-brand-text">
+              {t('pages.profile.ics.urlLabel')}
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                id="ics-feed-url-input"
+                data-testid="ics-feed-url"
+                type="text"
+                readOnly
+                value={generatedFeedUrl}
+                className="flex-1 min-w-0 rounded-xl border border-border-subtle bg-surface-card px-3 py-2 text-xs font-mono text-text-primary"
+              />
+              <button
+                type="button"
+                onClick={() => void handleCopyIcsUrl()}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 text-xs font-semibold cursor-pointer shrink-0"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>
+                  {icsCopied ? t('pages.profile.ics.copied') : t('pages.profile.ics.copy')}
+                </span>
+              </button>
+            </div>
+            <p className="text-[11px] text-text-muted">{t('pages.profile.ics.oneTimeNotice')}</p>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!hasCalendarToken ? (
+            <button
+              type="button"
+              disabled={icsBusy !== null || !isOnline}
+              title={isOnline ? undefined : t('offline.readOnlyActionHint')}
+              onClick={() => void handleGenerateIcs()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>
+                {icsBusy === 'generate'
+                  ? t('pages.profile.ics.generating')
+                  : t('pages.profile.ics.generate')}
+              </span>
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={icsBusy !== null || !isOnline}
+                title={isOnline ? undefined : t('offline.readOnlyActionHint')}
+                onClick={() => setIcsConfirm('regenerate')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 text-xs font-semibold text-text-primary cursor-pointer transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>
+                  {icsBusy === 'generate'
+                    ? t('pages.profile.ics.regenerating')
+                    : t('pages.profile.ics.regenerate')}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={icsBusy !== null || !isOnline}
+                title={isOnline ? undefined : t('offline.readOnlyActionHint')}
+                onClick={() => setIcsConfirm('revoke')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-status-overdue-border bg-status-overdue-bg text-status-overdue hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>
+                  {icsBusy === 'revoke'
+                    ? t('pages.profile.ics.revoking')
+                    : t('pages.profile.ics.revoke')}
+                </span>
+              </button>
+            </>
+          )}
+        </div>
+
+        {icsConfirm && (
+          <div className="rounded-xl border border-status-overdue-border bg-status-overdue-bg p-3.5 space-y-2.5">
+            <p className="text-xs font-medium text-status-overdue">
+              {icsConfirm === 'regenerate'
+                ? t('pages.profile.ics.confirmRegeneratePrompt')
+                : t('pages.profile.ics.confirmRevokePrompt')}
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={icsBusy !== null}
+                onClick={() => setIcsConfirm(null)}
+                className="rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-semibold cursor-pointer"
+              >
+                {t('pages.courses.cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={icsBusy !== null}
+                onClick={() =>
+                  void (icsConfirm === 'regenerate' ? handleGenerateIcs() : handleRevokeIcs())
+                }
+                className="rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+              >
+                {icsConfirm === 'regenerate'
+                  ? t('pages.profile.ics.confirmRegenerateAction')
+                  : t('pages.profile.ics.confirmRevokeAction')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="pt-2 border-t border-border-subtle space-y-1.5">
+          <h3 className="text-xs font-semibold text-text-primary">
+            {t('pages.profile.ics.instructionsTitle')}
+          </h3>
+          <ul className="space-y-1 text-xs text-text-muted list-disc pl-4">
+            <li>{t('pages.profile.ics.instructionsGoogle')}</li>
+            <li>{t('pages.profile.ics.instructionsOutlook')}</li>
+            <li>{t('pages.profile.ics.instructionsApple')}</li>
+          </ul>
+        </div>
+      </section>
     </section>
   );
 }

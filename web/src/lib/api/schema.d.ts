@@ -62,6 +62,13 @@ export interface UserProfileDto {
   dateFormat?: DateFormatPreference;
   educationLevel?: EducationLevel | null;
   defaultReminderMinutes?: number | null;
+  hasCalendarToken?: boolean;
+}
+
+export interface CalendarTokenResponseDto {
+  token: string;
+  feedPath: string;
+  generatedAt: string;
 }
 
 export interface UpdateUserProfileRequestDto {
@@ -156,6 +163,23 @@ export interface PagedActivitiesDto {
   totalPages: number;
 }
 
+export interface ActivityTodaySummaryDto {
+  pendingCount: number;
+  todayCount: number;
+  overdueCount: number;
+  completedThisWeekCount: number;
+}
+
+export interface TodayActivitiesResponseDto {
+  timezone: string;
+  date: string;
+  weekStart: string;
+  weekEnd: string;
+  summary: ActivityTodaySummaryDto;
+  overdue: ActivityDto[];
+  today: ActivityDto[];
+}
+
 export interface paths {
   '/auth/register': {
     post: {
@@ -230,6 +254,22 @@ export interface paths {
       responses: {
         200: { content: { 'application/json': UserProfileDto } };
         400: { content: { 'application/json': ApiErrorResponse } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/users/me/calendar-token': {
+    post: {
+      responses: {
+        200: { content: { 'application/json': CalendarTokenResponseDto } };
+        401: { content: { 'application/json': ApiErrorResponse } };
+        404: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+    delete: {
+      responses: {
+        204: { content?: never };
         401: { content: { 'application/json': ApiErrorResponse } };
         404: { content: { 'application/json': ApiErrorResponse } };
       };
@@ -352,6 +392,19 @@ export interface paths {
         401: { content: { 'application/json': ApiErrorResponse } };
         404: { content: { 'application/json': ApiErrorResponse } };
         409: { content: { 'application/json': ApiErrorResponse } };
+      };
+    };
+  };
+  '/activities/today': {
+    get: {
+      parameters: {
+        query?: {
+          include_archived_courses?: boolean;
+        };
+      };
+      responses: {
+        200: { content: { 'application/json': TodayActivitiesResponseDto } };
+        401: { content: { 'application/json': ApiErrorResponse } };
       };
     };
   };

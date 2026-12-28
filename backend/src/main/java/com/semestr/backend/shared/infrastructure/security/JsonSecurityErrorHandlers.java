@@ -1,6 +1,7 @@
 package com.semestr.backend.shared.infrastructure.security;
 
 import com.semestr.backend.shared.api.ApiErrorResponse;
+import com.semestr.backend.shared.infrastructure.web.LogPathSanitizer;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -55,7 +56,8 @@ public class JsonSecurityErrorHandlers {
             String errorCode,
             String message
     ) throws IOException {
-        log.warn("security_error status={} code={} path={}", status.value(), errorCode, request.getRequestURI());
+        String safePath = LogPathSanitizer.sanitize(request.getRequestURI());
+        log.warn("security_error status={} code={} path={}", status.value(), errorCode, safePath);
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
@@ -65,7 +67,7 @@ public class JsonSecurityErrorHandlers {
                 status.value(),
                 errorCode,
                 message,
-                request.getRequestURI()
+                safePath
         );
         objectMapper.writeValue(response.getWriter(), payload);
     }

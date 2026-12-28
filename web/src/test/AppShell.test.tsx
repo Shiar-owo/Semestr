@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -6,21 +7,85 @@ import { appRoutes } from '@/app/router';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { apiClient } from '@/lib/api/client';
 
+function createTestQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+      },
+    },
+  });
+}
+
 describe('AppShell & i18n navigation', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.restoreAllMocks();
+    vi.spyOn(apiClient, 'GET').mockImplementation((path: string) => {
+      if (path === '/activities/today') {
+        return Promise.resolve({
+          data: {
+            timezone: 'America/Lima',
+            date: '2026-12-26',
+            weekStart: '2026-12-21T05:00:00Z',
+            weekEnd: '2026-12-28T05:00:00Z',
+            summary: {
+              pendingCount: 0,
+              todayCount: 0,
+              overdueCount: 0,
+              completedThisWeekCount: 0,
+            },
+            overdue: [],
+            today: [],
+          },
+          response: new Response(null, { status: 200 }),
+        } as never);
+      }
+      if (path === '/courses') {
+        return Promise.resolve({
+          data: [],
+          response: new Response(null, { status: 200 }),
+        } as never);
+      }
+      return Promise.resolve({
+        data: { content: [], page: 0, size: 50, totalElements: 0, totalPages: 0 },
+        response: new Response(null, { status: 200 }),
+      } as never);
+    });
   });
 
-  it('redirects unauthenticated users to /login', async () => {
+  it('renders public LandingPage at / for unauthenticated visitors (CA-15)', async () => {
     const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/'],
     });
 
     render(
-      <AuthProvider>
-        <RouterProvider router={memoryRouter} />
-      </AuthProvider>,
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={memoryRouter} />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /Tu semestre entero/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Iniciar sesión en Semestr' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Iniciar sesión' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Crear cuenta gratis' }).length).toBeGreaterThan(0);
+  });
+
+  it('redirects unauthenticated users on protected routes (/agenda) to /login (CA-15)', async () => {
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/agenda'],
+    });
+
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={memoryRouter} />
+        </AuthProvider>
+      </QueryClientProvider>,
     );
 
     expect(
@@ -56,9 +121,11 @@ describe('AppShell & i18n navigation', () => {
     });
 
     render(
-      <AuthProvider>
-        <RouterProvider router={memoryRouter} />
-      </AuthProvider>,
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={memoryRouter} />
+        </AuthProvider>
+      </QueryClientProvider>,
     );
 
     expect(screen.getByRole('heading', { name: 'Hoy' })).toBeInTheDocument();
@@ -112,9 +179,11 @@ describe('AppShell & i18n navigation', () => {
     });
 
     render(
-      <AuthProvider>
-        <RouterProvider router={memoryRouter} />
-      </AuthProvider>,
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={memoryRouter} />
+        </AuthProvider>
+      </QueryClientProvider>,
     );
 
     expect(screen.getByRole('heading', { name: 'Calendario' })).toBeInTheDocument();
