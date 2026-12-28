@@ -544,39 +544,42 @@ export function CalendarPage() {
         <div className="rounded-2xl bg-surface-card border border-border-subtle shadow-xs p-4 sm:p-5 space-y-3.5 min-w-0">
           {/* Toolbar de navegación del calendario */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex items-center rounded-xl border border-border-subtle bg-surface-subtle/60 p-0.5 gap-0.5">
+            <div
+              data-testid="calendar-range-nav"
+              className="flex items-center gap-2 min-w-0"
+            >
               <button
                 type="button"
                 aria-label={t('pages.calendar.nav.prev')}
                 onClick={handlePrev}
-                className="inline-flex items-center justify-center rounded-lg hover:bg-surface-card p-1.5 text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle p-2 text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <button
-                type="button"
-                onClick={handleToday}
-                className="rounded-lg hover:bg-surface-card px-3 py-1 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-              >
-                {t('pages.calendar.nav.today')}
-              </button>
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight capitalize truncate text-center min-w-36 sm:min-w-44">
+                {rangeTitle}
+              </h2>
               <button
                 type="button"
                 aria-label={t('pages.calendar.nav.next')}
                 onClick={handleNext}
-                className="inline-flex items-center justify-center rounded-lg hover:bg-surface-card p-1.5 text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle p-2 text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2">
               {activitiesQuery.isFetching && (
                 <span className="text-xs text-text-muted">{t('pages.calendar.loading')}</span>
               )}
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight capitalize truncate">
-                {rangeTitle}
-              </h2>
+              <button
+                type="button"
+                onClick={handleToday}
+                className="rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3.5 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+              >
+                {t('pages.calendar.nav.today')}
+              </button>
             </div>
           </div>
 

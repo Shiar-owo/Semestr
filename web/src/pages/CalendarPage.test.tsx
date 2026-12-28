@@ -131,6 +131,17 @@ describe('CalendarPage', () => {
     expect(document.querySelector('.semestr-cal-day-num--today')).toBeInTheDocument();
   });
 
+  it('places prev/next arrows flanking the month title and keeps Hoy separate', async () => {
+    renderCalendar();
+
+    const rangeNav = await screen.findByTestId('calendar-range-nav');
+    expect(within(rangeNav).getByRole('button', { name: 'Anterior' })).toBeInTheDocument();
+    expect(within(rangeNav).getByRole('heading', { level: 2 })).toBeInTheDocument();
+    expect(within(rangeNav).getByRole('button', { name: 'Siguiente' })).toBeInTheDocument();
+    expect(within(rangeNav).queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hoy' })).toBeInTheDocument();
+  });
+
   it('switches modes (Semana / Día) and navigates ranges triggering new from/to queries (CA-05)', async () => {
     const user = userEvent.setup();
     renderCalendar();
