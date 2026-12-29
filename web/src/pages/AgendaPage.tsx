@@ -51,7 +51,7 @@ export function AgendaPage() {
   const { isOnline } = useOnlineStatus();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { filters, setFilter, resetFilters, activeFilterCount, toQueryParams } =
+  const { filters, setFilter, setFilters, resetFilters, activeFilterCount, toQueryParams } =
     useAgendaFilters();
   const timeZone = user?.timezone || DEFAULT_TIMEZONE;
   const dateFormat = resolveDateFormat(user?.dateFormat);
@@ -71,7 +71,7 @@ export function AgendaPage() {
       ...apiQuery,
       page: filters.page ?? 0,
       size: filters.size ?? 50,
-      include_archived_courses: filters.courseId ? undefined : false,
+      ...(filters.courseId ? {} : { include_archived_courses: false }),
     };
   }, [filters.courseId, filters.page, filters.size, toQueryParams]);
 
@@ -111,11 +111,10 @@ export function AgendaPage() {
       return;
     }
     const timer = window.setTimeout(() => {
-      setFilter('q', searchInput.trim() || undefined);
-      setFilter('page', undefined);
+      setFilters({ q: searchInput.trim() || undefined, page: undefined });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [filters.q, searchInput, setFilter]);
+  }, [filters.q, searchInput, setFilters]);
 
   useEffect(() => {
     if (filters.status === 'COMPLETADA') {
@@ -127,6 +126,12 @@ export function AgendaPage() {
     () => groupAgendaActivities(activities, timeZone),
     [activities, timeZone],
   );
+  const isCompletedExpanded =
+    completedExpanded ||
+    (activeFilterCount > 0 &&
+      grouped.overdue.length === 0 &&
+      grouped.today.length === 0 &&
+      grouped.upcoming.length === 0);
 
   const handleCreateActivity = async (
     values: ActivityFormValues,
@@ -373,8 +378,7 @@ export function AgendaPage() {
           aria-label={t('filters.course')}
           value={filters.courseId ?? ''}
           onChange={(e) => {
-            setFilter('courseId', e.target.value || undefined);
-            setFilter('page', undefined);
+            setFilters({ courseId: e.target.value || undefined, page: undefined });
           }}
           className="rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-sm"
         >
@@ -390,8 +394,7 @@ export function AgendaPage() {
           aria-label={t('filters.status')}
           value={filters.status ?? ''}
           onChange={(e) => {
-            setFilter('status', (e.target.value as ActivityStatus) || undefined);
-            setFilter('page', undefined);
+            setFilters({ status: (e.target.value as ActivityStatus) || undefined, page: undefined });
           }}
           className="rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-sm"
         >
@@ -407,8 +410,7 @@ export function AgendaPage() {
           aria-label={t('filters.type')}
           value={filters.type ?? ''}
           onChange={(e) => {
-            setFilter('type', (e.target.value as ActivityType) || undefined);
-            setFilter('page', undefined);
+            setFilters({ type: (e.target.value as ActivityType) || undefined, page: undefined });
           }}
           className="rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-sm"
         >
@@ -424,8 +426,7 @@ export function AgendaPage() {
           aria-label={t('filters.priority')}
           value={filters.priority ?? ''}
           onChange={(e) => {
-            setFilter('priority', (e.target.value as ActivityPriority) || undefined);
-            setFilter('page', undefined);
+            setFilters({ priority: (e.target.value as ActivityPriority) || undefined, page: undefined });
           }}
           className="rounded-lg border border-border-subtle bg-surface-subtle px-3 py-2 text-sm"
         >
@@ -441,8 +442,7 @@ export function AgendaPage() {
           type="button"
           aria-pressed={filters.overdue === true}
           onClick={() => {
-            setFilter('overdue', filters.overdue === true ? undefined : true);
-            setFilter('page', undefined);
+            setFilters({ overdue: filters.overdue === true ? undefined : true, page: undefined });
           }}
           className={`rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer transition-colors ${
             filters.overdue === true
@@ -577,11 +577,11 @@ export function AgendaPage() {
             <section aria-label={t('pages.agenda.groups.completed')} className="space-y-2.5">
               <button
                 type="button"
-                aria-expanded={completedExpanded}
+                aria-expanded={isCompletedExpanded}
                 onClick={() => setCompletedExpanded((prev) => !prev)}
                 className="inline-flex items-center gap-2 text-sm font-bold text-text-secondary hover:text-text-primary cursor-pointer"
               >
-                {completedExpanded ? (
+                {isCompletedExpanded ? (
                   <ChevronUp className="w-4 h-4" />
                 ) : (
                   <ChevronDown className="w-4 h-4" />
@@ -591,7 +591,7 @@ export function AgendaPage() {
                   {grouped.completed.length}
                 </span>
               </button>
-              {completedExpanded && (
+              {isCompletedExpanded && (
                 <ul className="space-y-2.5">{grouped.completed.map(renderActivityCard)}</ul>
               )}
             </section>

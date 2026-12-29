@@ -182,4 +182,103 @@ describe('AgendaPage', () => {
       });
     });
   });
+
+  it('applies all 6 filter controls atomically (without losing them when resetting page) and auto-expands completed-only results', async () => {
+    mockGet.mockImplementation((path: string) => {
+      if (path === '/courses') {
+        return Promise.resolve({
+          data: [{ id: 'c-1', name: 'Cálculo II', color: '#2563EB', archived: false }],
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          content: [
+            {
+              id: 'a-done-only',
+              courseId: 'c-1',
+              title: 'Examen pasado',
+              type: 'EXAMEN',
+              dueDate: '2026-12-20T15:00:00Z',
+              allDay: false,
+              priority: 'ALTA',
+              status: 'COMPLETADA',
+              overdue: false,
+            },
+          ],
+          page: 0,
+          size: 50,
+          totalElements: 1,
+          totalPages: 1,
+        },
+        response: { ok: true, status: 200 },
+      });
+    });
+
+    const user = userEvent.setup();
+    renderAgenda('/agenda?page=2');
+
+    // Al estar en página 2, aplicar filtros debe actualizar el filtro y limpiar page atómicamente.
+    expect(await screen.findByText('Cálculo II')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Curso'), 'c-1');
+    await waitFor(() => {
+      expect(mockGet).toHaveBeenLastCalledWith('/activities', {
+        params: {
+          query: {
+            course_id: 'c-1',
+            page: 0,
+            size: 50,
+          },
+        },
+      });
+    });
+
+    await user.selectOptions(screen.getByLabelText('Estado'), 'COMPLETADA');
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'EXAMEN');
+    await user.selectOptions(screen.getByLabelText('Prioridad'), 'ALTA');
+
+    const overdueToggle = screen.getByRole('button', { name: 'Solo atrasadas' });
+    await user.click(overdueToggle);
+    expect(overdueToggle).toHaveAttribute('aria-pressed', 'true');
+
+    await user.type(
+      screen.getByPlaceholderText('Buscar por título o descripción...'),
+      'Examen',
+    );
+
+    await waitFor(() => {
+      expect(mockGet).toHaveBeenLastCalledWith('/activities', {
+        params: {
+          query: {
+            course_id: 'c-1',
+            status: 'COMPLETADA',
+            type: 'EXAMEN',
+            priority: 'ALTA',
+            overdue: true,
+            q: 'Examen',
+            page: 0,
+            size: 50,
+          },
+        },
+      });
+    });
+
+    expect(screen.getByRole('button', { name: /6 filtros activos/i })).toBeInTheDocument();
+    expect(await screen.findByText('Examen pasado')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Limpiar filtros/i }));
+    await waitFor(() => {
+      expect(mockGet).toHaveBeenLastCalledWith('/activities', {
+        params: {
+          query: {
+            page: 0,
+            size: 50,
+            include_archived_courses: false,
+          },
+        },
+      });
+    });
+    expect(overdueToggle).toHaveAttribute('aria-pressed', 'false');
+  });
 });
