@@ -142,6 +142,9 @@ describe('TodayPage', () => {
     expect(
       overdueSection.compareDocumentPosition(todaySection) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    // When today has items, upcoming suggestions are not queried or rendered
+    expect(mockGet.mock.calls.filter(([path]) => path === '/activities')).toHaveLength(0);
+    expect(screen.queryByRole('region', { name: 'Próximas para adelantar' })).not.toBeInTheDocument();
   });
 
   it('renders formatted local date respecting user timezone (RNF-15)', async () => {
@@ -259,5 +262,150 @@ describe('TodayPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByTestId('summary-overdue-count')).toHaveTextContent('1');
+  });
+
+  it('suggests upcoming activities to work ahead when today and overdue are empty', async () => {
+    const upcomingTomorrow: ActivityDto = {
+      id: 'act-up-1',
+      courseId: 'c-1',
+      title: 'Avance de laboratorio',
+      type: 'TAREA',
+      priority: 'ALTA',
+      status: 'PENDIENTE',
+      dueDate: '2026-12-27T22:00:00Z',
+      allDay: false,
+      overdue: false,
+    };
+    const upcomingLater: ActivityDto = {
+      id: 'act-up-2',
+      courseId: null,
+      title: 'Exposición grupal',
+      type: 'EXPOSICION',
+      priority: 'MEDIA',
+      status: 'PENDIENTE',
+      dueDate: '2026-12-29T18:00:00Z',
+      allDay: false,
+      overdue: false,
+    };
+
+    mockGet.mockImplementation((path: string) => {
+      if (path === '/activities/today') {
+        return Promise.resolve({
+          data: {
+            ...SAMPLE_TODAY,
+            summary: { pendingCount: 2, todayCount: 0, overdueCount: 0, completedThisWeekCount: 3 },
+            overdue: [],
+            today: [],
+          },
+          response: { ok: true, status: 200 },
+        });
+      }
+      if (path === '/activities') {
+        return Promise.resolve({
+          data: {
+            content: [upcomingTomorrow, upcomingLater],
+            page: 0,
+            size: 5,
+            totalElements: 2,
+            totalPages: 1,
+          },
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({ data: SAMPLE_COURSES, response: { ok: true, status: 200 } });
+    });
+    mockPost.mockResolvedValue({
+      data: { ...upcomingTomorrow, status: 'COMPLETADA', completedAt: '2026-12-26T20:00:00Z' },
+      response: { ok: true, status: 200 },
+    });
+
+    const user = userEvent.setup();
+    renderToday();
+
+    expect(
+      await screen.findByText('Día despejado. No tienes entregas pendientes para hoy.'),
+    ).toBeInTheDocument();
+
+    const upcomingSection = await screen.findByRole('region', { name: 'Próximas para adelantar' });
+    expect(mockGet).toHaveBeenCalledWith('/activities', {
+      params: {
+        query: {
+          status: 'PENDIENTE',
+          from: '2026-12-27T05:00:00.000Z',
+          include_archived_courses: false,
+          sort: 'dueDate,asc',
+          page: 0,
+          size: 5,
+        },
+      },
+    });
+
+    expect(within(upcomingSection).getByText('Avance de laboratorio')).toBeInTheDocument();
+    expect(within(upcomingSection).getByText('Mañana')).toBeInTheDocument();
+    expect(within(upcomingSection).getByText('Física II')).toBeInTheDocument();
+    expect(within(upcomingSection).getByText('Exposición grupal')).toBeInTheDocument();
+    expect(within(upcomingSection).getByText('En 3 días')).toBeInTheDocument();
+    expect(
+      within(upcomingSection).getByRole('link', { name: 'Ver todas en Agenda' }),
+    ).toHaveAttribute('href', '/agenda?status=PENDIENTE');
+
+    await user.click(
+      within(upcomingSection).getByRole('button', { name: 'Completar Avance de laboratorio' }),
+    );
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith('/activities/{id}/complete', {
+        params: { path: { id: 'act-up-1' } },
+      });
+    });
+  });
+
+  it('suggests upcoming activities below overdue when today is empty but overdue items exist', async () => {
+    const upcomingTomorrow: ActivityDto = {
+      id: 'act-up-3',
+      courseId: 'c-1',
+      title: 'Cuestionario semanal',
+      type: 'TAREA',
+      priority: 'MEDIA',
+      status: 'PENDIENTE',
+      dueDate: '2026-12-27T20:00:00Z',
+      allDay: false,
+      overdue: false,
+    };
+
+    mockGet.mockImplementation((path: string) => {
+      if (path === '/activities/today') {
+        return Promise.resolve({
+          data: {
+            ...SAMPLE_TODAY,
+            summary: { pendingCount: 3, todayCount: 0, overdueCount: 1, completedThisWeekCount: 1 },
+            overdue: [OVERDUE_ITEM],
+            today: [],
+          },
+          response: { ok: true, status: 200 },
+        });
+      }
+      if (path === '/activities') {
+        return Promise.resolve({
+          data: {
+            content: [upcomingTomorrow],
+            page: 0,
+            size: 5,
+            totalElements: 1,
+            totalPages: 1,
+          },
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({ data: SAMPLE_COURSES, response: { ok: true, status: 200 } });
+    });
+
+    renderToday();
+
+    const overdueSection = await screen.findByRole('region', { name: 'Atrasadas' });
+    const upcomingSection = await screen.findByRole('region', { name: 'Próximas para adelantar' });
+    expect(within(upcomingSection).getByText('Cuestionario semanal')).toBeInTheDocument();
+    expect(
+      overdueSection.compareDocumentPosition(upcomingSection) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

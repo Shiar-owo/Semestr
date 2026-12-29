@@ -90,6 +90,11 @@
       "todaySection": "Para hoy",
       "completedFeedback": "Completaste \"{{title}}\".",
       "undoComplete": "Reabrir",
+      "upcomingSectionTitle": "Próximas para adelantar",
+      "upcomingSectionSubtitle": "No tienes entregas para hoy. Puedes avanzar con tus próximas actividades.",
+      "upcomingViewAll": "Ver todas en Agenda",
+      "upcomingTomorrowBadge": "Mañana",
+      "upcomingInDaysBadge": "En {{count}} días",
       "summary": {
         "overdue": "Atrasadas",
         "today": "Para hoy",

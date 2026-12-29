@@ -7,6 +7,8 @@ export const queryKeys = {
   activitiesAll: ['activities'] as const,
   activitiesToday: (includeArchivedCourses = false) =>
     ['activities', 'today', { includeArchivedCourses }] as const,
+  activitiesUpcoming: (from: string, limit = 5, includeArchivedCourses = false) =>
+    ['activities', 'upcoming', { from, limit, includeArchivedCourses }] as const,
   activitiesCalendar: (from: string, to: string, includeArchivedCourses: boolean) =>
     ['activities', 'calendar', { from, to, includeArchivedCourses }] as const,
   activitiesAgenda: (query: AgendaQueryKeyParams) => ['activities', 'agenda', query] as const,

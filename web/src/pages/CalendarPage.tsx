@@ -576,7 +576,7 @@ export function CalendarPage() {
               <button
                 type="button"
                 onClick={handleToday}
-                className="rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3.5 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                className="rounded-xl bg-brand-600 hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-600 text-white px-3.5 py-1.5 text-xs font-semibold shadow-xs ring-1 ring-brand-500/30 dark:ring-indigo-300/40 transition-colors cursor-pointer"
               >
                 {t('pages.calendar.nav.today')}
               </button>
@@ -831,7 +831,7 @@ export function CalendarPage() {
                   <div className="flex flex-wrap items-center gap-2 mt-1">
                     <h3 className="text-base font-bold">{formattedSelectedDate}</h3>
                     {selectedDateKey === todayKey && (
-                      <span className="rounded-full bg-brand-600 text-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+                      <span className="rounded-full bg-brand-600 dark:bg-brand-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
                         {t('pages.calendar.dayPanel.todayBadge')}
                       </span>
                     )}

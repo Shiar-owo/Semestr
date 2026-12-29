@@ -139,7 +139,9 @@ describe('CalendarPage', () => {
     expect(within(rangeNav).getByRole('heading', { level: 2 })).toBeInTheDocument();
     expect(within(rangeNav).getByRole('button', { name: 'Siguiente' })).toBeInTheDocument();
     expect(within(rangeNav).queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hoy' })).toBeInTheDocument();
+    const todayBtn = screen.getByRole('button', { name: 'Hoy' });
+    expect(todayBtn).toBeInTheDocument();
+    expect(todayBtn).toHaveClass('bg-brand-600', 'dark:bg-brand-500', 'text-white');
   });
 
   it('switches modes (Semana / Día) and navigates ranges triggering new from/to queries (CA-05)', async () => {
