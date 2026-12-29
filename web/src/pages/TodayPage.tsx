@@ -92,7 +92,8 @@ export function TodayPage() {
   }, [localTodayKey, timeZone]);
 
   const shouldLoadUpcoming =
-    Boolean(data) && !hasToday && (summary ? summary.pendingCount > overdue.length : true);
+    Boolean(data) &&
+    (summary ? summary.pendingCount > overdue.length + today.length : true);
 
   const upcomingQuery = useUpcomingActivitiesQuery({
     from: tomorrowStartUtc,
@@ -218,16 +219,26 @@ export function TodayPage() {
     }
   };
 
-  const renderActivityCard = (item: ActivityDto, isOverdue: boolean, upcomingLabel?: string) => {
+  const renderActivityCard = (
+    item: ActivityDto,
+    variant: 'overdue' | 'today' | 'upcoming',
+    upcomingLabel?: string,
+  ) => {
     const course = item.courseId ? courseMap.get(item.courseId) : undefined;
     const isToggling = togglingId === item.id;
+    const isOverdue = variant === 'overdue';
+    const isTodayCard = variant === 'today';
+
+    const cardSurfaceClass = isOverdue
+      ? 'border-status-overdue-border border-l-4 border-l-status-overdue bg-surface-card'
+      : isTodayCard
+        ? 'border-brand-500/40 dark:border-brand-400/40 border-l-4 border-l-brand-600 dark:border-l-brand-400 bg-surface-card shadow-xs'
+        : 'border-border-subtle bg-surface-card/75 hover:bg-surface-card';
 
     return (
       <li
         key={item.id}
-        className={`flex items-center justify-between gap-3 rounded-2xl bg-surface-card border p-4 transition-colors ${
-          isOverdue ? 'border-status-overdue-border' : 'border-border-subtle'
-        }`}
+        className={`flex items-center justify-between gap-3 rounded-2xl border p-4 transition-colors ${cardSurfaceClass}`}
       >
         <Link
           to={`/activities/${item.id}`}
@@ -247,8 +258,13 @@ export function TodayPage() {
                   )}
                 </span>
               </span>
+              {isTodayCard && (
+                <span className="rounded-full bg-brand-600 dark:bg-brand-500 text-white px-2 py-0.5 font-semibold">
+                  {t('pages.today.todayBadge')}
+                </span>
+              )}
               {upcomingLabel && (
-                <span className="rounded-full bg-brand-50 text-brand-text px-2 py-0.5 font-semibold">
+                <span className="rounded-full bg-surface-subtle border border-border-subtle text-text-secondary px-2 py-0.5 font-medium">
                   {upcomingLabel}
                 </span>
               )}
@@ -480,21 +496,38 @@ export function TodayPage() {
                 </span>
               </h2>
               <ul className="space-y-2.5">
-                {overdue.map((item) => renderActivityCard(item, true))}
+                {overdue.map((item) => renderActivityCard(item, 'overdue'))}
               </ul>
             </section>
           )}
 
-          <section aria-label={t('pages.today.todaySection')} className="space-y-2.5">
+          <section
+            aria-label={t('pages.today.todaySection')}
+            data-highlighted={hasToday ? 'true' : undefined}
+            className={
+              hasToday
+                ? 'rounded-2xl bg-brand-50/60 dark:bg-brand-50/35 border border-brand-500/30 dark:border-brand-400/35 p-4 sm:p-5 space-y-3 shadow-xs'
+                : 'space-y-2.5'
+            }
+          >
             <h2 className="text-sm font-bold text-brand-text flex items-center gap-2">
+              {hasToday && (
+                <CalendarCheck2 className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+              )}
               <span>{t('pages.today.todaySection')}</span>
-              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs tabular-nums">
+              <span
+                className={
+                  hasToday
+                    ? 'rounded-full bg-brand-600 dark:bg-brand-500 text-white px-2 py-0.5 text-xs tabular-nums'
+                    : 'rounded-full bg-brand-50 px-2 py-0.5 text-xs tabular-nums'
+                }
+              >
                 {today.length}
               </span>
             </h2>
             {hasToday ? (
               <ul className="space-y-2.5">
-                {today.map((item) => renderActivityCard(item, false))}
+                {today.map((item) => renderActivityCard(item, 'today'))}
               </ul>
             ) : (
               <div className="rounded-2xl bg-surface-card border border-border-subtle p-5 text-sm text-text-muted">
@@ -505,22 +538,24 @@ export function TodayPage() {
         </div>
       )}
 
-      {Boolean(todayQuery.data) && !todayQuery.isLoading && !todayQuery.isError && !hasToday && upcoming.length > 0 && (
+      {Boolean(todayQuery.data) && !todayQuery.isLoading && !todayQuery.isError && upcoming.length > 0 && (
         <section
           aria-label={t('pages.today.upcomingSectionTitle')}
-          className="space-y-3 pt-2 border-t border-border-subtle"
+          className="space-y-3 pt-3 border-t border-dashed border-border-subtle"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-0.5">
-              <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-brand-text shrink-0" />
+              <h2 className="text-sm font-bold text-text-secondary flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-text-muted shrink-0" />
                 <span>{t('pages.today.upcomingSectionTitle')}</span>
-                <span className="rounded-full bg-brand-50 text-brand-text px-2 py-0.5 text-xs tabular-nums">
+                <span className="rounded-full bg-surface-subtle border border-border-subtle text-text-secondary px-2 py-0.5 text-xs tabular-nums">
                   {upcoming.length}
                 </span>
               </h2>
-              <p className="text-xs text-text-secondary">
-                {t('pages.today.upcomingSectionSubtitle')}
+              <p className="text-xs text-text-muted">
+                {hasToday
+                  ? t('pages.today.upcomingSectionSubtitleWithToday')
+                  : t('pages.today.upcomingSectionSubtitle')}
               </p>
             </div>
             <Link
@@ -533,7 +568,7 @@ export function TodayPage() {
           </div>
           <ul className="space-y-2.5">
             {upcoming.map((item) =>
-              renderActivityCard(item, false, getUpcomingRelativeBadge(item.dueDate)),
+              renderActivityCard(item, 'upcoming', getUpcomingRelativeBadge(item.dueDate)),
             )}
           </ul>
         </section>

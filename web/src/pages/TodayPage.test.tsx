@@ -113,11 +113,60 @@ describe('TodayPage', () => {
           response: { ok: true, status: 200 },
         });
       }
+      if (path === '/activities') {
+        return Promise.resolve({
+          data: {
+            content: [],
+            page: 0,
+            size: 5,
+            totalElements: 0,
+            totalPages: 0,
+          },
+          response: { ok: true, status: 200 },
+        });
+      }
       return Promise.resolve({ data: null, error: { message: 'Not found' } });
     });
   });
 
-  it('fetches /activities/today, renders 4 summary cards and orders overdue before today (CA-09, VIS-08)', async () => {
+  it('fetches /activities/today, highlights Para hoy, and also suggests upcoming items below (CA-09, VIS-08)', async () => {
+    const upcomingTomorrow: ActivityDto = {
+      id: 'act-up-with-today',
+      courseId: 'c-1',
+      title: 'Resumen para mañana',
+      type: 'TAREA',
+      priority: 'MEDIA',
+      status: 'PENDIENTE',
+      dueDate: '2026-12-27T20:00:00Z',
+      allDay: false,
+      overdue: false,
+    };
+
+    mockGet.mockImplementation((path: string) => {
+      if (path === '/activities/today') {
+        return Promise.resolve({
+          data: SAMPLE_TODAY,
+          response: { ok: true, status: 200 },
+        });
+      }
+      if (path === '/activities') {
+        return Promise.resolve({
+          data: {
+            content: [upcomingTomorrow],
+            page: 0,
+            size: 5,
+            totalElements: 1,
+            totalPages: 1,
+          },
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({
+        data: SAMPLE_COURSES,
+        response: { ok: true, status: 200 },
+      });
+    });
+
     renderToday();
 
     await waitFor(() => {
@@ -133,16 +182,51 @@ describe('TodayPage', () => {
 
     const overdueSection = screen.getByRole('region', { name: 'Atrasadas' });
     const todaySection = screen.getByRole('region', { name: 'Para hoy' });
+    const upcomingSection = await screen.findByRole('region', { name: 'Próximas para adelantar' });
 
+    expect(todaySection).toHaveAttribute('data-highlighted', 'true');
     expect(within(overdueSection).getByText('Práctica atrasada')).toBeInTheDocument();
     expect(within(overdueSection).getByText('Física II')).toBeInTheDocument();
     expect(within(todaySection).getByText('Lectura para hoy')).toBeInTheDocument();
+    expect(within(todaySection).getByText('Hoy')).toBeInTheDocument();
+    expect(
+      within(upcomingSection).getByText(
+        'Cuando termines lo de hoy, puedes ir avanzando con tus próximas entregas.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(upcomingSection).getByText('Resumen para mañana')).toBeInTheDocument();
 
-    // Overdue section precedes Today section in DOM order
+    // Order: Atrasadas -> Para hoy -> Próximas para adelantar
     expect(
       overdueSection.compareDocumentPosition(todaySection) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    // When today has items, upcoming suggestions are not queried or rendered
+    expect(
+      todaySection.compareDocumentPosition(upcomingSection) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('does not query upcoming activities when pendingCount equals overdue + today', async () => {
+    mockGet.mockImplementation((path: string) => {
+      if (path === '/activities/today') {
+        return Promise.resolve({
+          data: {
+            ...SAMPLE_TODAY,
+            summary: {
+              pendingCount: 2,
+              todayCount: 1,
+              overdueCount: 1,
+              completedThisWeekCount: 4,
+            },
+          },
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({ data: SAMPLE_COURSES, response: { ok: true, status: 200 } });
+    });
+
+    renderToday();
+
+    expect(await screen.findByRole('region', { name: 'Para hoy' })).toBeInTheDocument();
     expect(mockGet.mock.calls.filter(([path]) => path === '/activities')).toHaveLength(0);
     expect(screen.queryByRole('region', { name: 'Próximas para adelantar' })).not.toBeInTheDocument();
   });

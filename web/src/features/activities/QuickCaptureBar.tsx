@@ -104,9 +104,11 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
           <Zap className="w-3.5 h-3.5" />
           <span>{t('pages.activities.quickCapture.inlineTitle')}</span>
         </div>
-        <span className="text-[11px] text-text-muted hidden sm:inline">
-          {isOnline ? t('pages.activities.quickCapture.shortcutHint') : t('offline.readOnlyActionHint')}
-        </span>
+        {!isOnline && (
+          <span className="text-[11px] text-text-muted hidden sm:inline">
+            {t('offline.readOnlyActionHint')}
+          </span>
+        )}
       </div>
 
       <form

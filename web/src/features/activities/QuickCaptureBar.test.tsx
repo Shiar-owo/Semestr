@@ -63,6 +63,7 @@ describe('QuickCaptureBar (ACT-10)', () => {
     );
 
     expect(screen.getByText('Agregar actividad rápida')).toBeInTheDocument();
+    expect(screen.queryByText('Atajo: N')).not.toBeInTheDocument();
     expect(await screen.findByRole('option', { name: 'Cálculo II' })).toBeInTheDocument();
 
     const titleInput = screen.getByPlaceholderText('Ej. Informe de laboratorio');
