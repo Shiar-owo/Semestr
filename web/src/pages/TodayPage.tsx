@@ -11,6 +11,7 @@ import {
   ListTodo,
   Plus,
   RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -23,9 +24,11 @@ import { QuickCaptureBar } from '@/features/activities/QuickCaptureBar';
 import {
   buildActivityPayload,
   buildQuickCapturePayload,
+  dateInputToUtcIso,
   formatActivitySchedule,
 } from '@/features/activities/dateTimeInput';
 import { useAuth } from '@/features/auth/AuthContext';
+import { addDaysToDateKey } from '@/features/calendar/calendarEvents';
 import { OfflineUncachedCard } from '@/features/offline/OfflineUncachedCard';
 import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
@@ -40,6 +43,7 @@ import { trackEvent } from '@/lib/observability/analytics';
 import { queryKeys } from '@/lib/queries/queryKeys';
 import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
 import { useTodayActivitiesQuery } from '@/lib/queries/useTodayActivitiesQuery';
+import { useUpcomingActivitiesQuery } from '@/lib/queries/useUpcomingActivitiesQuery';
 
 export function TodayPage() {
   const { t } = useTranslation();
@@ -70,8 +74,8 @@ export function TodayPage() {
   }, [coursesQuery.data]);
 
   const data = todayQuery.data;
-  const overdue = data?.overdue ?? [];
-  const today = data?.today ?? [];
+  const overdue = useMemo(() => data?.overdue ?? [], [data?.overdue]);
+  const today = useMemo(() => data?.today ?? [], [data?.today]);
   const summary = data?.summary;
   const localTodayKey = data?.date || getLocalDateKey(new Date().toISOString(), timeZone);
   const formattedTodayLabel = formatDateOnlyInTimeZone(
@@ -79,6 +83,47 @@ export function TodayPage() {
     'UTC',
     dateFormat,
   );
+  const hasOverdue = overdue.length > 0;
+  const hasToday = today.length > 0;
+
+  const tomorrowStartUtc = useMemo(() => {
+    const tomorrowKey = addDaysToDateKey(localTodayKey, 1);
+    return dateInputToUtcIso(tomorrowKey, timeZone);
+  }, [localTodayKey, timeZone]);
+
+  const shouldLoadUpcoming =
+    Boolean(data) && !hasToday && (summary ? summary.pendingCount > overdue.length : true);
+
+  const upcomingQuery = useUpcomingActivitiesQuery({
+    from: tomorrowStartUtc,
+    limit: 5,
+    includeArchivedCourses: false,
+    enabled: shouldLoadUpcoming,
+  });
+
+  const upcoming = useMemo(() => {
+    if (!shouldLoadUpcoming) {
+      return [];
+    }
+    const existingIds = new Set([...overdue, ...today].map((item) => item.id));
+    return (upcomingQuery.data?.content ?? []).filter((item) => !existingIds.has(item.id));
+  }, [overdue, shouldLoadUpcoming, today, upcomingQuery.data?.content]);
+
+  const getUpcomingRelativeBadge = (dueDateIso: string): string | undefined => {
+    const dueKey = getLocalDateKey(dueDateIso, timeZone);
+    const [ty, tm, td] = localTodayKey.split('-').map((n) => Number.parseInt(n, 10));
+    const [dy, dm, dd] = dueKey.split('-').map((n) => Number.parseInt(n, 10));
+    const diffDays = Math.round(
+      (Date.UTC(dy, dm - 1, dd) - Date.UTC(ty, tm - 1, td)) / (24 * 60 * 60 * 1000),
+    );
+    if (diffDays === 1) {
+      return t('pages.today.upcomingTomorrowBadge');
+    }
+    if (diffDays > 1) {
+      return t('pages.today.upcomingInDaysBadge', { count: diffDays });
+    }
+    return undefined;
+  };
 
   const invalidateActivities = async () => {
     await queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
@@ -173,7 +218,7 @@ export function TodayPage() {
     }
   };
 
-  const renderActivityCard = (item: ActivityDto, isOverdue: boolean) => {
+  const renderActivityCard = (item: ActivityDto, isOverdue: boolean, upcomingLabel?: string) => {
     const course = item.courseId ? courseMap.get(item.courseId) : undefined;
     const isToggling = togglingId === item.id;
 
@@ -202,6 +247,11 @@ export function TodayPage() {
                   )}
                 </span>
               </span>
+              {upcomingLabel && (
+                <span className="rounded-full bg-brand-50 text-brand-text px-2 py-0.5 font-semibold">
+                  {upcomingLabel}
+                </span>
+              )}
               {course && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 font-medium text-text-secondary">
                   <span
@@ -246,9 +296,6 @@ export function TodayPage() {
       </li>
     );
   };
-
-  const hasOverdue = overdue.length > 0;
-  const hasToday = today.length > 0;
 
   return (
     <section className="space-y-5">
@@ -456,6 +503,40 @@ export function TodayPage() {
             )}
           </section>
         </div>
+      )}
+
+      {Boolean(todayQuery.data) && !todayQuery.isLoading && !todayQuery.isError && !hasToday && upcoming.length > 0 && (
+        <section
+          aria-label={t('pages.today.upcomingSectionTitle')}
+          className="space-y-3 pt-2 border-t border-border-subtle"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-brand-text shrink-0" />
+                <span>{t('pages.today.upcomingSectionTitle')}</span>
+                <span className="rounded-full bg-brand-50 text-brand-text px-2 py-0.5 text-xs tabular-nums">
+                  {upcoming.length}
+                </span>
+              </h2>
+              <p className="text-xs text-text-secondary">
+                {t('pages.today.upcomingSectionSubtitle')}
+              </p>
+            </div>
+            <Link
+              to="/agenda?status=PENDIENTE"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline"
+            >
+              <span>{t('pages.today.upcomingViewAll')}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <ul className="space-y-2.5">
+            {upcoming.map((item) =>
+              renderActivityCard(item, false, getUpcomingRelativeBadge(item.dueDate)),
+            )}
+          </ul>
+        </section>
       )}
 
       <ActivityFormModal
