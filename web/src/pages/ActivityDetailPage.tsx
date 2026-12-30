@@ -271,7 +271,7 @@ export function ActivityDetailPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={isTogglingStatus || !isOnline}
+            disabled={isTogglingStatus || isEditing || !isOnline}
             title={isOnline ? undefined : t('offline.readOnlyActionHint')}
             onClick={() => void handleToggleStatus()}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${

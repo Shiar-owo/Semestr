@@ -226,17 +226,6 @@ export function ActivityForm({
                 className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 {...register('dueDateOnly')}
               />
-              {dueDatePreview && (
-                <p
-                  data-testid="activity-due-date-preview"
-                  className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-brand-text"
-                >
-                  <Calendar className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    {dueDatePreview} · {t('pages.activities.allDayBadge')}
-                  </span>
-                </p>
-              )}
               {errors.dueDateOnly && (
                 <p role="alert" className="mt-1 text-xs text-status-overdue">
                   {errors.dueDateOnly.message}
@@ -258,15 +247,6 @@ export function ActivityForm({
                 className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 {...register('dueDateLocal')}
               />
-              {dueDatePreview && (
-                <p
-                  data-testid="activity-due-date-preview"
-                  className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-brand-text"
-                >
-                  <Calendar className="w-3.5 h-3.5 shrink-0" />
-                  <span>{dueDatePreview}</span>
-                </p>
-              )}
               {errors.dueDateLocal && (
                 <p role="alert" className="mt-1 text-xs text-status-overdue">
                   {errors.dueDateLocal.message}
@@ -275,20 +255,35 @@ export function ActivityForm({
             </>
           )}
 
-          <label
-            htmlFor="activity-all-day"
-            title={t('pages.activities.form.allDayHint')}
-            className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-text-secondary cursor-pointer select-none"
-          >
-            <input
-              id="activity-all-day"
-              type="checkbox"
-              checked={allDay}
-              onChange={(event) => handleAllDayChange(event.target.checked)}
-              className="h-3.5 w-3.5 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
-            />
-            <span>{t('pages.activities.form.allDayLabel')}</span>
-          </label>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+            {dueDatePreview && (
+              <p
+                data-testid="activity-due-date-preview"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-text"
+              >
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {allDay
+                    ? `${dueDatePreview} · ${t('pages.activities.allDayBadge')}`
+                    : dueDatePreview}
+                </span>
+              </p>
+            )}
+            <label
+              htmlFor="activity-all-day"
+              title={t('pages.activities.form.allDayHint')}
+              className="ml-auto inline-flex items-center gap-2 text-xs font-medium text-text-secondary cursor-pointer select-none shrink-0"
+            >
+              <input
+                id="activity-all-day"
+                type="checkbox"
+                checked={allDay}
+                onChange={(event) => handleAllDayChange(event.target.checked)}
+                className="h-3.5 w-3.5 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
+              />
+              <span>{t('pages.activities.form.allDayLabel')}</span>
+            </label>
+          </div>
         </div>
 
         <div>

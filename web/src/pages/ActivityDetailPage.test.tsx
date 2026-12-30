@@ -114,9 +114,10 @@ describe('ActivityDetailPage', () => {
     expect(screen.getByText('Capítulos 4 y 5')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Editar' }));
-    // Inline edit inside the page card (no modal dialog)
+    // Inline edit inside the page card (no modal dialog) and Completar disabled
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Editar actividad')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Completar' })).toBeDisabled();
 
     const titleInput = await screen.findByLabelText(/Título/);
     await user.clear(titleInput);
@@ -128,12 +129,15 @@ describe('ActivityDetailPage', () => {
     });
     expect(await screen.findByRole('heading', { name: 'Examen parcial' })).toBeInTheDocument();
     expect(screen.queryByText('Editar actividad')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Completar' })).toBeEnabled();
 
     // Canceling inline edit restores detail view without calling PATCH again
     await user.click(screen.getByRole('button', { name: 'Editar' }));
     expect(screen.getByText('Editar actividad')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Completar' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByText('Editar actividad')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Completar' })).toBeEnabled();
     expect(mockPatch).toHaveBeenCalledTimes(1);
   });
 
