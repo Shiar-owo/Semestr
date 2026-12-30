@@ -6,8 +6,11 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
+  Clock,
+  Flag,
   Pencil,
   RotateCcw,
+  Tag,
   Trash2,
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -359,12 +362,6 @@ export function ActivityDetailPage() {
                 {t('pages.activities.overdueBadge')}
               </span>
             )}
-            <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-text px-2.5 py-0.5 text-xs font-semibold">
-              {t(`activityType.${activity.type}`)}
-            </span>
-            <span className="inline-flex items-center rounded-full bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold text-text-secondary">
-              {t(`priority.${activity.priority}`)}
-            </span>
             {activity.allDay && (
               <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-text px-2.5 py-0.5 text-xs font-semibold">
                 {t('pages.activities.allDayBadge')}
@@ -416,6 +413,26 @@ export function ActivityDetailPage() {
                 </div>
               </div>
 
+              {!activity.allDay && (
+                <div className="flex items-start gap-3">
+                  <Clock className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
+                  <div>
+                    <dt className="text-xs font-semibold text-text-muted">
+                      {t('pages.activities.detail.endDateLabel')}
+                    </dt>
+                    <dd className="text-sm font-medium mt-0.5">
+                      {activity.endDate ? (
+                        formatUtcInTimeZone(activity.endDate, timeZone, dateFormat)
+                      ) : (
+                        <span className="text-text-muted font-normal">
+                          {t('pages.activities.detail.noEndDate')}
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-start gap-3">
                 <BookOpen className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
                 <div>
@@ -434,6 +451,40 @@ export function ActivityDetailPage() {
                     ) : (
                       <span className="text-text-muted">{t('pages.activities.noCourse')}</span>
                     )}
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Tag className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
+                <div>
+                  <dt className="text-xs font-semibold text-text-muted">
+                    {t('pages.activities.detail.typeLabel')}
+                  </dt>
+                  <dd className="text-sm font-medium mt-0.5">
+                    {t(`activityType.${activity.type}`)}
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Flag className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
+                <div>
+                  <dt className="text-xs font-semibold text-text-muted">
+                    {t('pages.activities.detail.priorityLabel')}
+                  </dt>
+                  <dd className="mt-0.5">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        activity.priority === 'ALTA'
+                          ? 'bg-priority-high-bg text-priority-high'
+                          : activity.priority === 'MEDIA'
+                            ? 'bg-priority-medium-bg text-priority-medium'
+                            : 'bg-priority-low-bg text-priority-low'
+                      }`}
+                    >
+                      {t(`priority.${activity.priority}`)}
+                    </span>
                   </dd>
                 </div>
               </div>
@@ -459,20 +510,6 @@ export function ActivityDetailPage() {
                     </dt>
                     <dd className="text-sm font-medium mt-0.5">
                       {formatUtcInTimeZone(activity.completedAt, timeZone, dateFormat)}
-                    </dd>
-                  </div>
-                </div>
-              )}
-
-              {activity.endDate && (
-                <div className="flex items-start gap-3">
-                  <CalendarClock className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
-                  <div>
-                    <dt className="text-xs font-semibold text-text-muted">
-                      {t('pages.activities.detail.endDateLabel')}
-                    </dt>
-                    <dd className="text-sm font-medium mt-0.5">
-                      {formatUtcInTimeZone(activity.endDate, timeZone, dateFormat)}
                     </dd>
                   </div>
                 </div>

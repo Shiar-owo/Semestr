@@ -111,6 +111,16 @@ describe('ActivityDetailPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Práctica calificada 2' })).toBeInTheDocument();
     expect(await screen.findByText('Cálculo II')).toBeInTheDocument();
+    expect(screen.getByText('Fecha de entrega')).toBeInTheDocument();
+    expect(screen.getByText('Hora de fin')).toBeInTheDocument();
+    expect(screen.getByText('No definida')).toBeInTheDocument();
+    expect(screen.getByText('Curso')).toBeInTheDocument();
+    expect(screen.getByText('Tipo')).toBeInTheDocument();
+    expect(screen.getByText('Examen')).toBeInTheDocument();
+    expect(screen.getByText('Prioridad')).toBeInTheDocument();
+    expect(screen.getByText('Alta')).toBeInTheDocument();
+    expect(screen.getByText('Recordatorio')).toBeInTheDocument();
+    expect(screen.getByText('Descripción')).toBeInTheDocument();
     expect(screen.getByText('Capítulos 4 y 5')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Editar' }));

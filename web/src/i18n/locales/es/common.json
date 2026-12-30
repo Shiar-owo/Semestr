@@ -177,6 +177,7 @@
         "loadError": "No se pudo cargar el detalle de la actividad.",
         "dueDateLabel": "Fecha de entrega",
         "endDateLabel": "Hora de fin",
+        "noEndDate": "No definida",
         "courseLabel": "Curso",
         "typeLabel": "Tipo",
         "priorityLabel": "Prioridad",
