@@ -129,6 +129,33 @@ describe('AgendaPage', () => {
       calcSection.compareDocumentPosition(noCourseSection) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
+    // Plegar y expandir grupo de curso individualmente
+    const calcToggle = within(calcSection).getByRole('button', { name: /Cálculo II/i });
+    expect(calcToggle).toHaveAttribute('aria-expanded', 'true');
+    await user.click(calcToggle);
+    expect(calcToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(calcSection).queryByText('Entrega atrasada')).not.toBeInTheDocument();
+    expect(within(noCourseSection).getByText('Exposición próxima')).toBeInTheDocument();
+
+    await user.click(calcToggle);
+    expect(calcToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(calcSection).getByText('Entrega atrasada')).toBeInTheDocument();
+
+    // Contraer todo y Expandir todo
+    await user.click(screen.getByRole('button', { name: 'Contraer todo' }));
+    expect(calcToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(noCourseSection).getByRole('button', { name: /Sin curso/i })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(screen.queryByText('Entrega atrasada')).not.toBeInTheDocument();
+    expect(screen.queryByText('Exposición próxima')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Expandir todo' }));
+    expect(calcToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(calcSection).getByText('Entrega atrasada')).toBeInTheDocument();
+    expect(within(noCourseSection).getByText('Exposición próxima')).toBeInTheDocument();
+
     // Completar inline y deshacer con Reabrir
     mockPost.mockImplementation((path: string) => {
       if (path === '/activities/{id}/complete') {

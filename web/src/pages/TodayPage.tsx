@@ -27,7 +27,9 @@ import {
   dateInputToUtcIso,
   formatActivitySchedule,
 } from '@/features/activities/dateTimeInput';
+import { CollapsibleCourseGroup } from '@/features/agenda/CollapsibleCourseGroup';
 import { groupPendingByCourse } from '@/features/agenda/groupActivities';
+import { useCollapsibleGroups } from '@/features/agenda/useCollapsibleGroups';
 import { useAuth } from '@/features/auth/AuthContext';
 import { addDaysToDateKey, NEUTRAL_ACTIVITY_COLOR } from '@/features/calendar/calendarEvents';
 import { OfflineUncachedCard } from '@/features/offline/OfflineUncachedCard';
@@ -95,6 +97,7 @@ export function TodayPage() {
   const [lastCompleted, setLastCompleted] = useState<ActivityDto | null>(null);
   const [todayGroupMode, setTodayGroupMode] = useState<'time' | 'course'>('time');
   const [todayPage, setTodayPage] = useState(0);
+  const todayCourseCollapse = useCollapsibleGroups();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -667,24 +670,46 @@ export function TodayPage() {
             </div>
             {hasToday ? (
               todayGroupMode === 'course' ? (
-                <div className="space-y-4">
-                  {todayCourseGroups.map((group) => (
-                    <div key={group.key} className="space-y-2">
-                      <h3 className="text-xs font-bold text-text-secondary flex flex-wrap items-center gap-2">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: group.courseColor }}
-                        />
-                        <span>{group.courseName}</span>
-                        <span className="rounded-full bg-surface-card border border-border-subtle px-2 py-0.5 text-[11px] tabular-nums">
-                          {group.items.length}
-                        </span>
-                      </h3>
-                      <ul className="space-y-2.5">
-                        {group.items.map((item) => renderActivityCard(item, 'today'))}
-                      </ul>
+                <div className="space-y-3">
+                  {todayCourseGroups.length > 1 && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const keys = todayCourseGroups.map((group) => group.key);
+                          if (todayCourseCollapse.areAllCollapsed(keys)) {
+                            todayCourseCollapse.expandAll();
+                          } else {
+                            todayCourseCollapse.collapseAll(keys);
+                          }
+                        }}
+                        className="rounded-lg border border-border-subtle bg-surface-card hover:bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
+                      >
+                        {todayCourseCollapse.areAllCollapsed(
+                          todayCourseGroups.map((group) => group.key),
+                        )
+                          ? t('courseGroups.expandAll')
+                          : t('courseGroups.collapseAll')}
+                      </button>
                     </div>
-                  ))}
+                  )}
+                  <div className="space-y-3">
+                    {todayCourseGroups.map((group) => (
+                      <CollapsibleCourseGroup
+                        key={group.key}
+                        headingLevel="h3"
+                        courseName={group.courseName}
+                        courseColor={group.courseColor}
+                        count={group.items.length}
+                        expanded={todayCourseCollapse.isExpanded(group.key)}
+                        onToggle={() => todayCourseCollapse.toggleGroup(group.key)}
+                      >
+                        <ul className="space-y-2.5">
+                          {group.items.map((item) => renderActivityCard(item, 'today'))}
+                        </ul>
+                      </CollapsibleCourseGroup>
+                    ))}
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-3">

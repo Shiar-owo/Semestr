@@ -20,8 +20,10 @@ import {
   buildQuickCapturePayload,
   formatActivitySchedule,
 } from '@/features/activities/dateTimeInput';
+import { CollapsibleCourseGroup } from '@/features/agenda/CollapsibleCourseGroup';
 import { groupAgendaActivities, groupPendingByCourse } from '@/features/agenda/groupActivities';
 import { useAgendaFilters } from '@/features/agenda/useAgendaFilters';
+import { useCollapsibleGroups } from '@/features/agenda/useCollapsibleGroups';
 import { useAuth } from '@/features/auth/AuthContext';
 import { CompletedActivitiesTab } from '@/features/completed/CompletedActivitiesTab';
 import { OfflineUncachedCard } from '@/features/offline/OfflineUncachedCard';
@@ -64,6 +66,7 @@ export function AgendaPage() {
 
   const [groupMode, setGroupMode] = useState<PendingGroupMode>('date');
   const [searchInput, setSearchInput] = useState(filters.q ?? '');
+  const agendaCourseCollapse = useCollapsibleGroups();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -686,21 +689,46 @@ export function AgendaPage() {
                   )}
                 </>
               ) : (
-                groupedByCourse.map((group) => (
-                  <section key={group.key} aria-label={group.courseName} className="space-y-2.5">
-                    <h2 className="text-sm font-bold text-text-primary flex flex-wrap items-center gap-2">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: group.courseColor }}
-                      />
-                      <span>{group.courseName}</span>
-                      <span className="rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 text-xs text-text-secondary">
-                        {group.items.length}
-                      </span>
-                    </h2>
-                    <ul className="space-y-2.5">{group.items.map(renderActivityCard)}</ul>
-                  </section>
-                ))
+                <div className="space-y-4">
+                  {groupedByCourse.length > 1 && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const keys = groupedByCourse.map((group) => group.key);
+                          if (agendaCourseCollapse.areAllCollapsed(keys)) {
+                            agendaCourseCollapse.expandAll();
+                          } else {
+                            agendaCourseCollapse.collapseAll(keys);
+                          }
+                        }}
+                        className="rounded-lg border border-border-subtle bg-surface-card hover:bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
+                      >
+                        {agendaCourseCollapse.areAllCollapsed(
+                          groupedByCourse.map((group) => group.key),
+                        )
+                          ? t('courseGroups.expandAll')
+                          : t('courseGroups.collapseAll')}
+                      </button>
+                    </div>
+                  )}
+                  <div className="space-y-3">
+                    {groupedByCourse.map((group) => (
+                      <CollapsibleCourseGroup
+                        key={group.key}
+                        asSection
+                        headingLevel="h2"
+                        courseName={group.courseName}
+                        courseColor={group.courseColor}
+                        count={group.items.length}
+                        expanded={agendaCourseCollapse.isExpanded(group.key)}
+                        onToggle={() => agendaCourseCollapse.toggleGroup(group.key)}
+                      >
+                        <ul className="space-y-2.5">{group.items.map(renderActivityCard)}</ul>
+                      </CollapsibleCourseGroup>
+                    ))}
+                  </div>
+                </div>
               )}
 
               {totalPages > 1 && (

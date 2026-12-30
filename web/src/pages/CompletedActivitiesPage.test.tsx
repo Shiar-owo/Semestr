@@ -165,18 +165,37 @@ describe('CompletedActivitiesPage', () => {
     expect(await screen.findByRole('heading', { name: 'Esta semana' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Semana pasada' })).toBeInTheDocument();
 
-    // Activar Por curso junto con Por semana -> subgrupos dentro de cada semana
+    // Activar Por curso junto con Por semana -> subgrupos plegables dentro de cada semana
     await user.click(screen.getByRole('button', { name: 'Por curso' }));
     const currentWeekSection = screen.getByRole('region', { name: 'Esta semana' });
-    expect(
-      within(currentWeekSection).getByRole('heading', { level: 3, name: /Cálculo II/i }),
-    ).toBeInTheDocument();
+    const weekCalcHeading = within(currentWeekSection).getByRole('heading', {
+      level: 3,
+      name: /Cálculo II/i,
+    });
+    const weekCalcToggle = within(weekCalcHeading).getByRole('button', { name: /Cálculo II/i });
+    expect(weekCalcToggle).toHaveAttribute('aria-expanded', 'true');
+    await user.click(weekCalcToggle);
+    expect(weekCalcToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(currentWeekSection).queryByText('Laboratorio 1')).not.toBeInTheDocument();
+    await user.click(weekCalcToggle);
+    expect(weekCalcToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(currentWeekSection).getByText('Laboratorio 1')).toBeInTheDocument();
 
-    // Desactivar Por semana -> solo agrupación por curso
+    // Desactivar Por semana -> solo agrupación por curso (plegable/desplegable)
     await user.click(screen.getByRole('button', { name: 'Por semana' }));
     expect(screen.queryByRole('heading', { name: 'Esta semana' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /Cálculo II/i })).toBeInTheDocument();
+    const calcHeading = screen.getByRole('heading', { level: 2, name: /Cálculo II/i });
+    expect(calcHeading).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: /Física I/i })).toBeInTheDocument();
+
+    const calcToggle = within(calcHeading).getByRole('button', { name: /Cálculo II/i });
+    expect(calcToggle).toHaveAttribute('aria-expanded', 'true');
+    await user.click(calcToggle);
+    expect(calcToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Laboratorio 1')).not.toBeInTheDocument();
+    await user.click(calcToggle);
+    expect(calcToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Laboratorio 1')).toBeInTheDocument();
   });
 
   it('filters by activity name (q), course (course_id), date range (from/to) and clears filters', async () => {

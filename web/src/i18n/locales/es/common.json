@@ -75,6 +75,10 @@
     "activeCount_one": "{{count}} filtro activo",
     "activeCount_other": "{{count}} filtros activos"
   },
+  "courseGroups": {
+    "collapseAll": "Contraer todo",
+    "expandAll": "Expandir todo"
+  },
   "pages": {
     "today": {
       "title": "Hoy",

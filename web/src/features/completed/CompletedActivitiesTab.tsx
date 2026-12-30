@@ -4,6 +4,8 @@ import { CalendarClock, CheckCircle2, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { formatActivitySchedule } from '@/features/activities/dateTimeInput';
+import { CollapsibleCourseGroup } from '@/features/agenda/CollapsibleCourseGroup';
+import { useCollapsibleGroups } from '@/features/agenda/useCollapsibleGroups';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   groupCompletedByCourse,
@@ -31,6 +33,7 @@ export function CompletedActivitiesTab() {
 
   const [groupByWeek, setGroupByWeek] = useState(true);
   const [groupByCourse, setGroupByCourse] = useState(false);
+  const completedCourseCollapse = useCollapsibleGroups();
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [courseFilter, setCourseFilter] = useState('');
@@ -252,40 +255,27 @@ export function CompletedActivitiesTab() {
     );
   };
 
-  const renderCourseGroupSection = (group: CompletedCourseGroup, headingLevel: 'h2' | 'h3') => {
-    const headingContent = (
-      <>
-        <span
-          className="w-2.5 h-2.5 rounded-full shrink-0"
-          style={{ backgroundColor: group.courseColor }}
-        />
-        <span>{group.courseName}</span>
-        {group.archived && (
-          <span className="rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted">
-            {t('pages.courses.archivedBadge')}
-          </span>
-        )}
-        <span className="rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 text-xs text-text-secondary">
-          {group.items.length}
-        </span>
-      </>
-    );
-
-    return (
-      <div key={group.key} className="space-y-2.5">
-        {headingLevel === 'h2' ? (
-          <h2 className="text-sm font-bold text-text-primary flex flex-wrap items-center gap-2">
-            {headingContent}
-          </h2>
-        ) : (
-          <h3 className="text-xs font-bold text-text-secondary flex flex-wrap items-center gap-2 pl-1">
-            {headingContent}
-          </h3>
-        )}
-        <ul className="space-y-2.5">{group.items.map(renderActivityCard)}</ul>
-      </div>
-    );
-  };
+  const renderCourseGroupSection = (
+    group: CompletedCourseGroup,
+    headingLevel: 'h2' | 'h3',
+    collapseKey: string,
+    asSection: boolean,
+  ) => (
+    <CollapsibleCourseGroup
+      key={collapseKey}
+      asSection={asSection}
+      headingLevel={headingLevel}
+      courseName={group.courseName}
+      courseColor={group.courseColor}
+      count={group.items.length}
+      archived={group.archived}
+      archivedLabel={t('pages.courses.archivedBadge')}
+      expanded={completedCourseCollapse.isExpanded(collapseKey)}
+      onToggle={() => completedCourseCollapse.toggleGroup(collapseKey)}
+    >
+      <ul className="space-y-2.5">{group.items.map(renderActivityCard)}</ul>
+    </CollapsibleCourseGroup>
+  );
 
   return (
     <div className="space-y-4">
@@ -500,9 +490,14 @@ export function CompletedActivitiesTab() {
                       </span>
                     </div>
                     {groupByCourse ? (
-                      <div className="space-y-4">
+                      <div className="space-y-3">
                         {week.courseGroups.map((courseGroup) =>
-                          renderCourseGroupSection(courseGroup, 'h3'),
+                          renderCourseGroupSection(
+                            courseGroup,
+                            'h3',
+                            `${week.weekStartKey}:${courseGroup.key}`,
+                            false,
+                          ),
                         )}
                       </div>
                     ) : (
@@ -512,15 +507,37 @@ export function CompletedActivitiesTab() {
                 );
               })
             : groupByCourse
-              ? courseGroups.map((courseGroup) => (
-                  <section
-                    key={courseGroup.key}
-                    aria-label={courseGroup.courseName}
-                    className="space-y-2.5"
-                  >
-                    {renderCourseGroupSection(courseGroup, 'h2')}
-                  </section>
-                ))
+              ? (
+                <div className="space-y-4">
+                  {courseGroups.length > 1 && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const keys = courseGroups.map((group) => group.key);
+                          if (completedCourseCollapse.areAllCollapsed(keys)) {
+                            completedCourseCollapse.expandAll();
+                          } else {
+                            completedCourseCollapse.collapseAll(keys);
+                          }
+                        }}
+                        className="rounded-lg border border-border-subtle bg-surface-card hover:bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
+                      >
+                        {completedCourseCollapse.areAllCollapsed(
+                          courseGroups.map((group) => group.key),
+                        )
+                          ? t('courseGroups.expandAll')
+                          : t('courseGroups.collapseAll')}
+                      </button>
+                    </div>
+                  )}
+                  <div className="space-y-3">
+                    {courseGroups.map((courseGroup) =>
+                      renderCourseGroupSection(courseGroup, 'h2', courseGroup.key, true),
+                    )}
+                  </div>
+                </div>
+              )
               : (
                 <ul className="space-y-2.5">{activities.map(renderActivityCard)}</ul>
               )}

@@ -558,7 +558,7 @@ describe('TodayPage', () => {
     await user.click(within(todaySection).getByRole('button', { name: 'Anterior' }));
     expect(within(todaySection).getByText('Entrega de hoy 1')).toBeInTheDocument();
 
-    // Agrupar por curso (con "Sin curso" al final)
+    // Agrupar por curso (con "Sin curso" al final) y permitir plegar/expandir
     await user.click(within(todaySection).getByRole('button', { name: 'Por curso' }));
     const physicsHeading = within(todaySection).getByRole('heading', { level: 3, name: /Física II/i });
     const noCourseHeading = within(todaySection).getByRole('heading', { level: 3, name: /Sin curso/i });
@@ -566,6 +566,31 @@ describe('TodayPage', () => {
       physicsHeading.compareDocumentPosition(noCourseHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(within(todaySection).getByText('Entrega de hoy 7')).toBeInTheDocument();
+
+    const physicsToggle = within(physicsHeading).getByRole('button', { name: /Física II/i });
+    expect(physicsToggle).toHaveAttribute('aria-expanded', 'true');
+    await user.click(physicsToggle);
+    expect(physicsToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(todaySection).queryByText('Entrega de hoy 1')).not.toBeInTheDocument();
+    expect(within(todaySection).getByText('Entrega de hoy 2')).toBeInTheDocument();
+
+    await user.click(physicsToggle);
+    expect(physicsToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(todaySection).getByText('Entrega de hoy 1')).toBeInTheDocument();
+
+    await user.click(within(todaySection).getByRole('button', { name: 'Contraer todo' }));
+    expect(physicsToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(noCourseHeading).getByRole('button', { name: /Sin curso/i })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(within(todaySection).queryByText('Entrega de hoy 1')).not.toBeInTheDocument();
+    expect(within(todaySection).queryByText('Entrega de hoy 2')).not.toBeInTheDocument();
+
+    await user.click(within(todaySection).getByRole('button', { name: 'Expandir todo' }));
+    expect(physicsToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(todaySection).getByText('Entrega de hoy 1')).toBeInTheDocument();
+    expect(within(todaySection).getByText('Entrega de hoy 2')).toBeInTheDocument();
 
     // Volver a Por hora restaura la paginación
     await user.click(within(todaySection).getByRole('button', { name: 'Por hora' }));
