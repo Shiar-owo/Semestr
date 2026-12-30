@@ -97,6 +97,13 @@
       "upcomingViewAll": "Ver todas en Agenda",
       "upcomingTomorrowBadge": "Mañana",
       "upcomingInDaysBadge": "En {{count}} días",
+      "groupByLabel": "Agrupar por",
+      "groupByTime": "Por hora",
+      "groupByCourse": "Por curso",
+      "noCourse": "Sin curso",
+      "pagination": "Página {{page}} de {{total}} ({{count}} en total)",
+      "prevPage": "Anterior",
+      "nextPage": "Siguiente",
       "summary": {
         "overdue": "Atrasadas",
         "today": "Para hoy",

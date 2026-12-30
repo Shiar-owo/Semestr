@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -27,8 +27,9 @@ import {
   dateInputToUtcIso,
   formatActivitySchedule,
 } from '@/features/activities/dateTimeInput';
+import { groupPendingByCourse } from '@/features/agenda/groupActivities';
 import { useAuth } from '@/features/auth/AuthContext';
-import { addDaysToDateKey } from '@/features/calendar/calendarEvents';
+import { addDaysToDateKey, NEUTRAL_ACTIVITY_COLOR } from '@/features/calendar/calendarEvents';
 import { OfflineUncachedCard } from '@/features/offline/OfflineUncachedCard';
 import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
@@ -45,6 +46,38 @@ import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
 import { useTodayActivitiesQuery } from '@/lib/queries/useTodayActivitiesQuery';
 import { useUpcomingActivitiesQuery } from '@/lib/queries/useUpcomingActivitiesQuery';
 
+const TODAY_PAGE_SIZE = 6;
+
+function buildCourseCardStyle(
+  course: CourseDto | undefined,
+  variant: 'overdue' | 'today' | 'upcoming',
+): CSSProperties | undefined {
+  if (variant === 'today') {
+    if (!course) {
+      return undefined;
+    }
+    return {
+      borderLeftColor: course.color,
+      borderColor: `color-mix(in srgb, ${course.color} 34%, var(--color-border-subtle))`,
+      backgroundColor: `color-mix(in srgb, ${course.color} 10%, var(--color-surface-card))`,
+    };
+  }
+  if (variant === 'overdue') {
+    if (!course) {
+      return undefined;
+    }
+    return {
+      backgroundColor: `color-mix(in srgb, ${course.color} 8%, var(--color-surface-card))`,
+    };
+  }
+  return {
+    borderLeftColor: course?.color ?? NEUTRAL_ACTIVITY_COLOR,
+    ...(course
+      ? { backgroundColor: `color-mix(in srgb, ${course.color} 6%, var(--color-surface-card))` }
+      : {}),
+  };
+}
+
 export function TodayPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -60,6 +93,8 @@ export function TodayPage() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [lastCompleted, setLastCompleted] = useState<ActivityDto | null>(null);
+  const [todayGroupMode, setTodayGroupMode] = useState<'time' | 'course'>('time');
+  const [todayPage, setTodayPage] = useState(0);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -85,6 +120,23 @@ export function TodayPage() {
   );
   const hasOverdue = overdue.length > 0;
   const hasToday = today.length > 0;
+  const todayTotalPages = Math.max(1, Math.ceil(today.length / TODAY_PAGE_SIZE));
+  const safeTodayPage = Math.min(todayPage, todayTotalPages - 1);
+  const paginatedToday = useMemo(
+    () =>
+      today.slice(
+        safeTodayPage * TODAY_PAGE_SIZE,
+        (safeTodayPage + 1) * TODAY_PAGE_SIZE,
+      ),
+    [safeTodayPage, today],
+  );
+  const todayCourseGroups = useMemo(
+    () =>
+      todayGroupMode === 'course'
+        ? groupPendingByCourse(today, courseMap, t('pages.today.noCourse'))
+        : [],
+    [courseMap, t, today, todayGroupMode],
+  );
 
   const tomorrowStartUtc = useMemo(() => {
     const tomorrowKey = addDaysToDateKey(localTodayKey, 1);
@@ -238,6 +290,8 @@ export function TodayPage() {
     return (
       <li
         key={item.id}
+        data-course-color={course?.color ?? undefined}
+        style={buildCourseCardStyle(course, variant)}
         className={`flex items-center justify-between gap-3 rounded-2xl border p-4 transition-colors ${cardSurfaceClass}`}
       >
         <Link
@@ -320,7 +374,9 @@ export function TodayPage() {
     return (
       <li
         key={item.id}
-        className="flex items-center justify-between gap-2.5 rounded-xl border border-border-subtle bg-surface-card/70 hover:bg-surface-card px-3.5 py-2.5 transition-colors"
+        data-course-color={course?.color ?? undefined}
+        style={buildCourseCardStyle(course, 'upcoming')}
+        className="flex items-center justify-between gap-2.5 rounded-xl border border-l-[3px] border-border-subtle bg-surface-card/70 hover:bg-surface-card px-3.5 py-2.5 transition-colors"
       >
         <Link
           to={`/activities/${item.id}`}
@@ -559,25 +615,115 @@ export function TodayPage() {
                 : 'space-y-2.5'
             }
           >
-            <h2 className="text-sm font-bold text-brand-text flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-brand-text flex items-center gap-2">
+                {hasToday && (
+                  <CalendarCheck2 className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                )}
+                <span>{t('pages.today.todaySection')}</span>
+                <span
+                  className={
+                    hasToday
+                      ? 'rounded-full bg-brand-600 dark:bg-brand-500 text-white px-2 py-0.5 text-xs tabular-nums'
+                      : 'rounded-full bg-brand-50 px-2 py-0.5 text-xs tabular-nums'
+                  }
+                >
+                  {today.length}
+                </span>
+              </h2>
+
               {hasToday && (
-                <CalendarCheck2 className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                <div
+                  role="group"
+                  aria-label={t('pages.today.groupByLabel')}
+                  className="inline-flex items-center gap-1 rounded-xl bg-surface-card/80 p-1 border border-border-subtle"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={todayGroupMode === 'time'}
+                    onClick={() => setTodayGroupMode('time')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                      todayGroupMode === 'time'
+                        ? 'bg-brand-600 dark:bg-brand-500 text-white shadow-xs'
+                        : 'text-text-secondary hover:text-text-primary'
+                    }`}
+                  >
+                    {t('pages.today.groupByTime')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={todayGroupMode === 'course'}
+                    onClick={() => setTodayGroupMode('course')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                      todayGroupMode === 'course'
+                        ? 'bg-violet-600 dark:bg-violet-500 text-white shadow-xs'
+                        : 'text-text-secondary hover:text-text-primary'
+                    }`}
+                  >
+                    {t('pages.today.groupByCourse')}
+                  </button>
+                </div>
               )}
-              <span>{t('pages.today.todaySection')}</span>
-              <span
-                className={
-                  hasToday
-                    ? 'rounded-full bg-brand-600 dark:bg-brand-500 text-white px-2 py-0.5 text-xs tabular-nums'
-                    : 'rounded-full bg-brand-50 px-2 py-0.5 text-xs tabular-nums'
-                }
-              >
-                {today.length}
-              </span>
-            </h2>
+            </div>
             {hasToday ? (
-              <ul className="space-y-2.5">
-                {today.map((item) => renderActivityCard(item, 'today'))}
-              </ul>
+              todayGroupMode === 'course' ? (
+                <div className="space-y-4">
+                  {todayCourseGroups.map((group) => (
+                    <div key={group.key} className="space-y-2">
+                      <h3 className="text-xs font-bold text-text-secondary flex flex-wrap items-center gap-2">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: group.courseColor }}
+                        />
+                        <span>{group.courseName}</span>
+                        <span className="rounded-full bg-surface-card border border-border-subtle px-2 py-0.5 text-[11px] tabular-nums">
+                          {group.items.length}
+                        </span>
+                      </h3>
+                      <ul className="space-y-2.5">
+                        {group.items.map((item) => renderActivityCard(item, 'today'))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <ul className="space-y-2.5">
+                    {paginatedToday.map((item) => renderActivityCard(item, 'today'))}
+                  </ul>
+                  {todayTotalPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-brand-500/20">
+                      <span className="text-xs text-text-muted tabular-nums">
+                        {t('pages.today.pagination', {
+                          page: safeTodayPage + 1,
+                          total: todayTotalPages,
+                          count: today.length,
+                        })}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safeTodayPage <= 0}
+                          onClick={() => setTodayPage((prev) => Math.max(0, prev - 1))}
+                          className="rounded-lg border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                        >
+                          {t('pages.today.prevPage')}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={safeTodayPage + 1 >= todayTotalPages}
+                          onClick={() =>
+                            setTodayPage((prev) => Math.min(todayTotalPages - 1, prev + 1))
+                          }
+                          className="rounded-lg border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                        >
+                          {t('pages.today.nextPage')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
             ) : (
               <div className="rounded-2xl bg-surface-card border border-border-subtle p-5 text-sm text-text-muted">
                 {t('pages.today.todayEmptyWithOverdue')}

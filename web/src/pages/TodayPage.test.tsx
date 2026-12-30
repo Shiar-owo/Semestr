@@ -499,4 +499,76 @@ describe('TodayPage', () => {
       overdueSection.compareDocumentPosition(upcomingSection) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
+
+  it('paginates Para hoy when more than 6 items exist, groups by course, and applies course color styling', async () => {
+    const manyTodayItems: ActivityDto[] = Array.from({ length: 8 }, (_, index) => ({
+      id: `act-many-${index + 1}`,
+      courseId: index % 2 === 0 ? 'c-1' : null,
+      title: `Entrega de hoy ${index + 1}`,
+      type: 'TAREA',
+      priority: 'MEDIA',
+      status: 'PENDIENTE',
+      dueDate: `2026-12-26T${String(14 + index).padStart(2, '0')}:00:00Z`,
+      allDay: false,
+      overdue: false,
+    }));
+
+    mockGet.mockImplementation((path: string) => {
+      if (path === '/activities/today') {
+        return Promise.resolve({
+          data: {
+            ...SAMPLE_TODAY,
+            summary: {
+              pendingCount: 8,
+              todayCount: 8,
+              overdueCount: 0,
+              completedThisWeekCount: 0,
+            },
+            overdue: [],
+            today: manyTodayItems,
+          },
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({ data: SAMPLE_COURSES, response: { ok: true, status: 200 } });
+    });
+
+    const user = userEvent.setup();
+    renderToday();
+
+    const todaySection = await screen.findByRole('region', { name: 'Para hoy' });
+
+    // Paginación local: 6 en página 1, 2 en página 2
+    expect(within(todaySection).getByText('Entrega de hoy 1')).toBeInTheDocument();
+    expect(within(todaySection).getByText('Entrega de hoy 6')).toBeInTheDocument();
+    expect(within(todaySection).queryByText('Entrega de hoy 7')).not.toBeInTheDocument();
+    expect(within(todaySection).getByText('Página 1 de 2 (8 en total)')).toBeInTheDocument();
+
+    // Absorción del color del curso en la card
+    const firstCard = within(todaySection).getByText('Entrega de hoy 1').closest('li');
+    expect(firstCard).toHaveAttribute('data-course-color', '#059669');
+    expect(firstCard?.style.borderLeftColor).toBeTruthy();
+
+    await user.click(within(todaySection).getByRole('button', { name: 'Siguiente' }));
+    expect(within(todaySection).getByText('Entrega de hoy 7')).toBeInTheDocument();
+    expect(within(todaySection).getByText('Entrega de hoy 8')).toBeInTheDocument();
+    expect(within(todaySection).queryByText('Entrega de hoy 1')).not.toBeInTheDocument();
+    expect(within(todaySection).getByText('Página 2 de 2 (8 en total)')).toBeInTheDocument();
+
+    await user.click(within(todaySection).getByRole('button', { name: 'Anterior' }));
+    expect(within(todaySection).getByText('Entrega de hoy 1')).toBeInTheDocument();
+
+    // Agrupar por curso (con "Sin curso" al final)
+    await user.click(within(todaySection).getByRole('button', { name: 'Por curso' }));
+    const physicsHeading = within(todaySection).getByRole('heading', { level: 3, name: /Física II/i });
+    const noCourseHeading = within(todaySection).getByRole('heading', { level: 3, name: /Sin curso/i });
+    expect(
+      physicsHeading.compareDocumentPosition(noCourseHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(todaySection).getByText('Entrega de hoy 7')).toBeInTheDocument();
+
+    // Volver a Por hora restaura la paginación
+    await user.click(within(todaySection).getByRole('button', { name: 'Por hora' }));
+    expect(within(todaySection).getByText('Página 1 de 2 (8 en total)')).toBeInTheDocument();
+  });
 });
