@@ -609,7 +609,7 @@ export function TodayPage() {
             </div>
             <Link
               to="/agenda"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-500/35 bg-brand-50 hover:bg-brand-600 hover:text-white hover:border-brand-600 dark:border-brand-400/40 dark:bg-brand-500/15 dark:hover:bg-brand-500 dark:hover:text-white px-3 py-1.5 text-xs font-semibold text-brand-text transition-colors"
             >
               <span>{t('pages.today.upcomingViewAll')}</span>
               <ArrowRight className="w-3.5 h-3.5" />

@@ -315,7 +315,7 @@ export function CompletedActivitiesTab() {
               onClick={() => setGroupByWeek((prev) => !prev)}
               className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                 groupByWeek
-                  ? 'bg-brand-600 text-white shadow-xs'
+                  ? 'bg-brand-600 dark:bg-brand-500 text-white shadow-xs'
                   : 'text-text-secondary hover:text-text-primary'
               }`}
             >
@@ -327,7 +327,7 @@ export function CompletedActivitiesTab() {
               onClick={() => setGroupByCourse((prev) => !prev)}
               className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                 groupByCourse
-                  ? 'bg-brand-600 text-white shadow-xs'
+                  ? 'bg-violet-600 dark:bg-violet-500 text-white shadow-xs'
                   : 'text-text-secondary hover:text-text-primary'
               }`}
             >
