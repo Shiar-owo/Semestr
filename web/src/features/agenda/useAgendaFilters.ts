@@ -118,19 +118,31 @@ export function useAgendaFilters() {
 
   const filters = useMemo(() => parseSearchParams(searchParams), [searchParams]);
 
-  const setFilter = useCallback(
-    <K extends keyof AgendaFilters>(key: K, value: AgendaFilters[K] | undefined) => {
+  const setFilters = useCallback(
+    (patch: Partial<AgendaFilters>) => {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
-        if (value === undefined || value === null || value === '') {
-          next.delete(key);
-        } else {
-          next.set(key, String(value));
+        for (const [key, value] of Object.entries(patch) as [
+          keyof AgendaFilters,
+          AgendaFilters[keyof AgendaFilters],
+        ][]) {
+          if (value === undefined || value === null || value === '') {
+            next.delete(key);
+          } else {
+            next.set(key, String(value));
+          }
         }
         return next;
       });
     },
     [setSearchParams],
+  );
+
+  const setFilter = useCallback(
+    <K extends keyof AgendaFilters>(key: K, value: AgendaFilters[K] | undefined) => {
+      setFilters({ [key]: value } as Partial<AgendaFilters>);
+    },
+    [setFilters],
   );
 
   const resetFilters = useCallback(() => {
@@ -157,6 +169,7 @@ export function useAgendaFilters() {
   return {
     filters,
     setFilter,
+    setFilters,
     resetFilters,
     activeFilterCount,
     toQueryParams,

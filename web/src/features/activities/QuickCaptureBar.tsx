@@ -4,6 +4,7 @@ import { Calendar, CheckCircle2, Plus, Zap } from 'lucide-react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/features/auth/AuthContext';
+import { CourseSelect } from '@/features/courses/CourseSelect';
 import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
 import type { ActivityDto } from '@/lib/api/schema';
@@ -104,9 +105,11 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
           <Zap className="w-3.5 h-3.5" />
           <span>{t('pages.activities.quickCapture.inlineTitle')}</span>
         </div>
-        <span className="text-[11px] text-text-muted hidden sm:inline">
-          {isOnline ? t('pages.activities.quickCapture.shortcutHint') : t('offline.readOnlyActionHint')}
-        </span>
+        {!isOnline && (
+          <span className="text-[11px] text-text-muted hidden sm:inline">
+            {t('offline.readOnlyActionHint')}
+          </span>
+        )}
       </div>
 
       <form
@@ -123,20 +126,16 @@ export function QuickCaptureBar({ onCreated }: QuickCaptureBarProps) {
           disabled={controlsDisabled}
           className="flex-1 rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
         />
-        <select
-          aria-label={t('pages.activities.form.courseLabel')}
+        <CourseSelect
+          ariaLabel={t('pages.activities.form.courseLabel')}
+          courses={courses}
           value={courseId}
-          onChange={(e) => setCourseId(e.target.value)}
+          emptyLabel={t('pages.activities.form.courseNone')}
           disabled={controlsDisabled}
-          className="rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
-        >
-          <option value="">{t('pages.activities.form.courseNone')}</option>
-          {courses.map((course) => (
-            <option key={course.id} value={course.id}>
-              {course.name}
-            </option>
-          ))}
-        </select>
+          onChange={setCourseId}
+          className="lg:min-w-48"
+          triggerClassName="bg-surface-subtle py-2"
+        />
         <div className="flex flex-col">
           <input
             type="datetime-local"

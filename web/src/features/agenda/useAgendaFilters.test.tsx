@@ -51,6 +51,21 @@ describe('useAgendaFilters', () => {
     expect(result.current.toQueryParams()).toEqual({});
   });
 
+  it('updates multiple params atomically via setFilters without overwriting', () => {
+    const { result } = renderHook(() => useAgendaFilters(), {
+      wrapper: createWrapper('/agenda?page=2'),
+    });
+
+    expect(result.current.filters).toEqual({ page: 2 });
+
+    act(() => {
+      result.current.setFilters({ priority: 'ALTA', page: undefined });
+    });
+
+    expect(result.current.filters).toEqual({ priority: 'ALTA' });
+    expect(result.current.toQueryParams()).toEqual({ priority: 'ALTA' });
+  });
+
   it('omits empty strings in buildAgendaQueryParams', () => {
     expect(
       buildAgendaQueryParams({

@@ -111,9 +111,24 @@ describe('ActivityDetailPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Práctica calificada 2' })).toBeInTheDocument();
     expect(await screen.findByText('Cálculo II')).toBeInTheDocument();
+    expect(screen.getByText('Fecha de entrega')).toBeInTheDocument();
+    expect(screen.getByText('Hora de fin')).toBeInTheDocument();
+    expect(screen.getByText('No definida')).toBeInTheDocument();
+    expect(screen.getByText('Curso')).toBeInTheDocument();
+    expect(screen.getByText('Tipo')).toBeInTheDocument();
+    expect(screen.getByText('Examen')).toBeInTheDocument();
+    expect(screen.getByText('Prioridad')).toBeInTheDocument();
+    expect(screen.getByText('Alta')).toBeInTheDocument();
+    expect(screen.getByText('Recordatorio')).toBeInTheDocument();
+    expect(screen.getByText('Descripción')).toBeInTheDocument();
     expect(screen.getByText('Capítulos 4 y 5')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Editar' }));
+    // Inline edit inside the page card (no modal dialog) and Completar disabled
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Editar actividad')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Completar' })).toBeDisabled();
+
     const titleInput = await screen.findByLabelText(/Título/);
     await user.clear(titleInput);
     await user.type(titleInput, 'Examen parcial');
@@ -123,6 +138,17 @@ describe('ActivityDetailPage', () => {
       expect(mockPatch).toHaveBeenCalledTimes(1);
     });
     expect(await screen.findByRole('heading', { name: 'Examen parcial' })).toBeInTheDocument();
+    expect(screen.queryByText('Editar actividad')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Completar' })).toBeEnabled();
+
+    // Canceling inline edit restores detail view without calling PATCH again
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(screen.getByText('Editar actividad')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Completar' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByText('Editar actividad')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Completar' })).toBeEnabled();
+    expect(mockPatch).toHaveBeenCalledTimes(1);
   });
 
   it('shows not found state when API returns 404', async () => {

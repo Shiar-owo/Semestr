@@ -75,6 +75,10 @@
     "activeCount_one": "{{count}} filtro activo",
     "activeCount_other": "{{count}} filtros activos"
   },
+  "courseGroups": {
+    "collapseAll": "Contraer todo",
+    "expandAll": "Expandir todo"
+  },
   "pages": {
     "today": {
       "title": "Hoy",
@@ -88,13 +92,22 @@
       "retry": "Reintentar",
       "overdueSection": "Atrasadas",
       "todaySection": "Para hoy",
+      "todayBadge": "Hoy",
       "completedFeedback": "Completaste \"{{title}}\".",
       "undoComplete": "Reabrir",
       "upcomingSectionTitle": "Próximas para adelantar",
       "upcomingSectionSubtitle": "No tienes entregas para hoy. Puedes avanzar con tus próximas actividades.",
+      "upcomingSectionSubtitleWithToday": "Cuando termines lo de hoy, puedes ir avanzando con tus próximas entregas.",
       "upcomingViewAll": "Ver todas en Agenda",
       "upcomingTomorrowBadge": "Mañana",
       "upcomingInDaysBadge": "En {{count}} días",
+      "groupByLabel": "Agrupar por",
+      "groupByTime": "Por hora",
+      "groupByCourse": "Por curso",
+      "noCourse": "Sin curso",
+      "pagination": "Página {{page}} de {{total}} ({{count}} en total)",
+      "prevPage": "Anterior",
+      "nextPage": "Siguiente",
       "summary": {
         "overdue": "Atrasadas",
         "today": "Para hoy",
@@ -104,7 +117,18 @@
     },
     "agenda": {
       "title": "Agenda",
-      "subtitle": "Lista agrupada por atrasadas, hoy, próximas y completadas",
+      "subtitle": "Organiza, filtra y revisa todas tus actividades del semestre",
+      "tabsAria": "Vistas de agenda",
+      "tabs": {
+        "pending": "Pendientes",
+        "completed": "Completadas"
+      },
+      "groupByLabel": "Agrupar por",
+      "groupByDate": "Por fecha",
+      "groupByCourse": "Por curso",
+      "noCourse": "Sin curso",
+      "completedFeedback": "Completaste \"{{title}}\".",
+      "undoComplete": "Reabrir",
       "loading": "Cargando tus actividades...",
       "loadError": "No se pudieron cargar tus actividades. Inténtalo nuevamente.",
       "emptyTitle": "Aún no tienes actividades",
@@ -157,6 +181,7 @@
         "loadError": "No se pudo cargar el detalle de la actividad.",
         "dueDateLabel": "Fecha de entrega",
         "endDateLabel": "Hora de fin",
+        "noEndDate": "No definida",
         "courseLabel": "Curso",
         "typeLabel": "Tipo",
         "priorityLabel": "Prioridad",
@@ -177,9 +202,9 @@
       "deletedSuccess": "Actividad eliminada correctamente.",
       "quickCapture": {
         "title": "Nueva actividad",
-        "subtitle": "Completa los datos básicos o expande Más opciones para tipo, prioridad y recordatorio.",
-        "moreOptions": "Más opciones",
-        "lessOptions": "Menos opciones",
+        "subtitle": "Completa los datos principales o despliega Más detalles para hora de fin, tipo, prioridad y recordatorio.",
+        "moreOptions": "Más detalles",
+        "lessOptions": "Ocultar detalles",
         "shortcutHint": "Atajo: N",
         "inlineTitle": "Agregar actividad rápida",
         "inlinePlaceholder": "Ej. Informe de laboratorio",
