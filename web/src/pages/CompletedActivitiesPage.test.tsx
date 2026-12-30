@@ -190,6 +190,9 @@ describe('CompletedActivitiesPage', () => {
 
     const calcToggle = within(calcHeading).getByRole('button', { name: /Cálculo II/i });
     expect(calcToggle).toHaveAttribute('aria-expanded', 'true');
+    const completedTreeList = screen.getByText('Laboratorio 1').closest('ul');
+    expect(completedTreeList).toHaveClass('course-tree-list');
+    expect(completedTreeList?.closest('[data-tree-branch="true"]')).not.toBeNull();
     await user.click(calcToggle);
     expect(calcToggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Laboratorio 1')).not.toBeInTheDocument();

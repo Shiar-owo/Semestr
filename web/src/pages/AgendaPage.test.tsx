@@ -132,8 +132,13 @@ describe('AgendaPage', () => {
     // Plegar y expandir grupo de curso individualmente
     const calcToggle = within(calcSection).getByRole('button', { name: /Cálculo II/i });
     expect(calcToggle).toHaveAttribute('aria-expanded', 'true');
+    const calcTreeBranch = calcSection.querySelector('[data-tree-branch="true"]') as HTMLElement | null;
+    expect(calcTreeBranch).not.toBeNull();
+    expect(calcTreeBranch?.style.getPropertyValue('--tree-color')).toBe('#2563EB');
+    expect(calcTreeBranch?.querySelector('ul.course-tree-list')).not.toBeNull();
     await user.click(calcToggle);
     expect(calcToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(calcSection.querySelector('[data-tree-branch="true"]')).toBeNull();
     expect(within(calcSection).queryByText('Entrega atrasada')).not.toBeInTheDocument();
     expect(within(noCourseSection).getByText('Exposición próxima')).toBeInTheDocument();
 

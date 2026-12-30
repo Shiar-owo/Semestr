@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 interface CollapsibleCourseGroupProps {
@@ -29,7 +29,7 @@ export function CollapsibleCourseGroup({
   const buttonClassName =
     headingLevel === 'h2'
       ? 'w-full flex items-center justify-between gap-2 rounded-xl border border-border-subtle/80 bg-surface-card/90 hover:bg-surface-subtle/80 px-3 py-2 text-sm font-bold text-text-primary transition-colors cursor-pointer text-left'
-      : 'w-full flex items-center justify-between gap-2 rounded-xl border border-border-subtle/80 bg-surface-card/90 hover:bg-surface-subtle/80 px-2.5 py-1.5 text-xs font-bold text-text-secondary transition-colors cursor-pointer text-left';
+      : 'w-full flex items-center justify-between gap-2 rounded-xl border border-border-subtle/80 bg-surface-card/90 hover:bg-surface-subtle/80 px-3 py-1.5 text-xs font-bold text-text-secondary transition-colors cursor-pointer text-left';
 
   const button = (
     <button
@@ -65,21 +65,29 @@ export function CollapsibleCourseGroup({
 
   const heading = headingLevel === 'h2' ? <h2>{button}</h2> : <h3>{button}</h3>;
 
-  const containerClassName = headingLevel === 'h2' ? 'space-y-2.5' : 'space-y-2';
+  const content = expanded ? (
+    <div
+      className="course-tree-body"
+      data-tree-branch="true"
+      style={{ '--tree-color': courseColor } as CSSProperties}
+    >
+      {children}
+    </div>
+  ) : null;
 
   if (asSection) {
     return (
-      <section aria-label={courseName} className="space-y-2.5">
+      <section aria-label={courseName}>
         {heading}
-        {expanded && children}
+        {content}
       </section>
     );
   }
 
   return (
-    <div className={containerClassName}>
+    <div>
       {heading}
-      {expanded && children}
+      {content}
     </div>
   );
 }

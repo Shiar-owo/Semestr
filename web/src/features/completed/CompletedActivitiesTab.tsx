@@ -273,7 +273,7 @@ export function CompletedActivitiesTab() {
       expanded={completedCourseCollapse.isExpanded(collapseKey)}
       onToggle={() => completedCourseCollapse.toggleGroup(collapseKey)}
     >
-      <ul className="space-y-2.5">{group.items.map(renderActivityCard)}</ul>
+      <ul className="course-tree-list">{group.items.map(renderActivityCard)}</ul>
     </CollapsibleCourseGroup>
   );
 

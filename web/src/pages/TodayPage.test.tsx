@@ -569,6 +569,11 @@ describe('TodayPage', () => {
 
     const physicsToggle = within(physicsHeading).getByRole('button', { name: /Física II/i });
     expect(physicsToggle).toHaveAttribute('aria-expanded', 'true');
+    const physicsTreeList = within(todaySection).getByText('Entrega de hoy 1').closest('ul');
+    expect(physicsTreeList).toHaveClass('course-tree-list');
+    const physicsTreeBranch = physicsTreeList?.closest('[data-tree-branch="true"]') as HTMLElement | null;
+    expect(physicsTreeBranch).not.toBeNull();
+    expect(physicsTreeBranch?.style.getPropertyValue('--tree-color')).toBe('#059669');
     await user.click(physicsToggle);
     expect(physicsToggle).toHaveAttribute('aria-expanded', 'false');
     expect(within(todaySection).queryByText('Entrega de hoy 1')).not.toBeInTheDocument();

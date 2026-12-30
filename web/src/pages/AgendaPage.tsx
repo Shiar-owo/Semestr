@@ -724,7 +724,7 @@ export function AgendaPage() {
                         expanded={agendaCourseCollapse.isExpanded(group.key)}
                         onToggle={() => agendaCourseCollapse.toggleGroup(group.key)}
                       >
-                        <ul className="space-y-2.5">{group.items.map(renderActivityCard)}</ul>
+                        <ul className="course-tree-list">{group.items.map(renderActivityCard)}</ul>
                       </CollapsibleCourseGroup>
                     ))}
                   </div>

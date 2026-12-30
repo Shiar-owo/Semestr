@@ -704,7 +704,7 @@ export function TodayPage() {
                         expanded={todayCourseCollapse.isExpanded(group.key)}
                         onToggle={() => todayCourseCollapse.toggleGroup(group.key)}
                       >
-                        <ul className="space-y-2.5">
+                        <ul className="course-tree-list">
                           {group.items.map((item) => renderActivityCard(item, 'today'))}
                         </ul>
                       </CollapsibleCourseGroup>
