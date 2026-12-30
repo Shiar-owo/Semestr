@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityFormModal } from '@/features/activities/ActivityFormModal';
+import { ActivityForm } from '@/features/activities/ActivityForm';
 import type { ActivityFormValues } from '@/features/activities/activitySchema';
 import {
   buildActivityPayload,
@@ -63,7 +63,7 @@ export function ActivityDetailPage() {
 
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const [editOpen, setEditOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -97,7 +97,7 @@ export function ActivityDetailPage() {
         predicate: (query) => query.queryKey[0] === 'activities' && query.queryKey[1] !== 'detail',
       });
       setStatusMessage(t('pages.activities.updatedSuccess'));
-      setEditOpen(false);
+      setIsEditing(false);
     } catch {
       setFormError(t('errors.network'));
     } finally {
@@ -295,21 +295,23 @@ export function ActivityDetailPage() {
                   : t('pages.activities.completeAction')}
             </span>
           </button>
-          <button
-            type="button"
-            disabled={!isOnline}
-            title={isOnline ? undefined : t('offline.readOnlyActionHint')}
-            onClick={() => {
-              if (!isOnline) return;
-              setFormError(null);
-              setStatusMessage(null);
-              setEditOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-2 text-sm font-semibold cursor-pointer"
-          >
-            <Pencil className="w-4 h-4" />
-            <span>{t('pages.activities.edit')}</span>
-          </button>
+          {!isEditing && (
+            <button
+              type="button"
+              disabled={!isOnline}
+              title={isOnline ? undefined : t('offline.readOnlyActionHint')}
+              onClick={() => {
+                if (!isOnline) return;
+                setFormError(null);
+                setStatusMessage(null);
+                setIsEditing(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-2 text-sm font-semibold cursor-pointer"
+            >
+              <Pencil className="w-4 h-4" />
+              <span>{t('pages.activities.edit')}</span>
+            </button>
+          )}
           <button
             type="button"
             disabled={!isOnline}
@@ -368,129 +370,143 @@ export function ActivityDetailPage() {
                 {t('pages.activities.allDayBadge')}
               </span>
             )}
+            {isEditing && (
+              <span className="inline-flex items-center rounded-full bg-brand-600 dark:bg-brand-500 text-white px-2.5 py-0.5 text-xs font-semibold">
+                {t('pages.activities.editTitle')}
+              </span>
+            )}
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight">{activity.title}</h1>
         </header>
 
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-border-subtle">
-          <div className="flex items-start gap-3">
-            <CalendarClock className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
-            <div>
-              <dt className="text-xs font-semibold text-text-muted">
-                {t('pages.activities.detail.dueDateLabel')}
-              </dt>
-              <dd className="text-sm font-medium mt-0.5">
-                {formatActivitySchedule(
-                  activity,
-                  timeZone,
-                  t('pages.activities.allDayBadge'),
-                  dateFormat,
-                )}
-              </dd>
-            </div>
+        {isEditing ? (
+          <div className="pt-4 border-t border-border-subtle">
+            <ActivityForm
+              activity={activity}
+              initialMode="full"
+              timeZone={timeZone}
+              dateFormat={dateFormat}
+              submitError={formError}
+              isSubmitting={isSubmitting}
+              onCancel={() => {
+                setFormError(null);
+                setIsEditing(false);
+              }}
+              onSubmit={handleSaveEdit}
+            />
           </div>
+        ) : (
+          <>
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-border-subtle">
+              <div className="flex items-start gap-3">
+                <CalendarClock className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
+                <div>
+                  <dt className="text-xs font-semibold text-text-muted">
+                    {t('pages.activities.detail.dueDateLabel')}
+                  </dt>
+                  <dd className="text-sm font-medium mt-0.5">
+                    {formatActivitySchedule(
+                      activity,
+                      timeZone,
+                      t('pages.activities.allDayBadge'),
+                      dateFormat,
+                    )}
+                  </dd>
+                </div>
+              </div>
 
-          <div className="flex items-start gap-3">
-            <BookOpen className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
-            <div>
-              <dt className="text-xs font-semibold text-text-muted">
-                {t('pages.activities.detail.courseLabel')}
-              </dt>
-              <dd className="text-sm font-medium mt-0.5">
-                {course ? (
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: course.color }}
-                    />
-                    <span>{course.name}</span>
+              <div className="flex items-start gap-3">
+                <BookOpen className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
+                <div>
+                  <dt className="text-xs font-semibold text-text-muted">
+                    {t('pages.activities.detail.courseLabel')}
+                  </dt>
+                  <dd className="text-sm font-medium mt-0.5">
+                    {course ? (
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: course.color }}
+                        />
+                        <span>{course.name}</span>
+                      </span>
+                    ) : (
+                      <span className="text-text-muted">{t('pages.activities.noCourse')}</span>
+                    )}
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Bell className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
+                <div>
+                  <dt className="text-xs font-semibold text-text-muted">
+                    {t('pages.activities.detail.reminderLabel')}
+                  </dt>
+                  <dd className="text-sm mt-0.5">
+                    {renderReminderLabel(activity.remindBeforeMinutes)}
+                  </dd>
+                </div>
+              </div>
+
+              {activity.completedAt && (
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" />
+                  <div>
+                    <dt className="text-xs font-semibold text-text-muted">
+                      {t('pages.activities.detail.completedAtLabel')}
+                    </dt>
+                    <dd className="text-sm font-medium mt-0.5">
+                      {formatUtcInTimeZone(activity.completedAt, timeZone, dateFormat)}
+                    </dd>
+                  </div>
+                </div>
+              )}
+
+              {activity.endDate && (
+                <div className="flex items-start gap-3">
+                  <CalendarClock className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
+                  <div>
+                    <dt className="text-xs font-semibold text-text-muted">
+                      {t('pages.activities.detail.endDateLabel')}
+                    </dt>
+                    <dd className="text-sm font-medium mt-0.5">
+                      {formatUtcInTimeZone(activity.endDate, timeZone, dateFormat)}
+                    </dd>
+                  </div>
+                </div>
+              )}
+            </dl>
+
+            <div className="pt-4 border-t border-border-subtle space-y-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                {t('pages.activities.detail.descriptionLabel')}
+              </h2>
+              <p className="text-sm text-text-secondary whitespace-pre-wrap">
+                {activity.description || t('pages.activities.noDescription')}
+              </p>
+            </div>
+
+            {(activity.createdAt || activity.updatedAt) && (
+              <div className="pt-4 border-t border-border-subtle flex flex-wrap gap-6 text-xs text-text-muted">
+                {activity.createdAt && (
+                  <span>
+                    {t('pages.activities.detail.createdAtLabel')}:{' '}
+                    {formatUtcInTimeZone(activity.createdAt, timeZone, dateFormat)}
                   </span>
-                ) : (
-                  <span className="text-text-muted">{t('pages.activities.noCourse')}</span>
                 )}
-              </dd>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <Bell className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
-            <div>
-              <dt className="text-xs font-semibold text-text-muted">
-                {t('pages.activities.detail.reminderLabel')}
-              </dt>
-              <dd className="text-sm mt-0.5">
-                {renderReminderLabel(activity.remindBeforeMinutes)}
-              </dd>
-            </div>
-          </div>
-
-          {activity.completedAt && (
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" />
-              <div>
-                <dt className="text-xs font-semibold text-text-muted">
-                  {t('pages.activities.detail.completedAtLabel')}
-                </dt>
-                <dd className="text-sm font-medium mt-0.5">
-                  {formatUtcInTimeZone(activity.completedAt, timeZone, dateFormat)}
-                </dd>
+                {activity.updatedAt && (
+                  <span>
+                    {t('pages.activities.detail.updatedAtLabel')}:{' '}
+                    {formatUtcInTimeZone(activity.updatedAt, timeZone, dateFormat)}
+                  </span>
+                )}
               </div>
-            </div>
-          )}
-
-          {activity.endDate && (
-            <div className="flex items-start gap-3">
-              <CalendarClock className="w-4 h-4 mt-0.5 text-text-muted shrink-0" />
-              <div>
-                <dt className="text-xs font-semibold text-text-muted">
-                  {t('pages.activities.detail.endDateLabel')}
-                </dt>
-                <dd className="text-sm font-medium mt-0.5">
-                  {formatUtcInTimeZone(activity.endDate, timeZone, dateFormat)}
-                </dd>
-              </div>
-            </div>
-          )}
-        </dl>
-
-        <div className="pt-4 border-t border-border-subtle space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            {t('pages.activities.detail.descriptionLabel')}
-          </h2>
-          <p className="text-sm text-text-secondary whitespace-pre-wrap">
-            {activity.description || t('pages.activities.noDescription')}
-          </p>
-        </div>
-
-        {(activity.createdAt || activity.updatedAt) && (
-          <div className="pt-4 border-t border-border-subtle flex flex-wrap gap-6 text-xs text-text-muted">
-            {activity.createdAt && (
-              <span>
-                {t('pages.activities.detail.createdAtLabel')}:{' '}
-                {formatUtcInTimeZone(activity.createdAt, timeZone, dateFormat)}
-              </span>
             )}
-            {activity.updatedAt && (
-              <span>
-                {t('pages.activities.detail.updatedAtLabel')}:{' '}
-                {formatUtcInTimeZone(activity.updatedAt, timeZone, dateFormat)}
-              </span>
-            )}
-          </div>
+          </>
         )}
       </article>
-
-      <ActivityFormModal
-        open={editOpen}
-        activity={activity}
-        timeZone={timeZone}
-        dateFormat={dateFormat}
-        submitError={formError}
-        isSubmitting={isSubmitting}
-        onClose={() => setEditOpen(false)}
-        onSubmit={handleSaveEdit}
-      />
 
       {confirmDeleteOpen && (
         <div

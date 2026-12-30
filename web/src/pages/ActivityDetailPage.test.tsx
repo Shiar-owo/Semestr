@@ -114,6 +114,10 @@ describe('ActivityDetailPage', () => {
     expect(screen.getByText('Capítulos 4 y 5')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Editar' }));
+    // Inline edit inside the page card (no modal dialog)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Editar actividad')).toBeInTheDocument();
+
     const titleInput = await screen.findByLabelText(/Título/);
     await user.clear(titleInput);
     await user.type(titleInput, 'Examen parcial');
@@ -123,6 +127,14 @@ describe('ActivityDetailPage', () => {
       expect(mockPatch).toHaveBeenCalledTimes(1);
     });
     expect(await screen.findByRole('heading', { name: 'Examen parcial' })).toBeInTheDocument();
+    expect(screen.queryByText('Editar actividad')).not.toBeInTheDocument();
+
+    // Canceling inline edit restores detail view without calling PATCH again
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(screen.getByText('Editar actividad')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByText('Editar actividad')).not.toBeInTheDocument();
+    expect(mockPatch).toHaveBeenCalledTimes(1);
   });
 
   it('shows not found state when API returns 404', async () => {
