@@ -119,6 +119,8 @@ export function ActivityFormModal({
 
   const allDay = watch('allDay');
   const courseId = watch('courseId');
+  const typeValue = watch('type');
+  const priorityValue = watch('priority');
   const dueDateLocalValue = watch('dueDateLocal');
   const dueDateOnlyValue = watch('dueDateOnly');
   const endDateLocalValue = watch('endDateLocal');
@@ -329,6 +331,21 @@ export function ActivityFormModal({
                   )}
                 </>
               )}
+
+              <label
+                htmlFor="activity-all-day"
+                title={t('pages.activities.form.allDayHint')}
+                className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-text-secondary cursor-pointer select-none"
+              >
+                <input
+                  id="activity-all-day"
+                  type="checkbox"
+                  checked={allDay}
+                  onChange={(event) => handleAllDayChange(event.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
+                />
+                <span>{t('pages.activities.form.allDayLabel')}</span>
+              </label>
             </div>
 
             <div>
@@ -347,85 +364,6 @@ export function ActivityFormModal({
               />
             </div>
           </div>
-
-          <div className="space-y-2 rounded-xl border border-border-subtle bg-surface-subtle/60 px-3.5 py-2.5">
-            <label
-              htmlFor="activity-all-day"
-              className="flex items-start gap-2.5 cursor-pointer select-none"
-            >
-              <input
-                id="activity-all-day"
-                type="checkbox"
-                checked={allDay}
-                onChange={(event) => handleAllDayChange(event.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
-              />
-              <span className="text-sm">
-                <span className="font-medium block">
-                  {t('pages.activities.form.allDayLabel')}
-                </span>
-                <span className="text-xs text-text-muted block">
-                  {t('pages.activities.form.allDayHint')}
-                </span>
-              </span>
-            </label>
-
-            {!allDay && (
-              <label
-                htmlFor="activity-has-end-date"
-                className="flex items-start gap-2.5 pt-2 border-t border-border-subtle cursor-pointer select-none"
-              >
-                <input
-                  id="activity-has-end-date"
-                  type="checkbox"
-                  checked={hasEndDate}
-                  onChange={(event) => handleHasEndDateChange(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
-                />
-                <span className="text-sm">
-                  <span className="font-medium block">
-                    {t('pages.activities.form.hasEndDateLabel')}
-                  </span>
-                  <span className="text-xs text-text-muted block">
-                    {t('pages.activities.form.hasEndDateHint')}
-                  </span>
-                </span>
-              </label>
-            )}
-          </div>
-
-          {showEndDateInput && (
-            <div>
-              <FormLabel htmlFor="activity-end-date">
-                {t('pages.activities.form.endDateLabel')}
-              </FormLabel>
-              <input
-                id="activity-end-date"
-                type="datetime-local"
-                min={dueDateLocalValue || undefined}
-                aria-invalid={Boolean(errors.endDateLocal)}
-                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                {...register('endDateLocal')}
-              />
-              {endDatePreview && (
-                <p
-                  data-testid="activity-end-date-preview"
-                  className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-brand-text"
-                >
-                  <Calendar className="w-3.5 h-3.5 shrink-0" />
-                  <span>{endDatePreview}</span>
-                </p>
-              )}
-              <p className="mt-1 text-xs text-text-muted">
-                {t('pages.activities.form.endDateHint')}
-              </p>
-              {errors.endDateLocal && (
-                <p role="alert" className="mt-1 text-xs text-status-overdue">
-                  {errors.endDateLocal.message}
-                </p>
-              )}
-            </div>
-          )}
 
           <div>
             <FormLabel htmlFor="activity-description">
@@ -447,12 +385,13 @@ export function ActivityFormModal({
           </div>
 
           {!isEditing && initialMode === 'quick' && (
-            <div>
-              <button
-                type="button"
-                onClick={() => setExpanded((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline cursor-pointer"
-              >
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((prev) => !prev)}
+              className="w-full flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface-subtle/50 hover:bg-surface-subtle px-3.5 py-2.5 text-xs font-semibold text-brand-text transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5">
                 {expanded ? (
                   <>
                     <ChevronUp className="w-3.5 h-3.5" />
@@ -464,12 +403,75 @@ export function ActivityFormModal({
                     <span>{t('pages.activities.quickCapture.moreOptions')}</span>
                   </>
                 )}
-              </button>
-            </div>
+              </span>
+              {!expanded && (
+                <span className="font-medium text-text-muted">
+                  {t(`activityType.${typeValue}`)} · {t(`priority.${priorityValue}`)}
+                </span>
+              )}
+            </button>
           )}
 
           {expanded && (
-            <>
+            <div className="space-y-4 rounded-xl border border-border-subtle bg-surface-subtle/40 p-3.5">
+              {!allDay && (
+                <div className="space-y-3">
+                  <label
+                    htmlFor="activity-has-end-date"
+                    className="flex items-start gap-2.5 cursor-pointer select-none"
+                  >
+                    <input
+                      id="activity-has-end-date"
+                      type="checkbox"
+                      checked={hasEndDate}
+                      onChange={(event) => handleHasEndDateChange(event.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-border-subtle text-brand-600 focus:ring-brand-500"
+                    />
+                    <span className="text-sm">
+                      <span className="font-medium block">
+                        {t('pages.activities.form.hasEndDateLabel')}
+                      </span>
+                      <span className="text-xs text-text-muted block">
+                        {t('pages.activities.form.hasEndDateHint')}
+                      </span>
+                    </span>
+                  </label>
+
+                  {showEndDateInput && (
+                    <div>
+                      <FormLabel htmlFor="activity-end-date">
+                        {t('pages.activities.form.endDateLabel')}
+                      </FormLabel>
+                      <input
+                        id="activity-end-date"
+                        type="datetime-local"
+                        min={dueDateLocalValue || undefined}
+                        aria-invalid={Boolean(errors.endDateLocal)}
+                        className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                        {...register('endDateLocal')}
+                      />
+                      {endDatePreview && (
+                        <p
+                          data-testid="activity-end-date-preview"
+                          className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-brand-text"
+                        >
+                          <Calendar className="w-3.5 h-3.5 shrink-0" />
+                          <span>{endDatePreview}</span>
+                        </p>
+                      )}
+                      <p className="mt-1 text-xs text-text-muted">
+                        {t('pages.activities.form.endDateHint')}
+                      </p>
+                      {errors.endDateLocal && (
+                        <p role="alert" className="mt-1 text-xs text-status-overdue">
+                          {errors.endDateLocal.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <FormLabel htmlFor="activity-type">
@@ -523,7 +525,7 @@ export function ActivityFormModal({
                   ))}
                 </select>
               </div>
-            </>
+            </div>
           )}
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-border-subtle">

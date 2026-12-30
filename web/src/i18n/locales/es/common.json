@@ -197,9 +197,9 @@
       "deletedSuccess": "Actividad eliminada correctamente.",
       "quickCapture": {
         "title": "Nueva actividad",
-        "subtitle": "Completa los datos básicos o expande Más opciones para tipo, prioridad y recordatorio.",
-        "moreOptions": "Más opciones",
-        "lessOptions": "Menos opciones",
+        "subtitle": "Completa los datos principales o despliega Más detalles para hora de fin, tipo, prioridad y recordatorio.",
+        "moreOptions": "Más detalles",
+        "lessOptions": "Ocultar detalles",
         "shortcutHint": "Atajo: N",
         "inlineTitle": "Agregar actividad rápida",
         "inlinePlaceholder": "Ej. Informe de laboratorio",
