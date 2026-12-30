@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -33,7 +33,6 @@ function renderAgenda(initialEntry = '/agenda') {
   const router = createMemoryRouter(
     [
       { path: '/agenda', element: <AgendaPage /> },
-      { path: '/completed', element: <div>Completadas</div> },
       { path: '/activities/:id', element: <div>Detalle</div> },
     ],
     { initialEntries: [initialEntry] },
@@ -50,7 +49,7 @@ describe('AgendaPage', () => {
     vi.clearAllMocks();
   });
 
-  it('groups activities with course chip and expands collapsible completed section', async () => {
+  it('defaults to Pendientes tab without duplicate header buttons, supports Por fecha / Por curso grouping, and completes with undo', async () => {
     const now = new Date();
     const yesterday = new Date(now.getTime() - 86400 * 1000).toISOString();
     const laterTodayOrSoon = new Date(now.getTime() + 72 * 3600 * 1000).toISOString();
@@ -87,21 +86,10 @@ describe('AgendaPage', () => {
               status: 'PENDIENTE',
               overdue: false,
             },
-            {
-              id: 'a-done',
-              courseId: null,
-              title: 'Tarea terminada',
-              type: 'TAREA',
-              dueDate: yesterday,
-              allDay: false,
-              priority: 'BAJA',
-              status: 'COMPLETADA',
-              overdue: false,
-            },
           ],
           page: 0,
           size: 50,
-          totalElements: 3,
+          totalElements: 2,
           totalPages: 1,
         },
         response: { ok: true, status: 200 },
@@ -113,16 +101,17 @@ describe('AgendaPage', () => {
 
     expect(await screen.findByText('Entrega atrasada')).toBeInTheDocument();
     expect(screen.getByText('Exposición próxima')).toBeInTheDocument();
-    expect(screen.getByText('Atrasadas')).toBeInTheDocument();
-    expect(screen.getByText('Próximas')).toBeInTheDocument();
-    expect(screen.queryByText('Tarea terminada')).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: /Completadas/ }));
-    expect(await screen.findByText('Tarea terminada')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Pendientes' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('link', { name: 'Ver completadas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nueva actividad' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Estado')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Atrasadas' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Próximas' })).toBeInTheDocument();
 
     expect(mockGet).toHaveBeenCalledWith('/activities', {
       params: {
         query: {
+          status: 'PENDIENTE',
           page: 0,
           size: 50,
           include_archived_courses: false,
@@ -130,24 +119,61 @@ describe('AgendaPage', () => {
       },
     });
 
-    mockPost.mockResolvedValue({
-      data: {
-        id: 'a-up',
-        courseId: null,
-        title: 'Exposición próxima',
-        type: 'EXPOSICION',
-        dueDate: laterTodayOrSoon,
-        allDay: false,
-        priority: 'MEDIA',
-        status: 'COMPLETADA',
-        overdue: false,
-      },
-      response: { ok: true, status: 200 },
+    // Cambiar agrupación a Por curso
+    await user.click(screen.getByRole('button', { name: 'Por curso' }));
+    const calcSection = screen.getByRole('region', { name: 'Cálculo II' });
+    const noCourseSection = screen.getByRole('region', { name: 'Sin curso' });
+    expect(within(calcSection).getByText('Entrega atrasada')).toBeInTheDocument();
+    expect(within(noCourseSection).getByText('Exposición próxima')).toBeInTheDocument();
+    expect(
+      calcSection.compareDocumentPosition(noCourseSection) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // Completar inline y deshacer con Reabrir
+    mockPost.mockImplementation((path: string) => {
+      if (path === '/activities/{id}/complete') {
+        return Promise.resolve({
+          data: {
+            id: 'a-up',
+            courseId: null,
+            title: 'Exposición próxima',
+            type: 'EXPOSICION',
+            dueDate: laterTodayOrSoon,
+            allDay: false,
+            priority: 'MEDIA',
+            status: 'COMPLETADA',
+            overdue: false,
+          },
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          id: 'a-up',
+          courseId: null,
+          title: 'Exposición próxima',
+          type: 'EXPOSICION',
+          dueDate: laterTodayOrSoon,
+          allDay: false,
+          priority: 'MEDIA',
+          status: 'PENDIENTE',
+          overdue: false,
+        },
+        response: { ok: true, status: 200 },
+      });
     });
 
     await user.click(screen.getByRole('button', { name: 'Completar Exposición próxima' }));
     await waitFor(() => {
       expect(mockPost).toHaveBeenCalledWith('/activities/{id}/complete', {
+        params: { path: { id: 'a-up' } },
+      });
+    });
+
+    const undoBtn = await screen.findByRole('button', { name: 'Reabrir' });
+    await user.click(undoBtn);
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith('/activities/{id}/reopen', {
         params: { path: { id: 'a-up' } },
       });
     });
@@ -174,6 +200,7 @@ describe('AgendaPage', () => {
       expect(mockGet).toHaveBeenLastCalledWith('/activities', {
         params: {
           query: {
+            status: 'PENDIENTE',
             page: 0,
             size: 50,
             include_archived_courses: false,
@@ -183,7 +210,7 @@ describe('AgendaPage', () => {
     });
   });
 
-  it('applies all 6 filter controls atomically (without losing them when resetting page) and auto-expands completed-only results', async () => {
+  it('applies all pending filter controls atomically from page=2 without losing filters', async () => {
     mockGet.mockImplementation((path: string) => {
       if (path === '/courses') {
         return Promise.resolve({
@@ -195,15 +222,15 @@ describe('AgendaPage', () => {
         data: {
           content: [
             {
-              id: 'a-done-only',
+              id: 'a-match',
               courseId: 'c-1',
-              title: 'Examen pasado',
+              title: 'Examen parcial',
               type: 'EXAMEN',
               dueDate: '2026-12-20T15:00:00Z',
               allDay: false,
               priority: 'ALTA',
-              status: 'COMPLETADA',
-              overdue: false,
+              status: 'PENDIENTE',
+              overdue: true,
             },
           ],
           page: 0,
@@ -218,14 +245,14 @@ describe('AgendaPage', () => {
     const user = userEvent.setup();
     renderAgenda('/agenda?page=2');
 
-    // Al estar en página 2, aplicar filtros debe actualizar el filtro y limpiar page atómicamente.
-    expect(await screen.findByText('Cálculo II')).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Cálculo II' })).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Curso'), 'c-1');
     await waitFor(() => {
       expect(mockGet).toHaveBeenLastCalledWith('/activities', {
         params: {
           query: {
+            status: 'PENDIENTE',
             course_id: 'c-1',
             page: 0,
             size: 50,
@@ -234,7 +261,6 @@ describe('AgendaPage', () => {
       });
     });
 
-    await user.selectOptions(screen.getByLabelText('Estado'), 'COMPLETADA');
     await user.selectOptions(screen.getByLabelText('Tipo'), 'EXAMEN');
     await user.selectOptions(screen.getByLabelText('Prioridad'), 'ALTA');
 
@@ -251,8 +277,8 @@ describe('AgendaPage', () => {
       expect(mockGet).toHaveBeenLastCalledWith('/activities', {
         params: {
           query: {
+            status: 'PENDIENTE',
             course_id: 'c-1',
-            status: 'COMPLETADA',
             type: 'EXAMEN',
             priority: 'ALTA',
             overdue: true,
@@ -264,14 +290,14 @@ describe('AgendaPage', () => {
       });
     });
 
-    expect(screen.getByRole('button', { name: /6 filtros activos/i })).toBeInTheDocument();
-    expect(await screen.findByText('Examen pasado')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /5 filtros activos/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Limpiar filtros/i }));
     await waitFor(() => {
       expect(mockGet).toHaveBeenLastCalledWith('/activities', {
         params: {
           query: {
+            status: 'PENDIENTE',
             page: 0,
             size: 50,
             include_archived_courses: false,
@@ -280,5 +306,55 @@ describe('AgendaPage', () => {
       });
     });
     expect(overdueToggle).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('switches to Completadas tab and supports opening /agenda?tab=completed directly', async () => {
+    const nowIso = new Date().toISOString();
+    mockGet.mockImplementation((path: string) => {
+      if (path === '/courses') {
+        return Promise.resolve({
+          data: [{ id: 'c-1', name: 'Cálculo II', color: '#2563EB', archived: false }],
+          response: { ok: true, status: 200 },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          content: [
+            {
+              id: 'act-c1',
+              courseId: 'c-1',
+              title: 'Laboratorio 1',
+              type: 'TAREA',
+              dueDate: nowIso,
+              allDay: false,
+              priority: 'MEDIA',
+              status: 'COMPLETADA',
+              completedAt: nowIso,
+            },
+          ],
+          page: 0,
+          size: 50,
+          totalElements: 1,
+          totalPages: 1,
+        },
+        response: { ok: true, status: 200 },
+      });
+    });
+
+    const user = userEvent.setup();
+    renderAgenda('/agenda?tab=completed');
+
+    expect(screen.getByRole('tab', { name: 'Completadas' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(await screen.findByText('Laboratorio 1')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Esta semana' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Pendientes' }));
+    expect(screen.getByRole('tab', { name: 'Pendientes' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 });

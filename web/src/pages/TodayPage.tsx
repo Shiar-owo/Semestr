@@ -97,7 +97,7 @@ export function TodayPage() {
 
   const upcomingQuery = useUpcomingActivitiesQuery({
     from: tomorrowStartUtc,
-    limit: 5,
+    limit: 3,
     includeArchivedCourses: false,
     enabled: shouldLoadUpcoming,
   });
@@ -313,6 +313,62 @@ export function TodayPage() {
     );
   };
 
+  const renderCompactUpcomingRow = (item: ActivityDto, upcomingLabel?: string) => {
+    const course = item.courseId ? courseMap.get(item.courseId) : undefined;
+    const isToggling = togglingId === item.id;
+
+    return (
+      <li
+        key={item.id}
+        className="flex items-center justify-between gap-2.5 rounded-xl border border-border-subtle bg-surface-card/70 hover:bg-surface-card px-3.5 py-2.5 transition-colors"
+      >
+        <Link
+          to={`/activities/${item.id}`}
+          className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 hover:opacity-85 transition-opacity"
+        >
+          <span
+            className="w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: course?.color ?? '#64748B' }}
+            aria-hidden="true"
+          />
+          <span className="text-sm font-medium truncate max-w-full">{item.title}</span>
+          {course && (
+            <span className="text-xs text-text-muted hidden sm:inline truncate max-w-32">
+              {course.name}
+            </span>
+          )}
+          <span className="text-xs text-text-muted inline-flex items-center gap-1 ml-auto sm:ml-0">
+            <CalendarClock className="w-3 h-3 shrink-0" />
+            <span>
+              {formatActivitySchedule(
+                item,
+                timeZone,
+                t('pages.activities.allDayBadge'),
+                dateFormat,
+              )}
+            </span>
+          </span>
+          {upcomingLabel && (
+            <span className="rounded-full bg-surface-subtle border border-border-subtle text-text-secondary px-2 py-0.5 text-[11px] font-medium">
+              {upcomingLabel}
+            </span>
+          )}
+        </Link>
+
+        <button
+          type="button"
+          disabled={isToggling || !isOnline}
+          aria-label={t('pages.activities.completeAria', { title: item.title })}
+          title={isOnline ? t('pages.activities.completeAction') : t('offline.readOnlyActionHint')}
+          onClick={() => void handleComplete(item)}
+          className="shrink-0 inline-flex items-center justify-center rounded-lg border border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 p-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          <Check className="w-3.5 h-3.5" />
+        </button>
+      </li>
+    );
+  };
+
   return (
     <section className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -322,13 +378,6 @@ export function TodayPage() {
             {formattedTodayLabel} · {t('pages.today.subtitle')}
           </p>
         </div>
-        <Link
-          to="/agenda"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3.5 py-2 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors"
-        >
-          <span>{t('pages.today.viewAgenda')}</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
       </header>
 
       {/* Tarjetas de resumen semanal (VIS-08) */}
@@ -366,7 +415,7 @@ export function TodayPage() {
         </div>
 
         <Link
-          to="/agenda?status=PENDIENTE"
+          to="/agenda"
           className="rounded-2xl bg-surface-card border border-border-subtle p-4 transition-colors hover:bg-surface-subtle"
         >
           <div className="flex items-center justify-between gap-2 text-xs font-semibold text-text-secondary">
@@ -382,7 +431,7 @@ export function TodayPage() {
         </Link>
 
         <Link
-          to="/completed"
+          to="/agenda?tab=completed"
           className="rounded-2xl bg-status-done-bg border border-status-done-border p-4 transition-opacity hover:opacity-90"
         >
           <div className="flex items-center justify-between gap-2 text-xs font-semibold text-status-done">
@@ -559,16 +608,16 @@ export function TodayPage() {
               </p>
             </div>
             <Link
-              to="/agenda?status=PENDIENTE"
+              to="/agenda"
               className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline"
             >
               <span>{t('pages.today.upcomingViewAll')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          <ul className="space-y-2.5">
+          <ul className="space-y-2">
             {upcoming.map((item) =>
-              renderActivityCard(item, 'upcoming', getUpcomingRelativeBadge(item.dueDate)),
+              renderCompactUpcomingRow(item, getUpcomingRelativeBadge(item.dueDate)),
             )}
           </ul>
         </section>

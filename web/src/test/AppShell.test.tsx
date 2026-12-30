@@ -131,6 +131,7 @@ describe('AppShell & i18n navigation', () => {
     expect(screen.getByRole('heading', { name: 'Hoy' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nuevo curso' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nueva actividad' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Completadas' })).not.toBeInTheDocument();
 
     const agendaLinks = screen.getAllByRole('link', { name: 'Agenda' });
     await user.click(agendaLinks[0]);
@@ -257,5 +258,43 @@ describe('AppShell & i18n navigation', () => {
 
     expect(await screen.findByText('Curso "Física Moderna" creado.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver cursos' })).toHaveAttribute('href', '/courses');
+  });
+
+  it('redirects /completed to /agenda?tab=completed with Completadas tab selected', async () => {
+    window.localStorage.setItem(
+      'semestr.auth.session',
+      JSON.stringify({
+        accessToken: 'jwt-123',
+        tokenType: 'Bearer',
+        expiresInSeconds: 900,
+        refreshToken: 'refresh-123',
+        user: {
+          id: '11111111-1111-1111-1111-111111111111',
+          name: 'Lucía Paredes',
+          email: 'lucia@universidad.edu.pe',
+          timezone: 'America/Lima',
+          educationLevel: null,
+          defaultReminderMinutes: null,
+        },
+      }),
+    );
+
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/completed'],
+    });
+
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={memoryRouter} />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Completadas' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 });

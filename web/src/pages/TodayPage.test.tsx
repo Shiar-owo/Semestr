@@ -195,6 +195,13 @@ describe('TodayPage', () => {
       ),
     ).toBeInTheDocument();
     expect(within(upcomingSection).getByText('Resumen para mañana')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver agenda completa' })).not.toBeInTheDocument();
+    expect(
+      within(upcomingSection).getByRole('link', { name: 'Ver todas en Agenda' }),
+    ).toHaveAttribute('href', '/agenda');
+    expect(
+      screen.getByText('Completadas esta semana').closest('a'),
+    ).toHaveAttribute('href', '/agenda?tab=completed');
 
     // Order: Atrasadas -> Para hoy -> Próximas para adelantar
     expect(
@@ -389,7 +396,7 @@ describe('TodayPage', () => {
           data: {
             content: [upcomingTomorrow, upcomingLater],
             page: 0,
-            size: 5,
+            size: 3,
             totalElements: 2,
             totalPages: 1,
           },
@@ -419,7 +426,7 @@ describe('TodayPage', () => {
           include_archived_courses: false,
           sort: 'dueDate,asc',
           page: 0,
-          size: 5,
+          size: 3,
         },
       },
     });
@@ -431,7 +438,7 @@ describe('TodayPage', () => {
     expect(within(upcomingSection).getByText('En 3 días')).toBeInTheDocument();
     expect(
       within(upcomingSection).getByRole('link', { name: 'Ver todas en Agenda' }),
-    ).toHaveAttribute('href', '/agenda?status=PENDIENTE');
+    ).toHaveAttribute('href', '/agenda');
 
     await user.click(
       within(upcomingSection).getByRole('button', { name: 'Completar Avance de laboratorio' }),

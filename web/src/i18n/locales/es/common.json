@@ -106,7 +106,18 @@
     },
     "agenda": {
       "title": "Agenda",
-      "subtitle": "Lista agrupada por atrasadas, hoy, próximas y completadas",
+      "subtitle": "Organiza, filtra y revisa todas tus actividades del semestre",
+      "tabsAria": "Vistas de agenda",
+      "tabs": {
+        "pending": "Pendientes",
+        "completed": "Completadas"
+      },
+      "groupByLabel": "Agrupar por",
+      "groupByDate": "Por fecha",
+      "groupByCourse": "Por curso",
+      "noCourse": "Sin curso",
+      "completedFeedback": "Completaste \"{{title}}\".",
+      "undoComplete": "Reabrir",
       "loading": "Cargando tus actividades...",
       "loadError": "No se pudieron cargar tus actividades. Inténtalo nuevamente.",
       "emptyTitle": "Aún no tienes actividades",

@@ -34,18 +34,9 @@ import { DEFAULT_TIMEZONE, formatUtcInTimeZone, resolveDateFormat } from '@/lib/
 import { trackEvent } from '@/lib/observability/analytics';
 import { queryKeys } from '@/lib/queries/queryKeys';
 
-const MOBILE_NAV_ITEMS = [
+const NAV_ITEMS = [
   { to: '/', key: 'nav.today', icon: CheckSquare, end: true },
   { to: '/agenda', key: 'nav.agenda', icon: ListTodo, end: false },
-  { to: '/calendar', key: 'nav.calendar', icon: Calendar, end: false },
-  { to: '/courses', key: 'nav.courses', icon: BookOpen, end: false },
-  { to: '/profile', key: 'nav.profile', icon: UserRound, end: false },
-] as const;
-
-const DESKTOP_NAV_ITEMS = [
-  { to: '/', key: 'nav.today', icon: CheckSquare, end: true },
-  { to: '/agenda', key: 'nav.agenda', icon: ListTodo, end: false },
-  { to: '/completed', key: 'nav.completed', icon: CheckCircle2, end: false },
   { to: '/calendar', key: 'nav.calendar', icon: Calendar, end: false },
   { to: '/courses', key: 'nav.courses', icon: BookOpen, end: false },
   { to: '/profile', key: 'nav.profile', icon: UserRound, end: false },
@@ -214,7 +205,7 @@ export function AppShell() {
         </div>
 
         <nav aria-label="Navegación principal" className="flex flex-col gap-1">
-          {DESKTOP_NAV_ITEMS.map(({ to, key, icon: Icon, end }) => (
+          {NAV_ITEMS.map(({ to, key, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -410,7 +401,7 @@ export function AppShell() {
         aria-label="Navegación móvil"
         className="lg:hidden fixed bottom-0 inset-x-0 bg-surface-card border-t border-border-subtle grid grid-cols-5 py-1.5"
       >
-        {MOBILE_NAV_ITEMS.map(({ to, key, icon: Icon, end }) => (
+        {NAV_ITEMS.map(({ to, key, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
