@@ -64,13 +64,19 @@ describe('QuickCaptureBar (ACT-10)', () => {
 
     expect(screen.getByText('Agregar actividad rápida')).toBeInTheDocument();
     expect(screen.queryByText('Atajo: N')).not.toBeInTheDocument();
-    expect(await screen.findByRole('option', { name: 'Cálculo II' })).toBeInTheDocument();
 
     const titleInput = screen.getByPlaceholderText('Ej. Informe de laboratorio');
-    const courseSelect = screen.getByLabelText('Curso');
+    const courseTrigger = screen.getByRole('combobox', { name: 'Curso' });
     const dueInput = screen.getByLabelText('Fecha y hora de entrega');
     await user.type(titleInput, 'Informe de laboratorio');
-    await user.selectOptions(courseSelect, 'course-1');
+    await user.click(courseTrigger);
+    const calcOption = await screen.findByRole('option', { name: 'Cálculo II' });
+    expect(calcOption).toHaveAttribute('data-course-color', '#2563EB');
+    await user.click(calcOption);
+    expect(screen.getByTestId('course-select-selected-color')).toHaveAttribute(
+      'data-course-color',
+      '#2563EB',
+    );
     await user.clear(dueInput);
     await user.type(dueInput, '2026-12-30T23:59');
     expect(screen.getByTestId('quick-capture-date-preview')).toHaveTextContent(
@@ -90,7 +96,7 @@ describe('QuickCaptureBar (ACT-10)', () => {
 
     expect(await screen.findByText('Ver detalle')).toHaveAttribute('href', '/activities/act-quick-1');
     expect(titleInput).toHaveValue('');
-    expect(courseSelect).toHaveValue('');
+    expect(courseTrigger).toHaveTextContent('Sin curso asignado');
   });
 
   it('shows validation error when title is empty', async () => {

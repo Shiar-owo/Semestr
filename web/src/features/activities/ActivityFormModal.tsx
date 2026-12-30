@@ -4,6 +4,7 @@ import { Calendar, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormLabel, RequiredFieldsNote } from '@/components/FormLabel';
+import { CourseSelect } from '@/features/courses/CourseSelect';
 import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import type { ActivityDto } from '@/lib/api/schema';
 import type { ActivityPriority, ActivityType, DateFormatPreference } from '@/lib/api/types';
@@ -117,6 +118,7 @@ export function ActivityFormModal({
   });
 
   const allDay = watch('allDay');
+  const courseId = watch('courseId');
   const dueDateLocalValue = watch('dueDateLocal');
   const dueDateOnlyValue = watch('dueDateOnly');
   const endDateLocalValue = watch('endDateLocal');
@@ -163,7 +165,7 @@ export function ActivityFormModal({
       return;
     }
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isSubmitting) {
+      if (event.key === 'Escape' && !event.defaultPrevented && !isSubmitting) {
         onClose();
       }
     };
@@ -333,18 +335,16 @@ export function ActivityFormModal({
               <FormLabel htmlFor="activity-course">
                 {t('pages.activities.form.courseLabel')}
               </FormLabel>
-              <select
+              <CourseSelect
                 id="activity-course"
-                className="w-full rounded-xl border border-border-subtle bg-surface-card px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                {...register('courseId')}
-              >
-                <option value="">{t('pages.activities.form.courseNone')}</option>
-                {courses.map((course) => (
-                  <option key={course.id} value={course.id}>
-                    {course.name}
-                  </option>
-                ))}
-              </select>
+                courses={courses}
+                value={courseId}
+                emptyLabel={t('pages.activities.form.courseNone')}
+                disabled={isSubmitting || !isOnline}
+                onChange={(nextCourseId) =>
+                  setValue('courseId', nextCourseId, { shouldDirty: true, shouldValidate: true })
+                }
+              />
             </div>
           </div>
 

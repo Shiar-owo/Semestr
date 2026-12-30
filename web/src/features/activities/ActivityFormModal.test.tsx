@@ -131,14 +131,21 @@ describe('ActivityFormModal (all_day, range toggle & initial fields)', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Nueva actividad' })).toBeInTheDocument();
-    expect(await screen.findByRole('option', { name: 'Cálculo II' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Curso/)).toBeInTheDocument();
+    const courseTrigger = screen.getByLabelText(/Curso/);
+    expect(courseTrigger).toBeInTheDocument();
     expect(screen.getByLabelText(/Descripción/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/Tipo/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Prioridad/)).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/Título/), 'Leer capítulo 5');
-    await user.selectOptions(screen.getByLabelText(/Curso/), 'course-1');
+    await user.click(courseTrigger);
+    const calcOption = await screen.findByRole('option', { name: 'Cálculo II' });
+    expect(calcOption).toHaveAttribute('data-course-color', '#2563EB');
+    await user.click(calcOption);
+    expect(screen.getByTestId('course-select-selected-color')).toHaveAttribute(
+      'data-course-color',
+      '#2563EB',
+    );
     await user.type(screen.getByLabelText(/Descripción/), 'Secciones 5.1 y 5.2');
     await user.click(screen.getByRole('button', { name: 'Crear actividad' }));
 
