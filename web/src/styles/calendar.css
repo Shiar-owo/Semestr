@@ -1,5 +1,6 @@
 /* Integración visual de FullCalendar v7 con tokens claro/oscuro de Semestr (VIS-02..04, RNF-11) */
-:root {
+:root,
+.semestr-calendar-wrapper [data-color-scheme='light'] {
   --fc-classic-primary: var(--color-brand-600);
   --fc-classic-primary-foreground: #ffffff;
   --fc-classic-background: var(--color-surface-card);
@@ -8,56 +9,206 @@
   --fc-classic-muted-foreground: var(--color-text-secondary);
   --fc-classic-border: var(--color-border-subtle);
   --fc-classic-strong-border: var(--color-border-subtle);
-  --fc-classic-today: color-mix(in srgb, var(--color-brand-500) 10%, transparent);
-  --fc-classic-highlight: color-mix(in srgb, var(--color-brand-500) 16%, transparent);
-  --fc-classic-now: var(--color-status-overdue);
-  --fc-classic-view-radius: 12px;
-  --fc-classic-event-radius: 6px;
+  --fc-classic-today: rgba(79, 70, 229, 0.085);
+  --fc-classic-highlight: rgba(79, 70, 229, 0.14);
+  --fc-classic-now: #ef4444;
+  --fc-classic-now-line-width: 2px;
+  --fc-classic-view-radius: 14px;
+  --fc-classic-event-radius: 7px;
   --fc-classic-event-padding: 3px;
   --fc-classic-event-font-size: 12px;
-  --fc-classic-day-header-font-size: 12px;
+  --fc-classic-day-header-font-size: 11px;
   --fc-classic-day-number-font-size: 12px;
 }
 
-:root.dark {
-  --fc-classic-primary: var(--color-brand-500);
+/* Mayor especificidad que palette.css ([data-color-scheme=dark]) para garantizar tokens oscuros de Semestr */
+:root.dark,
+.semestr-calendar-wrapper [data-color-scheme='dark'] {
+  --fc-classic-primary: #6366f1;
   --fc-classic-primary-foreground: #ffffff;
   --fc-classic-background: var(--color-surface-card);
   --fc-classic-foreground: var(--color-text-primary);
   --fc-classic-faint-foreground: var(--color-text-muted);
   --fc-classic-muted-foreground: var(--color-text-secondary);
-  --fc-classic-border: var(--color-border-subtle);
-  --fc-classic-strong-border: var(--color-border-subtle);
-  --fc-classic-today: color-mix(in srgb, var(--color-brand-500) 18%, transparent);
-  --fc-classic-highlight: color-mix(in srgb, var(--color-brand-500) 24%, transparent);
+  --fc-classic-border: rgba(148, 163, 184, 0.22);
+  --fc-classic-strong-border: rgba(148, 163, 184, 0.32);
+  --fc-classic-today: rgba(99, 102, 241, 0.24);
+  --fc-classic-highlight: rgba(129, 140, 248, 0.28);
+  --fc-classic-now: #fb7185;
+  --fc-classic-now-line-width: 2px;
   --fc-classic-faint: rgba(255, 255, 255, 0.04);
   --fc-classic-muted: rgba(255, 255, 255, 0.08);
   --fc-classic-strong: rgba(255, 255, 255, 0.14);
 }
 
-.semestr-calendar-wrapper .semestr-cal-event {
-  cursor: pointer;
-  border-radius: 6px;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+/* Encabezado de días de la semana */
+.semestr-calendar-wrapper [role='columnheader'] {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding-block: 6px;
 }
 
-.semestr-calendar-wrapper .semestr-cal-event:hover {
-  opacity: 0.92;
+.semestr-calendar-wrapper [role='columnheader'][aria-current='date'] {
+  background-color: rgba(79, 70, 229, 0.12);
+  color: var(--color-brand-text);
+  box-shadow: inset 0 -2px 0 var(--color-brand-600);
 }
 
-.semestr-calendar-wrapper .semestr-cal-event--overdue {
-  box-shadow: inset 3px 0 0 #dc2626, 0 0 0 1px rgba(220, 38, 38, 0.75);
+:root.dark .semestr-calendar-wrapper [role='columnheader'][aria-current='date'] {
+  background-color: rgba(99, 102, 241, 0.26);
+  color: #c7d2fe;
+  box-shadow: inset 0 -2px 0 #818cf8;
 }
 
-.semestr-calendar-wrapper .semestr-cal-event--completed {
-  opacity: 0.62;
-  text-decoration: line-through;
+/* Celdas de día (restaura bordes nítidos reemplazados por dayCellClass en FullCalendar v7) */
+.semestr-calendar-wrapper .semestr-cal-cell {
+  border-style: solid;
+  border-width: 1px;
+  border-color: var(--fc-classic-border);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+@media (min-width: 640px) {
+  .semestr-calendar-wrapper .semestr-cal-cell--month {
+    min-height: 108px;
+  }
+}
+
+.semestr-calendar-wrapper .semestr-cal-cell--disabled {
+  background-color: var(--fc-classic-faint);
+}
+
+.semestr-calendar-wrapper .semestr-cal-cell--weekend {
+  background-color: rgba(148, 163, 184, 0.05);
+}
+
+:root.dark .semestr-calendar-wrapper .semestr-cal-cell--weekend {
+  background-color: rgba(148, 163, 184, 0.04);
+}
+
+.semestr-calendar-wrapper .semestr-cal-cell--other {
+  background-color: rgba(148, 163, 184, 0.04);
+}
+
+:root.dark .semestr-calendar-wrapper .semestr-cal-cell--other {
+  background-color: rgba(15, 23, 42, 0.35);
 }
 
 .semestr-calendar-wrapper [data-date] {
   cursor: pointer;
 }
 
-.semestr-calendar-wrapper .semestr-cal-selected-day {
-  background-color: color-mix(in srgb, var(--color-brand-500) 12%, transparent);
+.semestr-calendar-wrapper .semestr-cal-cell:hover {
+  background-color: rgba(79, 70, 229, 0.045);
+}
+
+:root.dark .semestr-calendar-wrapper .semestr-cal-cell:hover {
+  background-color: rgba(129, 140, 248, 0.1);
+}
+
+/* Día actual (alto contraste en modo claro y oscuro) */
+.semestr-calendar-wrapper .semestr-cal-cell--today {
+  background-color: rgba(79, 70, 229, 0.09);
+  box-shadow: inset 0 3px 0 var(--color-brand-600);
+}
+
+:root.dark .semestr-calendar-wrapper .semestr-cal-cell--today {
+  background-color: rgba(99, 102, 241, 0.24);
+  box-shadow: inset 0 3px 0 #818cf8;
+}
+
+/* Día seleccionado */
+.semestr-calendar-wrapper .semestr-cal-cell--selected {
+  background-color: rgba(79, 70, 229, 0.11);
+  box-shadow: inset 0 0 0 2px var(--color-brand-500);
+}
+
+:root.dark .semestr-calendar-wrapper .semestr-cal-cell--selected {
+  background-color: rgba(99, 102, 241, 0.2);
+  box-shadow: inset 0 0 0 2px #818cf8;
+}
+
+/* Combinación: día actual seleccionado */
+.semestr-calendar-wrapper .semestr-cal-cell--today.semestr-cal-cell--selected {
+  background-color: rgba(79, 70, 229, 0.13);
+  box-shadow: inset 0 0 0 2px var(--color-brand-600);
+}
+
+:root.dark .semestr-calendar-wrapper .semestr-cal-cell--today.semestr-cal-cell--selected {
+  background-color: rgba(99, 102, 241, 0.3);
+  box-shadow: inset 0 0 0 2px #a5b4fc;
+}
+
+/* Número del día en la esquina superior de cada celda */
+.semestr-calendar-wrapper .semestr-cal-day-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.65rem;
+  padding: 0 0.35rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.semestr-calendar-wrapper .semestr-cal-day-num--other {
+  color: var(--color-text-muted);
+  opacity: 0.65;
+  font-weight: 500;
+}
+
+.semestr-calendar-wrapper .semestr-cal-day-num--selected {
+  background-color: rgba(79, 70, 229, 0.14);
+  color: var(--color-brand-text);
+  font-weight: 700;
+}
+
+:root.dark .semestr-calendar-wrapper .semestr-cal-day-num--selected {
+  background-color: rgba(129, 140, 248, 0.24);
+  color: #e0e7ff;
+  font-weight: 700;
+}
+
+.semestr-calendar-wrapper .semestr-cal-day-num--today {
+  background-color: var(--color-brand-600);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+}
+
+:root.dark .semestr-calendar-wrapper .semestr-cal-day-num--today {
+  background-color: #6366f1;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px rgba(165, 180, 252, 0.5), 0 2px 10px rgba(99, 102, 241, 0.55);
+}
+
+/* Eventos (chips de actividad) */
+.semestr-calendar-wrapper .semestr-cal-event {
+  cursor: pointer;
+  border-radius: 7px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.16);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.semestr-calendar-wrapper .semestr-cal-event:hover {
+  opacity: 0.94;
+  transform: translateY(-0.5px);
+}
+
+.semestr-calendar-wrapper .semestr-cal-event--overdue {
+  box-shadow: inset 3px 0 0 #ef4444, 0 0 0 1px rgba(239, 68, 68, 0.8);
+}
+
+.semestr-calendar-wrapper .semestr-cal-event--completed {
+  opacity: 0.58;
+  text-decoration: line-through;
 }

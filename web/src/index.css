@@ -2,4 +2,5 @@
 @custom-variant dark (&:where(.dark, .dark *));
 @import "./styles/tokens.css";
 @import "./styles/calendar.css";
+@import "./styles/course-tree.css";
 @import "./styles/landing.css";

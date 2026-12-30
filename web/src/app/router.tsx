@@ -1,9 +1,8 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import { RootLayout } from './RootLayout';
 import { TodayPage } from '@/pages/TodayPage';
 import { AgendaPage } from '@/pages/AgendaPage';
 import { ActivityDetailPage } from '@/pages/ActivityDetailPage';
-import { CompletedActivitiesPage } from '@/pages/CompletedActivitiesPage';
 import { CalendarPage } from '@/pages/CalendarPage';
 import { CoursesPage } from '@/pages/CoursesPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -18,7 +17,7 @@ export const appRoutes = [
     children: [
       { index: true, element: <TodayPage /> },
       { path: 'agenda', element: <AgendaPage /> },
-      { path: 'completed', element: <CompletedActivitiesPage /> },
+      { path: 'completed', element: <Navigate to="/agenda?tab=completed" replace /> },
       { path: 'activities/:id', element: <ActivityDetailPage /> },
       { path: 'calendar', element: <CalendarPage /> },
       { path: 'courses', element: <CoursesPage /> },

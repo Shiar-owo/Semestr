@@ -1,0 +1,70 @@
+/* Conectores de árbol estilo `tree` de Linux para actividades agrupadas por curso */
+.course-tree-body {
+  --tree-line: color-mix(in srgb, var(--tree-color, var(--color-border-subtle)) 55%, var(--color-border-subtle));
+}
+
+.dark .course-tree-body {
+  --tree-line: color-mix(in srgb, var(--tree-color, var(--color-border-subtle)) 68%, var(--color-border-subtle));
+}
+
+.course-tree-list {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0.625rem 0 0 2.375rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.course-tree-list > li {
+  position: relative;
+  --tree-item-border-l: 1px;
+}
+
+.course-tree-list > li.border-l-4 {
+  --tree-item-border-l: 4px;
+}
+
+/* Nodos intermedios: ├── */
+.course-tree-list > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: calc(-1.3125rem - var(--tree-item-border-l));
+  top: calc(-0.625rem - 1px);
+  bottom: -1px;
+  width: 2px;
+  background-color: var(--tree-line);
+}
+
+.course-tree-list > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: calc(-1.3125rem - var(--tree-item-border-l));
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.3125rem;
+  height: 2px;
+  background-color: var(--tree-line);
+}
+
+/* Último nodo: └── */
+.course-tree-list > li:last-child::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: calc(-1.3125rem - var(--tree-item-border-l));
+  top: calc(-0.625rem - 1px);
+  height: calc(50% + 0.625rem + 2px);
+  width: 1.3125rem;
+  border-left: 2px solid var(--tree-line);
+  border-bottom: 2px solid var(--tree-line);
+  border-bottom-left-radius: 0.5rem;
+  background: transparent;
+}
+
+.course-tree-list > li:last-child::after {
+  content: none;
+}

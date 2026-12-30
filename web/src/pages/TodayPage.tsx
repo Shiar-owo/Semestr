@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -11,6 +11,7 @@ import {
   ListTodo,
   Plus,
   RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -23,9 +24,14 @@ import { QuickCaptureBar } from '@/features/activities/QuickCaptureBar';
 import {
   buildActivityPayload,
   buildQuickCapturePayload,
+  dateInputToUtcIso,
   formatActivitySchedule,
 } from '@/features/activities/dateTimeInput';
+import { CollapsibleCourseGroup } from '@/features/agenda/CollapsibleCourseGroup';
+import { groupPendingByCourse } from '@/features/agenda/groupActivities';
+import { useCollapsibleGroups } from '@/features/agenda/useCollapsibleGroups';
 import { useAuth } from '@/features/auth/AuthContext';
+import { addDaysToDateKey, NEUTRAL_ACTIVITY_COLOR } from '@/features/calendar/calendarEvents';
 import { OfflineUncachedCard } from '@/features/offline/OfflineUncachedCard';
 import { useOnlineStatus } from '@/features/offline/OnlineStatusContext';
 import { apiClient, parseApiError } from '@/lib/api/client';
@@ -40,6 +46,39 @@ import { trackEvent } from '@/lib/observability/analytics';
 import { queryKeys } from '@/lib/queries/queryKeys';
 import { useCoursesQuery } from '@/lib/queries/useCoursesQuery';
 import { useTodayActivitiesQuery } from '@/lib/queries/useTodayActivitiesQuery';
+import { useUpcomingActivitiesQuery } from '@/lib/queries/useUpcomingActivitiesQuery';
+
+const TODAY_PAGE_SIZE = 6;
+
+function buildCourseCardStyle(
+  course: CourseDto | undefined,
+  variant: 'overdue' | 'today' | 'upcoming',
+): CSSProperties | undefined {
+  if (variant === 'today') {
+    if (!course) {
+      return undefined;
+    }
+    return {
+      borderLeftColor: course.color,
+      borderColor: `color-mix(in srgb, ${course.color} 34%, var(--color-border-subtle))`,
+      backgroundColor: `color-mix(in srgb, ${course.color} 10%, var(--color-surface-card))`,
+    };
+  }
+  if (variant === 'overdue') {
+    if (!course) {
+      return undefined;
+    }
+    return {
+      backgroundColor: `color-mix(in srgb, ${course.color} 8%, var(--color-surface-card))`,
+    };
+  }
+  return {
+    borderLeftColor: course?.color ?? NEUTRAL_ACTIVITY_COLOR,
+    ...(course
+      ? { backgroundColor: `color-mix(in srgb, ${course.color} 6%, var(--color-surface-card))` }
+      : {}),
+  };
+}
 
 export function TodayPage() {
   const { t } = useTranslation();
@@ -56,6 +95,9 @@ export function TodayPage() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [lastCompleted, setLastCompleted] = useState<ActivityDto | null>(null);
+  const [todayGroupMode, setTodayGroupMode] = useState<'time' | 'course'>('time');
+  const [todayPage, setTodayPage] = useState(0);
+  const todayCourseCollapse = useCollapsibleGroups();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -70,8 +112,8 @@ export function TodayPage() {
   }, [coursesQuery.data]);
 
   const data = todayQuery.data;
-  const overdue = data?.overdue ?? [];
-  const today = data?.today ?? [];
+  const overdue = useMemo(() => data?.overdue ?? [], [data?.overdue]);
+  const today = useMemo(() => data?.today ?? [], [data?.today]);
   const summary = data?.summary;
   const localTodayKey = data?.date || getLocalDateKey(new Date().toISOString(), timeZone);
   const formattedTodayLabel = formatDateOnlyInTimeZone(
@@ -79,6 +121,65 @@ export function TodayPage() {
     'UTC',
     dateFormat,
   );
+  const hasOverdue = overdue.length > 0;
+  const hasToday = today.length > 0;
+  const todayTotalPages = Math.max(1, Math.ceil(today.length / TODAY_PAGE_SIZE));
+  const safeTodayPage = Math.min(todayPage, todayTotalPages - 1);
+  const paginatedToday = useMemo(
+    () =>
+      today.slice(
+        safeTodayPage * TODAY_PAGE_SIZE,
+        (safeTodayPage + 1) * TODAY_PAGE_SIZE,
+      ),
+    [safeTodayPage, today],
+  );
+  const todayCourseGroups = useMemo(
+    () =>
+      todayGroupMode === 'course'
+        ? groupPendingByCourse(today, courseMap, t('pages.today.noCourse'))
+        : [],
+    [courseMap, t, today, todayGroupMode],
+  );
+
+  const tomorrowStartUtc = useMemo(() => {
+    const tomorrowKey = addDaysToDateKey(localTodayKey, 1);
+    return dateInputToUtcIso(tomorrowKey, timeZone);
+  }, [localTodayKey, timeZone]);
+
+  const shouldLoadUpcoming =
+    Boolean(data) &&
+    (summary ? summary.pendingCount > overdue.length + today.length : true);
+
+  const upcomingQuery = useUpcomingActivitiesQuery({
+    from: tomorrowStartUtc,
+    limit: 3,
+    includeArchivedCourses: false,
+    enabled: shouldLoadUpcoming,
+  });
+
+  const upcoming = useMemo(() => {
+    if (!shouldLoadUpcoming) {
+      return [];
+    }
+    const existingIds = new Set([...overdue, ...today].map((item) => item.id));
+    return (upcomingQuery.data?.content ?? []).filter((item) => !existingIds.has(item.id));
+  }, [overdue, shouldLoadUpcoming, today, upcomingQuery.data?.content]);
+
+  const getUpcomingRelativeBadge = (dueDateIso: string): string | undefined => {
+    const dueKey = getLocalDateKey(dueDateIso, timeZone);
+    const [ty, tm, td] = localTodayKey.split('-').map((n) => Number.parseInt(n, 10));
+    const [dy, dm, dd] = dueKey.split('-').map((n) => Number.parseInt(n, 10));
+    const diffDays = Math.round(
+      (Date.UTC(dy, dm - 1, dd) - Date.UTC(ty, tm - 1, td)) / (24 * 60 * 60 * 1000),
+    );
+    if (diffDays === 1) {
+      return t('pages.today.upcomingTomorrowBadge');
+    }
+    if (diffDays > 1) {
+      return t('pages.today.upcomingInDaysBadge', { count: diffDays });
+    }
+    return undefined;
+  };
 
   const invalidateActivities = async () => {
     await queryClient.invalidateQueries({ queryKey: queryKeys.activitiesAll });
@@ -173,16 +274,28 @@ export function TodayPage() {
     }
   };
 
-  const renderActivityCard = (item: ActivityDto, isOverdue: boolean) => {
+  const renderActivityCard = (
+    item: ActivityDto,
+    variant: 'overdue' | 'today' | 'upcoming',
+    upcomingLabel?: string,
+  ) => {
     const course = item.courseId ? courseMap.get(item.courseId) : undefined;
     const isToggling = togglingId === item.id;
+    const isOverdue = variant === 'overdue';
+    const isTodayCard = variant === 'today';
+
+    const cardSurfaceClass = isOverdue
+      ? 'border-status-overdue-border border-l-4 border-l-status-overdue bg-surface-card'
+      : isTodayCard
+        ? 'border-brand-500/40 dark:border-brand-400/40 border-l-4 border-l-brand-600 dark:border-l-brand-400 bg-surface-card shadow-xs'
+        : 'border-border-subtle bg-surface-card/75 hover:bg-surface-card';
 
     return (
       <li
         key={item.id}
-        className={`flex items-center justify-between gap-3 rounded-2xl bg-surface-card border p-4 transition-colors ${
-          isOverdue ? 'border-status-overdue-border' : 'border-border-subtle'
-        }`}
+        data-course-color={course?.color ?? undefined}
+        style={buildCourseCardStyle(course, variant)}
+        className={`flex items-center justify-between gap-3 rounded-2xl border p-4 transition-colors ${cardSurfaceClass}`}
       >
         <Link
           to={`/activities/${item.id}`}
@@ -202,6 +315,16 @@ export function TodayPage() {
                   )}
                 </span>
               </span>
+              {isTodayCard && (
+                <span className="rounded-full bg-brand-600 dark:bg-brand-500 text-white px-2 py-0.5 font-semibold">
+                  {t('pages.today.todayBadge')}
+                </span>
+              )}
+              {upcomingLabel && (
+                <span className="rounded-full bg-surface-subtle border border-border-subtle text-text-secondary px-2 py-0.5 font-medium">
+                  {upcomingLabel}
+                </span>
+              )}
               {course && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle border border-border-subtle px-2 py-0.5 font-medium text-text-secondary">
                   <span
@@ -247,8 +370,63 @@ export function TodayPage() {
     );
   };
 
-  const hasOverdue = overdue.length > 0;
-  const hasToday = today.length > 0;
+  const renderCompactUpcomingRow = (item: ActivityDto, upcomingLabel?: string) => {
+    const course = item.courseId ? courseMap.get(item.courseId) : undefined;
+    const isToggling = togglingId === item.id;
+
+    return (
+      <li
+        key={item.id}
+        data-course-color={course?.color ?? undefined}
+        style={buildCourseCardStyle(course, 'upcoming')}
+        className="flex items-center justify-between gap-2.5 rounded-xl border border-l-[3px] border-border-subtle bg-surface-card/70 hover:bg-surface-card px-3.5 py-2.5 transition-colors"
+      >
+        <Link
+          to={`/activities/${item.id}`}
+          className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 hover:opacity-85 transition-opacity"
+        >
+          <span
+            className="w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: course?.color ?? '#64748B' }}
+            aria-hidden="true"
+          />
+          <span className="text-sm font-medium truncate max-w-full">{item.title}</span>
+          {course && (
+            <span className="text-xs text-text-muted hidden sm:inline truncate max-w-32">
+              {course.name}
+            </span>
+          )}
+          <span className="text-xs text-text-muted inline-flex items-center gap-1 ml-auto sm:ml-0">
+            <CalendarClock className="w-3 h-3 shrink-0" />
+            <span>
+              {formatActivitySchedule(
+                item,
+                timeZone,
+                t('pages.activities.allDayBadge'),
+                dateFormat,
+              )}
+            </span>
+          </span>
+          {upcomingLabel && (
+            <span className="rounded-full bg-surface-subtle border border-border-subtle text-text-secondary px-2 py-0.5 text-[11px] font-medium">
+              {upcomingLabel}
+            </span>
+          )}
+        </Link>
+
+        <button
+          type="button"
+          disabled={isToggling || !isOnline}
+          aria-label={t('pages.activities.completeAria', { title: item.title })}
+          title={isOnline ? t('pages.activities.completeAction') : t('offline.readOnlyActionHint')}
+          onClick={() => void handleComplete(item)}
+          className="shrink-0 inline-flex items-center justify-center rounded-lg border border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 p-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          <Check className="w-3.5 h-3.5" />
+        </button>
+      </li>
+    );
+  };
 
   return (
     <section className="space-y-5">
@@ -259,13 +437,6 @@ export function TodayPage() {
             {formattedTodayLabel} · {t('pages.today.subtitle')}
           </p>
         </div>
-        <Link
-          to="/agenda"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3.5 py-2 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors"
-        >
-          <span>{t('pages.today.viewAgenda')}</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
       </header>
 
       {/* Tarjetas de resumen semanal (VIS-08) */}
@@ -303,7 +474,7 @@ export function TodayPage() {
         </div>
 
         <Link
-          to="/agenda?status=PENDIENTE"
+          to="/agenda"
           className="rounded-2xl bg-surface-card border border-border-subtle p-4 transition-colors hover:bg-surface-subtle"
         >
           <div className="flex items-center justify-between gap-2 text-xs font-semibold text-text-secondary">
@@ -319,7 +490,7 @@ export function TodayPage() {
         </Link>
 
         <Link
-          to="/completed"
+          to="/agenda?tab=completed"
           className="rounded-2xl bg-status-done-bg border border-status-done-border p-4 transition-opacity hover:opacity-90"
         >
           <div className="flex items-center justify-between gap-2 text-xs font-semibold text-status-done">
@@ -433,22 +604,151 @@ export function TodayPage() {
                 </span>
               </h2>
               <ul className="space-y-2.5">
-                {overdue.map((item) => renderActivityCard(item, true))}
+                {overdue.map((item) => renderActivityCard(item, 'overdue'))}
               </ul>
             </section>
           )}
 
-          <section aria-label={t('pages.today.todaySection')} className="space-y-2.5">
-            <h2 className="text-sm font-bold text-brand-text flex items-center gap-2">
-              <span>{t('pages.today.todaySection')}</span>
-              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs tabular-nums">
-                {today.length}
-              </span>
-            </h2>
+          <section
+            aria-label={t('pages.today.todaySection')}
+            data-highlighted={hasToday ? 'true' : undefined}
+            className={
+              hasToday
+                ? 'rounded-2xl bg-brand-50/60 dark:bg-brand-50/35 border border-brand-500/30 dark:border-brand-400/35 p-4 sm:p-5 space-y-3 shadow-xs'
+                : 'space-y-2.5'
+            }
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-brand-text flex items-center gap-2">
+                {hasToday && (
+                  <CalendarCheck2 className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                )}
+                <span>{t('pages.today.todaySection')}</span>
+                <span
+                  className={
+                    hasToday
+                      ? 'rounded-full bg-brand-600 dark:bg-brand-500 text-white px-2 py-0.5 text-xs tabular-nums'
+                      : 'rounded-full bg-brand-50 px-2 py-0.5 text-xs tabular-nums'
+                  }
+                >
+                  {today.length}
+                </span>
+              </h2>
+
+              {hasToday && (
+                <div
+                  role="group"
+                  aria-label={t('pages.today.groupByLabel')}
+                  className="inline-flex items-center gap-1 rounded-xl bg-surface-card/80 p-1 border border-border-subtle"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={todayGroupMode === 'time'}
+                    onClick={() => setTodayGroupMode('time')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                      todayGroupMode === 'time'
+                        ? 'bg-brand-600 dark:bg-brand-500 text-white shadow-xs'
+                        : 'text-text-secondary hover:text-text-primary'
+                    }`}
+                  >
+                    {t('pages.today.groupByTime')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={todayGroupMode === 'course'}
+                    onClick={() => setTodayGroupMode('course')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                      todayGroupMode === 'course'
+                        ? 'bg-violet-600 dark:bg-violet-500 text-white shadow-xs'
+                        : 'text-text-secondary hover:text-text-primary'
+                    }`}
+                  >
+                    {t('pages.today.groupByCourse')}
+                  </button>
+                </div>
+              )}
+            </div>
             {hasToday ? (
-              <ul className="space-y-2.5">
-                {today.map((item) => renderActivityCard(item, false))}
-              </ul>
+              todayGroupMode === 'course' ? (
+                <div className="space-y-3">
+                  {todayCourseGroups.length > 1 && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const keys = todayCourseGroups.map((group) => group.key);
+                          if (todayCourseCollapse.areAllCollapsed(keys)) {
+                            todayCourseCollapse.expandAll();
+                          } else {
+                            todayCourseCollapse.collapseAll(keys);
+                          }
+                        }}
+                        className="rounded-lg border border-border-subtle bg-surface-card hover:bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
+                      >
+                        {todayCourseCollapse.areAllCollapsed(
+                          todayCourseGroups.map((group) => group.key),
+                        )
+                          ? t('courseGroups.expandAll')
+                          : t('courseGroups.collapseAll')}
+                      </button>
+                    </div>
+                  )}
+                  <div className="space-y-3">
+                    {todayCourseGroups.map((group) => (
+                      <CollapsibleCourseGroup
+                        key={group.key}
+                        headingLevel="h3"
+                        courseName={group.courseName}
+                        courseColor={group.courseColor}
+                        count={group.items.length}
+                        expanded={todayCourseCollapse.isExpanded(group.key)}
+                        onToggle={() => todayCourseCollapse.toggleGroup(group.key)}
+                      >
+                        <ul className="course-tree-list">
+                          {group.items.map((item) => renderActivityCard(item, 'today'))}
+                        </ul>
+                      </CollapsibleCourseGroup>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <ul className="space-y-2.5">
+                    {paginatedToday.map((item) => renderActivityCard(item, 'today'))}
+                  </ul>
+                  {todayTotalPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-brand-500/20">
+                      <span className="text-xs text-text-muted tabular-nums">
+                        {t('pages.today.pagination', {
+                          page: safeTodayPage + 1,
+                          total: todayTotalPages,
+                          count: today.length,
+                        })}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safeTodayPage <= 0}
+                          onClick={() => setTodayPage((prev) => Math.max(0, prev - 1))}
+                          className="rounded-lg border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                        >
+                          {t('pages.today.prevPage')}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={safeTodayPage + 1 >= todayTotalPages}
+                          onClick={() =>
+                            setTodayPage((prev) => Math.min(todayTotalPages - 1, prev + 1))
+                          }
+                          className="rounded-lg border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                        >
+                          {t('pages.today.nextPage')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
             ) : (
               <div className="rounded-2xl bg-surface-card border border-border-subtle p-5 text-sm text-text-muted">
                 {t('pages.today.todayEmptyWithOverdue')}
@@ -456,6 +756,42 @@ export function TodayPage() {
             )}
           </section>
         </div>
+      )}
+
+      {Boolean(todayQuery.data) && !todayQuery.isLoading && !todayQuery.isError && upcoming.length > 0 && (
+        <section
+          aria-label={t('pages.today.upcomingSectionTitle')}
+          className="space-y-3 pt-3 border-t border-dashed border-border-subtle"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-bold text-text-secondary flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-text-muted shrink-0" />
+                <span>{t('pages.today.upcomingSectionTitle')}</span>
+                <span className="rounded-full bg-surface-subtle border border-border-subtle text-text-secondary px-2 py-0.5 text-xs tabular-nums">
+                  {upcoming.length}
+                </span>
+              </h2>
+              <p className="text-xs text-text-muted">
+                {hasToday
+                  ? t('pages.today.upcomingSectionSubtitleWithToday')
+                  : t('pages.today.upcomingSectionSubtitle')}
+              </p>
+            </div>
+            <Link
+              to="/agenda"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-500/35 bg-brand-50 hover:bg-brand-600 hover:text-white hover:border-brand-600 dark:border-brand-400/40 dark:bg-brand-500/15 dark:hover:bg-brand-500 dark:hover:text-white px-3 py-1.5 text-xs font-semibold text-brand-text transition-colors"
+            >
+              <span>{t('pages.today.upcomingViewAll')}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <ul className="space-y-2">
+            {upcoming.map((item) =>
+              renderCompactUpcomingRow(item, getUpcomingRelativeBadge(item.dueDate)),
+            )}
+          </ul>
+        </section>
       )}
 
       <ActivityFormModal

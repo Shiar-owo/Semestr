@@ -115,7 +115,7 @@ describe('ActivityFormModal (all_day, range toggle & initial fields)', () => {
     });
   });
 
-  it('shows course and description in initial quick mode and expands type/priority on Más opciones', async () => {
+  it('shows primary fields (title, date, all-day, course, description) and hides secondary fields inside Más detalles', async () => {
     const user = userEvent.setup();
     renderWithQueryClient(
       <ActivityFormModal
@@ -131,14 +131,29 @@ describe('ActivityFormModal (all_day, range toggle & initial fields)', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Nueva actividad' })).toBeInTheDocument();
-    expect(await screen.findByRole('option', { name: 'Cálculo II' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Curso/)).toBeInTheDocument();
+    const courseTrigger = screen.getByLabelText(/Curso/);
+    expect(screen.getByLabelText(/Todo el día/)).toBeInTheDocument();
+    expect(courseTrigger).toBeInTheDocument();
     expect(screen.getByLabelText(/Descripción/)).toBeInTheDocument();
+
+    expect(screen.queryByLabelText(/Definir rango horario/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Tipo/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Prioridad/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Recordatorio/)).not.toBeInTheDocument();
+
+    const detailsToggle = screen.getByRole('button', { name: /Más detalles/i });
+    expect(detailsToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(detailsToggle).toHaveTextContent('Tarea · Media');
 
     await user.type(screen.getByLabelText(/Título/), 'Leer capítulo 5');
-    await user.selectOptions(screen.getByLabelText(/Curso/), 'course-1');
+    await user.click(courseTrigger);
+    const calcOption = await screen.findByRole('option', { name: 'Cálculo II' });
+    expect(calcOption).toHaveAttribute('data-course-color', '#2563EB');
+    await user.click(calcOption);
+    expect(screen.getByTestId('course-select-selected-color')).toHaveAttribute(
+      'data-course-color',
+      '#2563EB',
+    );
     await user.type(screen.getByLabelText(/Descripción/), 'Secciones 5.1 y 5.2');
     await user.click(screen.getByRole('button', { name: 'Crear actividad' }));
 
@@ -152,9 +167,15 @@ describe('ActivityFormModal (all_day, range toggle & initial fields)', () => {
     });
     expect(onSubmit.mock.calls[0][1]).toEqual({ quickMode: true });
 
-    await user.click(screen.getByRole('button', { name: 'Más opciones' }));
+    await user.click(detailsToggle);
+    expect(screen.getByRole('button', { name: /Ocultar detalles/i })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByLabelText(/Definir rango horario/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Tipo/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Prioridad/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Recordatorio/)).toBeInTheDocument();
   });
 
   it('displays live date previews honoring user dateFormat for due date and end date', async () => {

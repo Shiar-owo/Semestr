@@ -127,6 +127,21 @@ describe('CalendarPage', () => {
     expect(await screen.findByText('Cálculo II')).toBeInTheDocument();
     expect(screen.getByText('Sin curso')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Enlace ICS' })).toHaveAttribute('href', '/profile#ics');
+    expect(document.querySelector('.semestr-cal-cell--today')).toBeInTheDocument();
+    expect(document.querySelector('.semestr-cal-day-num--today')).toBeInTheDocument();
+  });
+
+  it('places prev/next arrows flanking the month title and keeps Hoy separate', async () => {
+    renderCalendar();
+
+    const rangeNav = await screen.findByTestId('calendar-range-nav');
+    expect(within(rangeNav).getByRole('button', { name: 'Anterior' })).toBeInTheDocument();
+    expect(within(rangeNav).getByRole('heading', { level: 2 })).toBeInTheDocument();
+    expect(within(rangeNav).getByRole('button', { name: 'Siguiente' })).toBeInTheDocument();
+    expect(within(rangeNav).queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument();
+    const todayBtn = screen.getByRole('button', { name: 'Hoy' });
+    expect(todayBtn).toBeInTheDocument();
+    expect(todayBtn).toHaveClass('bg-brand-600', 'dark:bg-brand-500', 'text-white');
   });
 
   it('switches modes (Semana / Día) and navigates ranges triggering new from/to queries (CA-05)', async () => {

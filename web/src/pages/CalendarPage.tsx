@@ -3,6 +3,7 @@ import FullCalendar, {
   type CalendarRef,
   type DateClickInfo,
   type DatesSetInfo,
+  type DayCellInfo,
   type EventClickInfo,
   type EventDisplayInfo,
 } from '@fullcalendar/react';
@@ -372,9 +373,9 @@ export function CalendarPage() {
       const ext = info.event.extendedProps as Partial<CalendarEventExtendedProps>;
       const isOverdue = Boolean(ext.isOverdue);
       return (
-        <div className="flex items-center gap-1 min-w-0 px-1 py-0.5 leading-tight overflow-hidden">
+        <div className="flex items-center gap-1 min-w-0 px-1.5 py-0.5 leading-tight overflow-hidden">
           {!info.event.allDay && info.timeText && (
-            <span className="font-semibold opacity-90 shrink-0 tabular-nums">
+            <span className="font-semibold opacity-95 shrink-0 tabular-nums">
               {info.timeText}
             </span>
           )}
@@ -391,6 +392,58 @@ export function CalendarPage() {
       );
     },
     [t],
+  );
+
+  const getDayCellClass = useCallback(
+    (arg: DayCellInfo) => {
+      if (arg.inPopover) {
+        return '';
+      }
+      const cellKey = getLocalDateKey(arg.date.toISOString(), timeZone);
+      const classes = ['semestr-cal-cell'];
+      if (arg.view.type === 'dayGridMonth') {
+        classes.push('semestr-cal-cell--month');
+      }
+      if (arg.isDisabled) {
+        classes.push('semestr-cal-cell--disabled');
+      }
+      if (arg.isToday || cellKey === todayKey) {
+        classes.push('semestr-cal-cell--today');
+      }
+      if (cellKey === selectedDateKey) {
+        classes.push('semestr-cal-cell--selected');
+      }
+      if (arg.isOther) {
+        classes.push('semestr-cal-cell--other');
+      }
+      if (arg.dow === 0 || arg.dow === 6) {
+        classes.push('semestr-cal-cell--weekend');
+      }
+      return classes.join(' ');
+    },
+    [selectedDateKey, timeZone, todayKey],
+  );
+
+  const renderDayCellTopContent = useCallback(
+    (info: DayCellInfo) => {
+      if (!info.text) {
+        return '\u00A0';
+      }
+      const cellKey = getLocalDateKey(info.date.toISOString(), timeZone);
+      const isTodayCell = info.isToday || cellKey === todayKey;
+      const isSelectedCell = cellKey === selectedDateKey;
+      const classes = ['semestr-cal-day-num'];
+      if (info.isOther && !isTodayCell) {
+        classes.push('semestr-cal-day-num--other');
+      }
+      if (isTodayCell) {
+        classes.push('semestr-cal-day-num--today');
+      } else if (isSelectedCell) {
+        classes.push('semestr-cal-day-num--selected');
+      }
+      return <span className={classes.join(' ')}>{info.text}</span>;
+    },
+    [selectedDateKey, timeZone, todayKey],
   );
 
   const formattedSelectedDate = formatDateOnlyInTimeZone(
@@ -487,53 +540,56 @@ export function CalendarPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start">
-        <div className="rounded-2xl bg-surface-card border border-border-subtle p-4 space-y-3 min-w-0">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_350px] gap-4 items-start">
+        <div className="rounded-2xl bg-surface-card border border-border-subtle shadow-xs p-4 sm:p-5 space-y-3.5 min-w-0">
           {/* Toolbar de navegación del calendario */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5">
+            <div
+              data-testid="calendar-range-nav"
+              className="flex items-center gap-2 min-w-0"
+            >
               <button
                 type="button"
                 aria-label={t('pages.calendar.nav.prev')}
                 onClick={handlePrev}
-                className="inline-flex items-center justify-center rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle p-2 text-text-secondary hover:text-text-primary cursor-pointer"
+                className="inline-flex items-center justify-center rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle p-2 text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <button
-                type="button"
-                onClick={handleToday}
-                className="rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary cursor-pointer"
-              >
-                {t('pages.calendar.nav.today')}
-              </button>
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight capitalize truncate text-center min-w-36 sm:min-w-44">
+                {rangeTitle}
+              </h2>
               <button
                 type="button"
                 aria-label={t('pages.calendar.nav.next')}
                 onClick={handleNext}
-                className="inline-flex items-center justify-center rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle p-2 text-text-secondary hover:text-text-primary cursor-pointer"
+                className="inline-flex items-center justify-center rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle p-2 text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2">
               {activitiesQuery.isFetching && (
                 <span className="text-xs text-text-muted">{t('pages.calendar.loading')}</span>
               )}
-              <h2 className="text-base sm:text-lg font-bold capitalize truncate">
-                {rangeTitle}
-              </h2>
+              <button
+                type="button"
+                onClick={handleToday}
+                className="rounded-xl bg-brand-600 hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-600 text-white px-3.5 py-1.5 text-xs font-semibold shadow-xs ring-1 ring-brand-500/30 dark:ring-indigo-300/40 transition-colors cursor-pointer"
+              >
+                {t('pages.calendar.nav.today')}
+              </button>
             </div>
           </div>
 
           {/* Leyenda de colores de cursos (VIS-03) */}
-          <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary pt-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary pt-2 pb-2.5 border-y border-border-subtle/70">
             <span className="font-semibold text-text-muted">{t('pages.calendar.legendTitle')}</span>
             {courses.map((course) => (
               <span
                 key={course.id}
-                className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle border border-border-subtle px-2.5 py-0.5"
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle border border-border-subtle px-2.5 py-0.5 font-medium"
               >
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
@@ -542,7 +598,7 @@ export function CalendarPage() {
                 <span className="truncate max-w-36">{course.name}</span>
               </span>
             ))}
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle border border-border-subtle px-2.5 py-0.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle border border-border-subtle px-2.5 py-0.5 font-medium">
               <span
                 className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: NEUTRAL_ACTIVITY_COLOR }}
@@ -572,11 +628,8 @@ export function CalendarPage() {
               dateClick={handleDateClick}
               eventClick={handleEventClick}
               eventContent={renderEventContent}
-              dayCellClass={(arg) =>
-                getLocalDateKey(arg.date.toISOString(), timeZone) === selectedDateKey
-                  ? 'semestr-cal-selected-day'
-                  : ''
-              }
+              dayCellClass={getDayCellClass}
+              dayCellTopContent={renderDayCellTopContent}
             />
           </div>
         </div>
@@ -584,7 +637,7 @@ export function CalendarPage() {
         {/* Panel de detalle de día o actividad (VIS-04, VIS-07) */}
         <aside
           aria-label={selectedActivity ? selectedActivity.title : t('pages.calendar.dayPanel.title')}
-          className="rounded-2xl bg-surface-card border border-border-subtle p-5 space-y-4 xl:sticky xl:top-6"
+          className="rounded-2xl bg-surface-card border border-border-subtle shadow-xs p-5 space-y-4 xl:sticky xl:top-6"
         >
           {selectedActivity ? (
             (() => {
@@ -775,7 +828,14 @@ export function CalendarPage() {
                     <CalendarIcon className="w-3.5 h-3.5" />
                     <span>{t('pages.calendar.dayPanel.title')}</span>
                   </div>
-                  <h3 className="text-base font-bold mt-1">{formattedSelectedDate}</h3>
+                  <div className="flex flex-wrap items-center gap-2 mt-1">
+                    <h3 className="text-base font-bold">{formattedSelectedDate}</h3>
+                    {selectedDateKey === todayKey && (
+                      <span className="rounded-full bg-brand-600 dark:bg-brand-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+                        {t('pages.calendar.dayPanel.todayBadge')}
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-text-muted">
                     {t('pages.calendar.dayPanel.count', { count: dayActivities.length })}
                   </p>
@@ -810,8 +870,8 @@ export function CalendarPage() {
                         key={item.id}
                         className={`flex items-center gap-2 rounded-xl border p-2.5 transition-colors ${
                           isOverdue
-                            ? 'border-status-overdue-border bg-status-overdue-bg/40'
-                            : 'border-border-subtle bg-surface-subtle/50'
+                            ? 'border-status-overdue-border bg-status-overdue-bg/40 hover:bg-status-overdue-bg/60'
+                            : 'border-border-subtle bg-surface-subtle/50 hover:bg-surface-subtle'
                         }`}
                       >
                         <button
