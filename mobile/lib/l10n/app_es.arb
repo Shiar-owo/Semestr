@@ -1,0 +1,80 @@
+{
+  "@@locale": "es",
+  "appName": "Semestr",
+  "appTagline": "Agenda académica para educación superior",
+  "timezoneLabel": "Zona horaria: {timezone}",
+  "@timezoneLabel": {
+    "placeholders": {
+      "timezone": {
+        "type": "String"
+      }
+    }
+  },
+  "requiredFieldsHint": "Los campos marcados con * son obligatorios.",
+
+  "navToday": "Hoy",
+  "navAgenda": "Agenda",
+  "navCalendar": "Calendario",
+  "navCourses": "Cursos",
+  "navProfile": "Perfil",
+  "navNewActivity": "Nueva actividad",
+  "navLogin": "Iniciar sesión",
+  "navRegister": "Crear cuenta",
+
+  "themeLight": "Claro",
+  "themeDark": "Oscuro",
+  "themeSystem": "Sistema",
+  "themeSwitchTooltip": "Cambiar tema ({mode})",
+  "@themeSwitchTooltip": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+
+  "statusPending": "Pendiente",
+  "statusOverdue": "Atrasada",
+  "statusCompleted": "Completada",
+
+  "priorityHigh": "Alta",
+  "priorityMedium": "Media",
+  "priorityLow": "Baja",
+
+  "activityTypeTask": "Tarea",
+  "activityTypeExam": "Examen",
+  "activityTypeProject": "Proyecto",
+  "activityTypePresentation": "Exposición",
+  "activityTypeOther": "Otro",
+
+  "educationUniversity": "Universidad",
+  "educationInstitute": "Instituto",
+  "educationMasters": "Maestría",
+  "educationDoctorate": "Doctorado",
+  "educationOther": "Otro",
+
+  "courseColorCobalt": "Azul cobalto",
+  "courseColorEmerald": "Verde esmeralda",
+  "courseColorViolet": "Violeta",
+  "courseColorAmber": "Ámbar",
+  "courseColorMagenta": "Magenta",
+  "courseColorCyan": "Cian",
+  "courseColorOrange": "Naranja",
+  "courseColorSlate": "Pizarra",
+
+  "commonRetry": "Reintentar",
+  "commonCancel": "Cancelar",
+  "commonSave": "Guardar",
+  "commonLoading": "Cargando...",
+  "commonOffline": "Sin conexión",
+  "commonGenericError": "Ocurrió un error inesperado. Inténtalo nuevamente.",
+
+  "placeholderTodaySubtitle": "Entregas de hoy y actividades atrasadas en tu zona horaria.",
+  "placeholderAgendaSubtitle": "Organiza, filtra y busca todas tus actividades del semestre.",
+  "placeholderCalendarSubtitle": "Visualiza tus entregas por mes, semana y día.",
+  "placeholderCoursesSubtitle": "Gestiona tus cursos, colores y archivado.",
+  "placeholderProfileSubtitle": "Configura zona horaria, formato de fecha, apariencia y enlace ICS.",
+  "placeholderLoginSubtitle": "Inicia sesión en tu cuenta Semestr.",
+  "placeholderRegisterSubtitle": "Crea tu cuenta aceptando términos y edad mínima.",
+  "quickCaptureComingSoon": "La captura rápida de actividades se habilitará próximamente."
+}
